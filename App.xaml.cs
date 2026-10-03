@@ -26,7 +26,9 @@ public partial class App : Application
             using var wmi = new AcerWmi();
             var (c, g) = wmi.GetFanBehavior();
             sb.AppendLine($"FanBehavior: CPU={c} GPU={g} | Profile={wmi.GetProfile()}");
-            sb.AppendLine($"Fan RPM (0x0201): {wmi.GetFanRpm()}");
+            sb.AppendLine($"Supported profiles: {string.Join(", ", wmi.SupportedProfiles())}");
+            sb.AppendLine($"EC sensors: CPUtemp={wmi.CpuTempC}C GPUtemp={wmi.GpuTempC}C " +
+                          $"CPUfan={wmi.CpuFanRpm}rpm GPUfan={wmi.GpuFanRpm}rpm");
             wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto);
             sb.AppendLine("WRITE test (fans -> Auto): OK");
         }

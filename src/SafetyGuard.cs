@@ -50,12 +50,17 @@ public sealed class SafetyGuard : IDisposable
 
     private void OnElapsed(object? sender, ElapsedEventArgs e)
     {
+        // Temps for the safety decision come from the EC (Acer WMI) — same source as
+        // control, catches real CPU spikes the averaged ACPI zone misses.
+        int cpu = 0, gpu = 0;
+        try { cpu = _wmi.CpuTempC; gpu = _wmi.GpuTempC; } catch { return; }
+
         Reading r;
-        try { r = _sensors.Read(); }
-        catch { return; } // a transient sensor hiccup must never crash the guard
+        try { r = _sensors.Read() with { CpuTemp = cpu, GpuTemp = gpu }; }
+        catch { r = new Reading(cpu, gpu, new List<float>()); }
         Tick?.Invoke(r);
 
-        float hottest = Math.Max(r.CpuTemp ?? 0, r.GpuTemp ?? 0);
+        float hottest = Math.Max(cpu, gpu);
         if (!_paniced && hottest >= CriticalTemp)
         {
             _paniced = true;

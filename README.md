@@ -14,10 +14,10 @@ interface **ACPI-WMI oficial da Acer** — sem driver de kernel.
 | Ler modo das fans (CPU/GPU) | Acer WMI `GetGamingFanBehavior` | ✅ `CPU=Auto GPU=Auto` |
 | Ler perfil térmico | Acer WMI `GetGamingMiscSetting` 0x0B | ✅ (valor cru ok) |
 | **Escrever** (fans→Auto) | Acer WMI `SetGamingFanBehavior` | ✅ status 0 (teste idempotente) |
-| Temp GPU | LibreHardwareMonitor (NVAPI) | ✅ ~60 C |
-| Temp CPU/sistema | ACPI `MSAcpi_ThermalZoneTemperature` | ✅ ~60 C (sem driver) |
-| Temp CPU por core | LHM ring0 | ❌ bloqueado pela *vulnerable-driver blocklist* do Win11 (usamos thermal zone) |
-| Fan RPM | Acer WMI `GetGamingSysInfo` 0x0201 | ✅ ~4166 (confirmado mexendo sob carga) |
+| Temp CPU / GPU | Acer WMI EC `GetGamingSysInfo` (sensor id) | ✅ CPU (spike real ~100 sob carga) + GPU ~64, sem driver |
+| Fan RPM CPU + GPU | Acer WMI EC (sensor 0x02 / 0x06) | ✅ ~4225 / ~3846 |
+| Perfis suportados | misc 0x0A (máscara) | ✅ Quiet/Balanced/Performance/Turbo/Eco |
+| GPU detalhe (hotspot/mem) | LibreHardwareMonitor (NVAPI) | ✅ extra (opcional) |
 | Cérebro app-aware (EPP) | `ThermalBrain` | ✅ código (perfil sobe com app pesado/carga; off por padrão) |
 | Watchdog térmico | `SafetyGuard` | ✅ código (temp crítica → fans Turbo) |
 

@@ -27,9 +27,15 @@ public sealed class AcerWmi : IDisposable
 
     public enum FanMode { Auto = 1, Turbo = 2, Custom = 3 }
 
-    // Thermal profile via SetGamingMiscSetting control 0x0B
+    // Thermal profile via SetGamingMiscSetting control 0x0B (active) / 0x0A (supported mask).
+    // Values per acer-wmi kernel (Predator V4): Quiet=0 Balanced=1 Performance=4 Turbo=5 Eco=6.
     public const uint MISC_PROFILE = 0x0B;
-    public enum Profile { Silent = 0, Balanced = 1, Performance = 2, Turbo = 3, Eco = 4 }
+    public const uint MISC_SUPPORTED_PROFILES = 0x0A;
+    public enum Profile { Quiet = 0, Balanced = 1, Performance = 4, Turbo = 5, Eco = 6 }
+
+    // GetGamingSysInfo sensor reading: command = (sensorId << 8) | GET_SENSOR_READING.
+    public const uint SYS_GET_SENSOR_READING = 0x01;
+    public enum Sensor : uint { CpuTemp = 0x01, CpuFan = 0x02, ExtTemp2 = 0x03, GpuFan = 0x06, GpuTemp = 0x0A }
 
     private ManagementObject? _inst;
 
@@ -84,12 +90,24 @@ public sealed class AcerWmi : IDisposable
     /// <summary>Raw method access for discovery/debug. Returns gmOutput.</summary>
     public ulong CallRaw(string method, ulong input) => Invoke(method, input);
 
-    // SysInfo command for primary fan RPM (confirmed: ~4200, moves under load).
-    public const uint SYS_FAN1_RPM = 0x0201;
+    /// <summary>Read an EC sensor (temp in C, fan in RPM) — bits 8-23 of the output.</summary>
+    public int ReadSensor(Sensor s)
+        => (int)((Invoke("GetGamingSysInfo", ((uint)s << 8) | SYS_GET_SENSOR_READING) >> 8) & 0xFFFF);
 
-    /// <summary>Primary fan RPM via GetGamingSysInfo (16-bit value in bits 8-23).</summary>
-    public int GetFanRpm(uint sysCmd = SYS_FAN1_RPM)
-        => (int)((Invoke("GetGamingSysInfo", sysCmd) >> 8) & 0xFFFF);
+    public int CpuTempC => ReadSensor(Sensor.CpuTemp);
+    public int GpuTempC => ReadSensor(Sensor.GpuTemp);
+    public int CpuFanRpm => ReadSensor(Sensor.CpuFan);
+    public int GpuFanRpm => ReadSensor(Sensor.GpuFan);
+
+    /// <summary>Profiles this machine actually exposes (bitmask from misc 0x0A).</summary>
+    public List<Profile> SupportedProfiles()
+    {
+        uint mask = GetMisc(MISC_SUPPORTED_PROFILES);
+        var list = new List<Profile>();
+        foreach (Profile p in Enum.GetValues<Profile>())
+            if ((mask & (1u << (int)p)) != 0) list.Add(p);
+        return list;
+    }
 
     /// <summary>Generic misc-setting read (value in output byte 1). 0xFF/255 = unused slot.</summary>
     public uint GetMisc(uint ctrl) => (uint)((Invoke("GetGamingMiscSetting", ctrl) >> 8) & 0xFF);
