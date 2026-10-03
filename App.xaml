@@ -1,9 +1,94 @@
-﻿<Application x:Class="PredatorForge.App"
+<Application x:Class="PredatorForge.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PredatorForge"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-         
+        <!-- paleta + fontes (identidade BLADE) para estilizar controles app-wide e matar a cara de Windows -->
+        <SolidColorBrush x:Key="A.Fg" Color="#F2F3F5"/>
+        <SolidColorBrush x:Key="A.Muted" Color="#8A8F99"/>
+        <SolidColorBrush x:Key="A.Card" Color="#14161C"/>
+        <SolidColorBrush x:Key="A.Stroke" Color="#242933"/>
+        <SolidColorBrush x:Key="A.Track" Color="#23262E"/>
+        <SolidColorBrush x:Key="A.Accent" Color="#FF5C00"/>
+        <FontFamily x:Key="A.Body">/PredatorForge;component/Fonts/#Inter</FontFamily>
+
+        <!-- CHECKBOX custom (default WPF = cara de Windows) -->
+        <Style TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{StaticResource A.Fg}"/>
+            <Setter Property="FontFamily" Value="{StaticResource A.Body}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="box" Width="19" Height="19" CornerRadius="5"
+                                    Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Stroke}" BorderThickness="1" VerticalAlignment="Center">
+                                <Path x:Name="chk" Data="M3,7 L7.5,11.5 L15,3" Stroke="White" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="box" Property="Background" Value="{StaticResource A.Accent}"/>
+                                <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource A.Accent}"/>
+                                <Setter TargetName="chk" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource A.Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- SLIDER custom (thumb laranja, trilha fina) -->
+        <Style TargetType="Thumb" x:Key="FanThumb">
+            <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Ellipse Fill="{StaticResource A.Accent}" Stroke="#1A1C22" StrokeThickness="2"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Height="20">
+                            <Border Height="5" CornerRadius="3" Background="{StaticResource A.Track}"/>
+                            <Track x:Name="PART_Track">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource FanThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- TOOLTIP custom (default = balão amarelo do Windows) -->
+        <Style TargetType="ToolTip">
+            <Setter Property="Foreground" Value="{StaticResource A.Fg}"/>
+            <Setter Property="FontFamily" Value="{StaticResource A.Body}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Accent}" BorderThickness="1" CornerRadius="7" Padding="10,6">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Application.Resources>
 </Application>

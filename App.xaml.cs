@@ -12,6 +12,7 @@ public partial class App : Application
     private System.Windows.Forms.NotifyIcon? _tray;
     private MainWindow? _win;
     private Engine? _engine;
+    private static System.Threading.Mutex? _mutex;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -22,6 +23,11 @@ public partial class App : Application
         if (e.Args.Contains("--testcustom")) { TestCustom(); Shutdown(); return; }
         if (e.Args.Contains("--testrgb")) { TestRgb(); Shutdown(); return; }
         base.OnStartup(e);
+
+        // Instância única: dois PredatorForge disputando o EC = leitura/escrita corrompida.
+        _mutex = new System.Threading.Mutex(true, "PredatorForge_SingleInstance", out bool createdNew);
+        if (!createdNew) { Shutdown(); return; }
+        OptOutPowerThrottling(); // EcoQoS off: polling de sensores não afrouxa com a janela minimizada
 
         // Autostart (bandeja) = sem splash, sem janela.
         if (e.Args.Contains("--minimized")) { StartApp(showWindow: false); return; }
@@ -189,6 +195,24 @@ public partial class App : Application
         static uint Ret(AcerWmi w, byte r, byte g, byte b)
         { return w.SetKbBacklight(new byte[] { 0, 0, 100, 0, 1, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 }); }
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-testrgb.txt"), sb.ToString());
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct PROCESS_POWER_THROTTLING_STATE { public uint Version; public uint ControlMask; public uint StateMask; }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessInformation(IntPtr hProcess, int infoClass, ref PROCESS_POWER_THROTTLING_STATE info, int size);
+
+    /// <summary>Opt out of EcoQoS so sensor polling stays responsive while minimized/in tray.</summary>
+    private static void OptOutPowerThrottling()
+    {
+        try
+        {
+            var state = new PROCESS_POWER_THROTTLING_STATE { Version = 1, ControlMask = 1, StateMask = 0 }; // 1=EXECUTION_SPEED, 0=opt-out
+            SetProcessInformation(System.Diagnostics.Process.GetCurrentProcess().Handle, 4 /*ProcessPowerThrottling*/,
+                ref state, System.Runtime.InteropServices.Marshal.SizeOf(state));
+        }
+        catch { }
     }
 
     private static System.Drawing.Icon MakeTrayIcon()

@@ -5,7 +5,9 @@
         Title="PredatorForge" Height="680" Width="1000"
         WindowStartupLocation="CenterScreen" MinHeight="620" MinWidth="880"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
-        Background="#0B0C10" FontFamily="/PredatorForge;component/Fonts/#Inter" TextOptions.TextFormattingMode="Ideal">
+        Background="#0B0C10" FontFamily="/PredatorForge;component/Fonts/#Inter"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType">
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="38" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/>
@@ -45,6 +47,7 @@
 
         <!-- segmented buttons (profile/fan/preset) -->
         <Style x:Key="Seg" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="Background" Value="{StaticResource Card}"/>
             <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
@@ -78,6 +81,7 @@
 
         <!-- sidebar nav item -->
         <Style x:Key="Nav" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="{StaticResource Muted}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -104,6 +108,7 @@
         </Style>
 
         <Style x:Key="WinBtn" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Width" Value="46"/><Setter Property="Height" Value="38"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Template">
@@ -135,6 +140,7 @@
         </Style>
 
         <Style x:Key="PrimaryBtn" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="Background" Value="{StaticResource Accent}"/>
             <Setter Property="Padding" Value="16,9"/><Setter Property="Cursor" Value="Hand"/>

@@ -34,7 +34,7 @@ public partial class MainWindow : Window
         [AcerWmi.Profile.Eco] = "Eco",
     };
 
-    public MainWindow(Engine? engine = null, Snapshot? demo = null)
+    public MainWindow(Engine? engine = null, Snapshot? demo = null, string? startPanel = null)
     {
         InitializeComponent();
         _engine = engine;
@@ -42,9 +42,10 @@ public partial class MainWindow : Window
         var supported = engine?.Supported ?? demo?.Supported
             ?? new[] { AcerWmi.Profile.Quiet, AcerWmi.Profile.Balanced, AcerWmi.Profile.Performance, AcerWmi.Profile.Turbo, AcerWmi.Profile.Eco };
 
+        var seg = (Style)FindResource("Seg");
         foreach (var p in supported)
         {
-            var b = new ToggleButton { Content = ProfileLabels.GetValueOrDefault(p, p.ToString()) };
+            var b = new ToggleButton { Content = ProfileLabels.GetValueOrDefault(p, p.ToString()), Style = seg };
             var prof = p;
             b.Click += (_, _) => { CheckOnly(_profileBtns, b); _engine?.SetProfile(prof); };
             _profileBtns.Add((b, p));
@@ -56,7 +57,7 @@ public partial class MainWindow : Window
             ("Automático", AcerWmi.FanMode.Auto), ("Turbo", AcerWmi.FanMode.Turbo), ("Personalizado", AcerWmi.FanMode.Custom)
         })
         {
-            var b = new ToggleButton { Content = label };
+            var b = new ToggleButton { Content = label, Style = seg };
             var m = mode;
             b.Click += (_, _) =>
             {
@@ -74,7 +75,7 @@ public partial class MainWindow : Window
 
         foreach (var name in FanCurveController.Presets.Keys)
         {
-            var b = new ToggleButton { Content = name };
+            var b = new ToggleButton { Content = name, Style = seg };
             var n = name;
             b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SetCurvePreset(n); };
             _presetBtns.Add((b, name));
@@ -98,6 +99,12 @@ public partial class MainWindow : Window
                 _gpuHist.Enqueue(55 + (int)(10 * Math.Sin(i / 4.0)));
             }
             Apply(demo);
+        }
+
+        if (startPanel != null)
+        {
+            var nav = startPanel switch { "Fans" => NavFans, "Battery" => NavBattery, "Settings" => NavSettings, _ => NavDash };
+            Nav_Click(nav, new RoutedEventArgs());
         }
     }
 
