@@ -33,7 +33,7 @@ public sealed class BatteryHealth : IDisposable
         p["uBatteryNo"] = (byte)1;
         p["uFunctionMask"] = mask;
         p["uFunctionStatus"] = status;
-        p["uReservedIn"] = new byte[8];
+        p["uReservedIn"] = new byte[2];
         using var o = inst.InvokeMethod("SetBatteryHealthControl", p, null);
         ushort ret = Convert.ToUInt16(o["uReturn"]);
         if (ret != 0) throw new InvalidOperationException($"battery set falhou (ret={ret})");
@@ -48,7 +48,7 @@ public sealed class BatteryHealth : IDisposable
             using var p = _inst.GetMethodParameters("GetBatteryHealthControlStatus");
             p["uBatteryNo"] = (byte)1;
             p["uFunctionQuery"] = FUNC_HEALTH;
-            p["uReserved"] = new byte[8];
+            p["uReserved"] = new byte[2];
             using var o = _inst.InvokeMethod("GetBatteryHealthControlStatus", p, null);
             if (o["uFunctionStatus"] is byte[] st && st.Length > 0) return st[0] != 0;
         }

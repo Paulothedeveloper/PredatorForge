@@ -113,6 +113,28 @@ public sealed class AcerWmi : IDisposable
         return list;
     }
 
+    // ---- RGB keyboard (SetGamingKBBacklight, 16-byte buffer) ----
+    // Layout (from acer-wmi): [mode, speed, brightness, 0, direction, R, G, B, 3, 1, 0...]
+    // mode: 0=static 1=breath 2=neon 3=wave 4=shifting 5=zoom; speed 0-9; brightness 0-100; dir 1/2.
+    public enum KbMode { Static = 0, Breath = 1, Neon = 2, Wave = 3, Shifting = 4, Zoom = 5 }
+
+    public uint SetKbBacklight(byte[] buf16)
+    {
+        var inst = _inst ?? throw new ObjectDisposedException(nameof(AcerWmi));
+        using var p = inst.GetMethodParameters("SetGamingKBBacklight");
+        p["gmInput"] = buf16;
+        using var o = inst.InvokeMethod("SetGamingKBBacklight", p, null);
+        return Convert.ToUInt32(o["gmOutput"]);
+    }
+
+    /// <summary>Set the whole keyboard to a static color.</summary>
+    public void SetKeyboardColor(byte r, byte g, byte b, byte brightness = 100)
+        => SetKbBacklight(new byte[] { (byte)KbMode.Static, 0, brightness, 0, 1, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 });
+
+    /// <summary>Set an animated effect (mode/speed/direction + base color).</summary>
+    public void SetKeyboardEffect(KbMode mode, byte speed, byte direction, byte r, byte g, byte b, byte brightness = 100)
+        => SetKbBacklight(new byte[] { (byte)mode, speed, brightness, 0, direction, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 });
+
     /// <summary>Generic misc-setting read (value in output byte 1). 0xFF/255 = unused slot.</summary>
     public uint GetMisc(uint ctrl) => (uint)((Invoke("GetGamingMiscSetting", ctrl) >> 8) & 0xFF);
 

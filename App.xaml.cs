@@ -20,6 +20,7 @@ public partial class App : Application
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
         if (e.Args.Contains("--selftest")) { SelfTest(); Shutdown(); return; }
         if (e.Args.Contains("--testcustom")) { TestCustom(); Shutdown(); return; }
+        if (e.Args.Contains("--testrgb")) { TestRgb(); Shutdown(); return; }
         base.OnStartup(e);
 
         try { _engine = new Engine(); }
@@ -138,6 +139,37 @@ public partial class App : Application
         }
         catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-testcustom.txt"), sb.ToString());
+    }
+
+    /// <summary>
+    /// Probe RGB encoding by firing 3 candidate schemes in 3 distinct colors, 5s apart.
+    /// Paulo watches the keyboard and reports which color showed -> that scheme is correct.
+    ///  S1 = SetGamingRgbKb layout [mode|speed|bright|dir|R|G|B] in RED
+    ///  S2 = SetGamingRgbKb layout [R|G|B|bright|mode]           in GREEN
+    ///  S3 = SetGamingLEDColor per-zone [zone|R|G|B]             in BLUE
+    /// </summary>
+    private static void TestRgb()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"TestRgb {DateTime.Now:o}");
+        try
+        {
+            using var w = new AcerWmi();
+            sb.AppendLine("VERMELHO (ret 0 = OK)");
+            try { sb.AppendLine("  ret=" + Ret(w, 255, 0, 0)); } catch (Exception ex) { sb.AppendLine("  erro: " + ex.Message); }
+            System.Threading.Thread.Sleep(5000);
+            sb.AppendLine("VERDE");
+            try { sb.AppendLine("  ret=" + Ret(w, 0, 255, 0)); } catch (Exception ex) { sb.AppendLine("  erro: " + ex.Message); }
+            System.Threading.Thread.Sleep(5000);
+            sb.AppendLine("AZUL");
+            try { sb.AppendLine("  ret=" + Ret(w, 0, 0, 255)); } catch (Exception ex) { sb.AppendLine("  erro: " + ex.Message); }
+            System.Threading.Thread.Sleep(5000);
+        }
+        catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
+
+        static uint Ret(AcerWmi w, byte r, byte g, byte b)
+        { return w.SetKbBacklight(new byte[] { 0, 0, 100, 0, 1, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 }); }
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-testrgb.txt"), sb.ToString());
     }
 
     private static System.Drawing.Icon MakeTrayIcon()
