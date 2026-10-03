@@ -12,8 +12,15 @@ public partial class App : Application
     {
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
+        if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
         base.OnStartup(e);
-        new MainWindow().Show();
+        try { new MainWindow(new Engine()).Show(); }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Falha ao iniciar (precisa de admin + firmware Acer):\n" + ex.Message,
+                "PredatorForge", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+        }
     }
 
     /// <summary>Headless self-check: read state + safest write (fans->Auto). Zero risk.</summary>
@@ -124,6 +131,38 @@ public partial class App : Application
         catch (Exception ex) { sb.AppendLine("  bios tool: " + ex.Message); }
 
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-discover.txt"), sb.ToString());
+    }
+
+    /// <summary>Render MainWindow (demo data) to a PNG off-screen so the layout can be reviewed.</summary>
+    private static void Render()
+    {
+        var supported = new[]
+        {
+            AcerWmi.Profile.Quiet, AcerWmi.Profile.Balanced, AcerWmi.Profile.Performance,
+            AcerWmi.Profile.Turbo, AcerWmi.Profile.Eco
+        };
+        var demo = new Snapshot(72, 64, 4200, 3850, AcerWmi.Profile.Performance,
+            AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto, supported, false, "Manual");
+
+        var w = new MainWindow(null, demo)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -4000,
+            Top = -4000,
+            ShowInTaskbar = false
+        };
+        w.Show();
+        w.UpdateLayout();
+
+        int width = (int)w.ActualWidth, height = (int)w.ActualHeight;
+        var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        rtb.Render(w);
+        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+        using (var fs = File.Create(Path.Combine(Path.GetTempPath(), "predatorforge-ui.png")))
+            enc.Save(fs);
+        w.Close();
     }
 
     private static void TryRead(StringBuilder sb, AcerWmi w, string method, uint input, Func<ulong, string> fmt)
