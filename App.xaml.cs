@@ -84,7 +84,13 @@ public partial class App : Application
             Text = "PredatorForge"
         };
         _tray.DoubleClick += (_, _) => ShowWindow();
-        var menu = new System.Windows.Forms.ContextMenuStrip();
+        var menu = new System.Windows.Forms.ContextMenuStrip
+        {
+            BackColor = System.Drawing.Color.FromArgb(0x14, 0x16, 0x1C),
+            ForeColor = System.Drawing.Color.FromArgb(0xF2, 0xF3, 0xF5),
+            ShowImageMargin = false,
+            Renderer = new System.Windows.Forms.ToolStripProfessionalRenderer(new DarkMenuColors())
+        };
         menu.Items.Add("Abrir", null, (_, _) => ShowWindow());
 
         var startItem = new System.Windows.Forms.ToolStripMenuItem("Iniciar com o Windows")
@@ -219,6 +225,25 @@ public partial class App : Application
                 ref state, System.Runtime.InteropServices.Marshal.SizeOf(state));
         }
         catch { }
+    }
+
+    /// <summary>Paleta escura pro menu da bandeja (ContextMenuStrip default = cinza do Windows).</summary>
+    private sealed class DarkMenuColors : System.Windows.Forms.ProfessionalColorTable
+    {
+        private static readonly System.Drawing.Color Card = System.Drawing.Color.FromArgb(0x14, 0x16, 0x1C);
+        private static readonly System.Drawing.Color Accent = System.Drawing.Color.FromArgb(0xFF, 0x5C, 0x00);
+        private static readonly System.Drawing.Color Stroke = System.Drawing.Color.FromArgb(0x24, 0x29, 0x33);
+        public override System.Drawing.Color ToolStripDropDownBackground => Card;
+        public override System.Drawing.Color ImageMarginGradientBegin => Card;
+        public override System.Drawing.Color ImageMarginGradientMiddle => Card;
+        public override System.Drawing.Color ImageMarginGradientEnd => Card;
+        public override System.Drawing.Color MenuItemSelected => Accent;
+        public override System.Drawing.Color MenuItemSelectedGradientBegin => Accent;
+        public override System.Drawing.Color MenuItemSelectedGradientEnd => Accent;
+        public override System.Drawing.Color MenuItemBorder => Accent;
+        public override System.Drawing.Color MenuBorder => Stroke;
+        public override System.Drawing.Color SeparatorDark => Stroke;
+        public override System.Drawing.Color SeparatorLight => Stroke;
     }
 
     private static System.Drawing.Icon MakeTrayIcon()
