@@ -5,7 +5,7 @@
         Title="PredatorForge" Height="680" Width="1000"
         WindowStartupLocation="CenterScreen" MinHeight="620" MinWidth="880"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
-        Background="#0B0C10" FontFamily="Segoe UI" TextOptions.TextFormattingMode="Ideal">
+        Background="#0B0C10" FontFamily="/PredatorForge;component/Fonts/#Inter" TextOptions.TextFormattingMode="Ideal">
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="38" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/>
@@ -18,8 +18,9 @@
         <SolidColorBrush x:Key="Side" Color="#101217"/>
         <SolidColorBrush x:Key="Stroke" Color="#242933"/>
         <SolidColorBrush x:Key="Track" Color="#23262E"/>
-        <SolidColorBrush x:Key="Accent" Color="#E2231A"/>
+        <SolidColorBrush x:Key="Accent" Color="#FF5C00"/>
         <SolidColorBrush x:Key="Cool" Color="#3B82F6"/>
+        <FontFamily x:Key="Display">/PredatorForge;component/Fonts/#Bebas Neue</FontFamily>
 
         <Style x:Key="Tile" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Card}"/>
@@ -37,8 +38,9 @@
         </Style>
         <Style x:Key="PageTitle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Margin" Value="0,0,0,16"/>
+            <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+            <Setter Property="FontSize" Value="30"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
         </Style>
 
         <!-- segmented buttons (profile/fan/preset) -->
@@ -156,7 +158,7 @@
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,0,24">
                     <Border Width="11" Height="11" CornerRadius="6" Background="{StaticResource Accent}" VerticalAlignment="Center"/>
-                    <TextBlock Text="PredatorForge" Foreground="{StaticResource Fg}" FontSize="16" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="PREDATORFORGE" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="10,0,0,-2" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Top">
@@ -186,7 +188,7 @@
                         <StackPanel>
                             <TextBlock Text="CPU · i9-14900HX" Style="{StaticResource Lbl}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock x:Name="CpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="44" FontWeight="Bold"/>
+                                <TextBlock x:Name="CpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="54"/>
                                 <TextBlock Text="°C" Foreground="{StaticResource Muted}" FontSize="16" VerticalAlignment="Bottom" Margin="3,0,0,9"/>
                             </StackPanel>
                             <Border Background="{StaticResource Track}" CornerRadius="4" Height="8" Margin="0,4,0,12">
@@ -209,7 +211,7 @@
                         <StackPanel>
                             <TextBlock Text="GPU · RTX 4070" Style="{StaticResource Lbl}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock x:Name="GpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="44" FontWeight="Bold"/>
+                                <TextBlock x:Name="GpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="54"/>
                                 <TextBlock Text="°C" Foreground="{StaticResource Muted}" FontSize="16" VerticalAlignment="Bottom" Margin="3,0,0,9"/>
                             </StackPanel>
                             <Border Background="{StaticResource Track}" CornerRadius="4" Height="8" Margin="0,4,0,12">
@@ -233,15 +235,15 @@
                     <StackPanel Orientation="Horizontal">
                         <StackPanel Margin="0,0,40,0">
                             <TextBlock Text="PERFIL ATIVO" Style="{StaticResource Lbl}"/>
-                            <TextBlock x:Name="DashProfileTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="18" FontWeight="Bold" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="DashProfileTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,4,0,0"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,40,0">
                             <TextBlock Text="VENTOINHA" Style="{StaticResource Lbl}"/>
-                            <TextBlock x:Name="DashFanTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="18" FontWeight="Bold" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="DashFanTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,4,0,0"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="BATERIA" Style="{StaticResource Lbl}"/>
-                            <TextBlock x:Name="DashBatteryTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="18" FontWeight="Bold" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="DashBatteryTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,4,0,0"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -281,7 +283,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="CARGA" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="BatteryBigTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="22" FontWeight="Bold" Margin="14,0,0,0"/>
+                            <TextBlock x:Name="BatteryBigTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="28" Margin="14,0,0,0"/>
                         </StackPanel>
                         <Border Height="1" Background="{StaticResource Stroke}" Margin="0,14,0,12"/>
                         <CheckBox x:Name="BatteryChk" Content="Limitar carga a 80% (preserva a saúde da bateria)" Foreground="{StaticResource Fg}"

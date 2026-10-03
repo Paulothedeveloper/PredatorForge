@@ -14,6 +14,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="Fonts\BebasNeue.ttf" />
+    <Resource Include="Fonts\Inter.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="System.Management" Version="10.0.2" />
   </ItemGroup>
