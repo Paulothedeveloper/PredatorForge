@@ -127,8 +127,15 @@ public partial class MainWindow : Window
         CurvePresetPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
         BrainChk.IsChecked = s.BrainOn;
         if (s.BatteryLimiter is { } lim) BatteryChk.IsChecked = lim;
-        StatusTxt.Text = s.Status;
-        BatteryTxt.Text = s.Battery < 0 ? "na tomada" : $"bateria {s.Battery}%";
+
+        string fanLabel = s.CpuFanMode == AcerWmi.FanMode.Auto ? $"Automático · {s.CurvePreset}"
+                        : s.CpuFanMode == AcerWmi.FanMode.Turbo ? "Turbo" : "Personalizado";
+        string batStr = s.Battery < 0 ? "na tomada" : $"{s.Battery}%";
+        DashProfileTxt.Text = ProfileLabels.GetValueOrDefault(s.Profile, s.Profile.ToString());
+        DashFanTxt.Text = fanLabel;
+        DashBatteryTxt.Text = batStr;
+        BatteryBigTxt.Text = batStr;
+        SideStatus.Text = s.Status;
         _applying = false;
     }
 
@@ -172,10 +179,20 @@ public partial class MainWindow : Window
         _engine?.SetBrain(BrainChk.IsChecked == true);
     }
 
+    private void Nav_Click(object sender, RoutedEventArgs e)
+    {
+        var tag = (string)((ToggleButton)sender).Tag;
+        foreach (var nb in new[] { NavDash, NavFans, NavBattery, NavSettings }) nb.IsChecked = nb == sender;
+        PanelDash.Visibility = tag == "Dash" ? Visibility.Visible : Visibility.Collapsed;
+        PanelFans.Visibility = tag == "Fans" ? Visibility.Visible : Visibility.Collapsed;
+        PanelBattery.Visibility = tag == "Battery" ? Visibility.Visible : Visibility.Collapsed;
+        PanelSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void Battery_Toggle(object sender, RoutedEventArgs e)
     {
         if (_applying) return;
         try { _engine?.SetBatteryLimiter(BatteryChk.IsChecked == true); }
-        catch (Exception ex) { StatusTxt.Text = "bateria: " + ex.Message; }
+        catch (Exception ex) { SideStatus.Text = "bateria: " + ex.Message; }
     }
 }
