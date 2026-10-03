@@ -34,10 +34,11 @@ public partial class MainWindow : Window
         [AcerWmi.Profile.Eco] = "Eco",
     };
 
-    public MainWindow(Engine? engine = null, Snapshot? demo = null, string? startPanel = null)
+    public MainWindow(Engine? engine = null, Snapshot? demo = null, string? startPanel = null, List<SensorGroup>? demoSensors = null)
     {
         InitializeComponent();
         _engine = engine;
+        if (demoSensors != null) SensorsList.ItemsSource = demoSensors;
 
         var supported = engine?.Supported ?? demo?.Supported
             ?? new[] { AcerWmi.Profile.Quiet, AcerWmi.Profile.Balanced, AcerWmi.Profile.Performance, AcerWmi.Profile.Turbo, AcerWmi.Profile.Eco };
@@ -206,7 +207,7 @@ public partial class MainWindow : Window
         PanelSystem.Visibility = tag == "System" ? Visibility.Visible : Visibility.Collapsed;
         PanelSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
-        if (tag == "Sensors") { try { SensorsList.ItemsSource = _engine?.SensorTree(); } catch { } }
+        if (tag == "Sensors" && _engine != null) { try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { } }
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
 
         FrameworkElement shown = tag switch

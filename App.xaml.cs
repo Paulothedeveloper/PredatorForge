@@ -386,6 +386,25 @@ public partial class App : Application
             AcerWmi.Profile.Performance, AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto,
             supported, false, true, "Equilibrado", "Manual");
 
+        var demoSensors = new List<SensorGroup>
+        {
+            new("Intel Core i9-14900HX", "CPU", new List<SensorRow>
+            {
+                new("CPU Package", "78,0 °C", "41,0 °C", "100,0 °C"),
+                new("Core Max", "76,0 °C", "40,0 °C", "99,0 °C"),
+                new("CPU Total", "38 %", "2 %", "100 %"),
+                new("Core #1 Clock", "5295 MHz", "800 MHz", "5295 MHz"),
+                new("Package Power", "45,2 W", "6,1 W", "157,0 W"),
+            }),
+            new("NVIDIA GeForce RTX 4070 Laptop", "GPU", new List<SensorRow>
+            {
+                new("GPU Core", "61,0 °C", "44,0 °C", "71,0 °C"),
+                new("GPU Hot Spot", "70,5 °C", "50,0 °C", "82,0 °C"),
+                new("GPU Core Load", "33 %", "0 %", "99 %"),
+                new("GPU Core Clock", "2355 MHz", "210 MHz", "2580 MHz"),
+            }),
+        };
+        _ = demoSensors;
         var w = new MainWindow(null, demo)
         {
             WindowStartupLocation = WindowStartupLocation.Manual,

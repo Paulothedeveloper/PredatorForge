@@ -16,6 +16,11 @@ public sealed class Sensors : IDisposable
             IsGpuEnabled = true,
             IsMotherboardEnabled = true,
             IsControllerEnabled = true,
+            IsMemoryEnabled = true,
+            IsStorageEnabled = true,
+            IsNetworkEnabled = true,
+            IsBatteryEnabled = true,
+            IsPsuEnabled = true,
         };
         _c.Open();
     }
@@ -135,7 +140,10 @@ public sealed class Sensors : IDisposable
     {
         foreach (var s in hw.Sensors.OrderBy(s => s.SensorType).ThenBy(s => s.Name))
             if (s.Value is float v)
-                rows.Add(new SensorRow(s.Name, Fmt(s.SensorType, v)));
+                rows.Add(new SensorRow(
+                    s.Name, Fmt(s.SensorType, v),
+                    s.Min is float mn ? Fmt(s.SensorType, mn) : "—",
+                    s.Max is float mx ? Fmt(s.SensorType, mx) : "—"));
     }
 
     private static string Pretty(HardwareType t) => t switch
@@ -174,5 +182,5 @@ public sealed class Sensors : IDisposable
 
 public record Reading(float? CpuTemp, float? GpuTemp, List<float> FanRpm);
 public record GpuInfo(int Load, int ClockMHz, int Hotspot, int MemTemp);
-public record SensorRow(string Name, string Value);
+public record SensorRow(string Name, string Value, string Min = "", string Max = "");
 public record SensorGroup(string Name, string Type, List<SensorRow> Rows);
