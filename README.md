@@ -16,8 +16,28 @@ interface **ACPI-WMI oficial da Acer** — sem driver de kernel.
 | **Escrever** (fans→Auto) | Acer WMI `SetGamingFanBehavior` | ✅ status 0 (teste idempotente) |
 | Temp GPU | LibreHardwareMonitor (NVAPI) | ✅ ~60 C |
 | Temp CPU/sistema | ACPI `MSAcpi_ThermalZoneTemperature` | ✅ ~60 C (sem driver) |
-| Temp CPU por core | LHM ring0 | ❌ bloqueado pela *vulnerable-driver blocklist* do Win11 |
-| Fan RPM | Acer WMI `GetGamingSysInfo` | 🔎 a decodificar (candidato cmd `0x0201`→4225) |
+| Temp CPU por core | LHM ring0 | ❌ bloqueado pela *vulnerable-driver blocklist* do Win11 (usamos thermal zone) |
+| Fan RPM | Acer WMI `GetGamingSysInfo` 0x0201 | ✅ ~4166 (confirmado mexendo sob carga) |
+| Cérebro app-aware (EPP) | `ThermalBrain` | ✅ código (perfil sobe com app pesado/carga; off por padrão) |
+| Watchdog térmico | `SafetyGuard` | ✅ código (temp crítica → fans Turbo) |
+
+## Mapa do firmware (discovery read-only)
+
+`GetGamingMiscSetting` ctrl ativos (resto 0xFF=NA) — rótulo exato por correlação com PredatorSense:
+
+| ctrl | valor atual | provável |
+|---|---|---|
+| 0x02 | 2 | ? |
+| 0x06 | 1 | toggle (coolboost?) |
+| 0x08 | 1 | toggle |
+| 0x09 | 7 | nível/bitmask (backlight?) |
+| 0x0A | 115 | valor (battery limit? / timeout?) |
+| **0x0B** | **4** | **perfil térmico** (confirmado) |
+| 0x0C | 0 | toggle off |
+| 0x0F | 1 | toggle |
+
+`GetGamingSysInfo`: `0x0201`=fan1 RPM · `0x0101`/`0x0301` candidatos a fan2/outro.
+RGB lê por zona (`GetGamingLEDColor`, `GetGamingLEDBehavior`). OC retornou travado (Acer).
 
 ## Interface Acer WMI (reversada)
 

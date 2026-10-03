@@ -81,6 +81,23 @@ public sealed class AcerWmi : IDisposable
 
     public ulong GetSysInfoRaw(uint selector) => Invoke("GetGamingSysInfo", selector);
 
+    /// <summary>Raw method access for discovery/debug. Returns gmOutput.</summary>
+    public ulong CallRaw(string method, ulong input) => Invoke(method, input);
+
+    // SysInfo command for primary fan RPM (confirmed: ~4200, moves under load).
+    public const uint SYS_FAN1_RPM = 0x0201;
+
+    /// <summary>Primary fan RPM via GetGamingSysInfo (16-bit value in bits 8-23).</summary>
+    public int GetFanRpm(uint sysCmd = SYS_FAN1_RPM)
+        => (int)((Invoke("GetGamingSysInfo", sysCmd) >> 8) & 0xFFFF);
+
+    /// <summary>Generic misc-setting read (value in output byte 1). 0xFF/255 = unused slot.</summary>
+    public uint GetMisc(uint ctrl) => (uint)((Invoke("GetGamingMiscSetting", ctrl) >> 8) & 0xFF);
+
+    /// <summary>Generic misc-setting write: input = ctrl | (value &lt;&lt; 8).</summary>
+    public void SetMisc(uint ctrl, uint value)
+        => CheckStatus(Invoke("SetGamingMiscSetting", ctrl | ((ulong)value << 8)), $"SetMisc(0x{ctrl:X2})");
+
     // ---------------- WRITE (always behind SafetyGuard in the app) ----------------
 
     public void SetProfile(Profile p)
