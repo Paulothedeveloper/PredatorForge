@@ -3,24 +3,114 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using Application = System.Windows.Application;
 
 namespace PredatorForge;
 
 public partial class App : Application
 {
+    private System.Windows.Forms.NotifyIcon? _tray;
+    private MainWindow? _win;
+    private Engine? _engine;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
+        if (e.Args.Contains("--selftest")) { SelfTest(); Shutdown(); return; }
         base.OnStartup(e);
-        try { new MainWindow(new Engine()).Show(); }
+
+        try { _engine = new Engine(); }
         catch (Exception ex)
         {
-            MessageBox.Show("Falha ao iniciar (precisa de admin + firmware Acer):\n" + ex.Message,
+            System.Windows.MessageBox.Show("Falha ao iniciar (precisa de admin + firmware Acer):\n" + ex.Message,
                 "PredatorForge", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
+            return;
         }
+
+        _win = new MainWindow(_engine);
+        _win.Closing += (_, ev) => { ev.Cancel = true; _win.Hide(); };  // X = esconde na bandeja
+        _win.Show();
+        SetupTray();
+    }
+
+    private void SetupTray()
+    {
+        _tray = new System.Windows.Forms.NotifyIcon
+        {
+            Icon = MakeTrayIcon(),
+            Visible = true,
+            Text = "PredatorForge"
+        };
+        _tray.DoubleClick += (_, _) => ShowWindow();
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add("Abrir", null, (_, _) => ShowWindow());
+
+        var startItem = new System.Windows.Forms.ToolStripMenuItem("Iniciar com o Windows")
+        {
+            Checked = SafeIsAutostart(),
+            CheckOnClick = true
+        };
+        startItem.Click += (_, _) =>
+        {
+            try { if (startItem.Checked) Autostart.Enable(); else Autostart.Disable(); }
+            catch { }
+        };
+        menu.Items.Add(startItem);
+
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add("Sair", null, (_, _) => ExitApp());
+        _tray.ContextMenuStrip = menu;
+    }
+
+    private static bool SafeIsAutostart()
+    {
+        try { return Autostart.IsEnabled(); } catch { return false; }
+    }
+
+    private void ShowWindow()
+    {
+        if (_win == null) return;
+        _win.Show();
+        _win.WindowState = WindowState.Normal;
+        _win.Activate();
+    }
+
+    private void ExitApp()
+    {
+        if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
+        _engine?.Dispose();
+        Shutdown();
+    }
+
+    /// <summary>Assert-based check of the fan-curve interpolation (no hardware needed).</summary>
+    private static void SelfTest()
+    {
+        var fc = new FanCurveController(null!, null!);
+        var sb = new StringBuilder();
+        void Chk(string n, bool ok) => sb.AppendLine($"{(ok ? "PASS" : "FAIL")}  {n}");
+
+        Chk("floor at/under first point", fc.Target(30) == 20 && fc.Target(45) == 20);
+        Chk("cap at/over last point", fc.Target(100) == 100 && fc.Target(93) == 100);
+        bool mono = true;
+        for (int t = 40; t < 95; t++) if (fc.Target(t + 1) < fc.Target(t)) mono = false;
+        Chk("monotonic rising", mono);
+        Chk("69C interpolates 40..55", fc.Target(69) is >= 40 and <= 55);
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-selftest.txt"), sb.ToString());
+    }
+
+    private static System.Drawing.Icon MakeTrayIcon()
+    {
+        using var bmp = new System.Drawing.Bitmap(16, 16);
+        using (var g = System.Drawing.Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0xE2, 0x23, 0x1A));
+            g.FillEllipse(b, 2, 2, 12, 12);
+        }
+        return System.Drawing.Icon.FromHandle(bmp.GetHicon());
     }
 
     /// <summary>Headless self-check: read state + safest write (fans->Auto). Zero risk.</summary>

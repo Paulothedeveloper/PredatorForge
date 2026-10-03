@@ -1,0 +1,41 @@
+using System.IO;
+using System.Text.Json;
+
+namespace PredatorForge;
+
+/// <summary>User prefs persisted to %APPDATA%\PredatorForge\prefs.json so a background/autostart
+/// instance restores the last setup. ponytail: plain JSON, no settings framework.</summary>
+public sealed class Settings
+{
+    public string FanMode { get; set; } = "Auto";     // Auto (curva) | Turbo | Custom
+    public int Profile { get; set; } = (int)AcerWmi.Profile.Balanced;
+    public bool Brain { get; set; }
+    public int CpuFanPct { get; set; } = 50;
+    public int GpuFanPct { get; set; } = 50;
+    public bool BatteryLimiter { get; set; }
+
+    private static string Dir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PredatorForge");
+    private static string FilePath => Path.Combine(Dir, "prefs.json");
+
+    public static Settings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+        }
+        catch { }
+        return new Settings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Dir);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+    }
+}
