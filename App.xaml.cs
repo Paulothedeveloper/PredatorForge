@@ -32,7 +32,7 @@ public partial class App : Application
 
         _win = new MainWindow(_engine);
         _win.Closing += (_, ev) => { ev.Cancel = true; _win.Hide(); };  // X = esconde na bandeja
-        _win.Show();
+        if (!e.Args.Contains("--minimized")) _win.Show();               // autostart abre só na bandeja
         SetupTray();
 
         // live temps in the tray tooltip (useful while minimized). Text caps at 63 chars.

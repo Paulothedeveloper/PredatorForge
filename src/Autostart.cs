@@ -30,7 +30,8 @@ public static class Autostart
     public static void Enable()
     {
         var exe = Process.GetCurrentProcess().MainModule!.FileName;
-        Run("/create", "/tn", TaskName, "/tr", exe, "/sc", "onlogon", "/rl", "highest", "/f");
+        // start hidden in the tray on boot (don't pop the window every login)
+        Run("/create", "/tn", TaskName, "/tr", $"\"{exe}\" --minimized", "/sc", "onlogon", "/rl", "highest", "/f");
     }
 
     public static void Disable() => Run("/delete", "/tn", TaskName, "/f");
