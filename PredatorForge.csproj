@@ -8,6 +8,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>predatorforge.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
@@ -16,6 +17,7 @@
   <ItemGroup>
     <Resource Include="Fonts\BebasNeue.ttf" />
     <Resource Include="Fonts\Inter.ttf" />
+    <Resource Include="predatorforge.ico" />
   </ItemGroup>
 
   <ItemGroup>

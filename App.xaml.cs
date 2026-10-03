@@ -248,11 +248,22 @@ public partial class App : Application
 
     private static System.Drawing.Icon MakeTrayIcon()
     {
+        // usa o ícone do próprio exe (ApplicationIcon branded); fallback = dot laranja
+        try
+        {
+            var exe = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+            if (exe != null)
+            {
+                var ico = System.Drawing.Icon.ExtractAssociatedIcon(exe);
+                if (ico != null) return ico;
+            }
+        }
+        catch { }
         using var bmp = new System.Drawing.Bitmap(16, 16);
         using (var g = System.Drawing.Graphics.FromImage(bmp))
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0xE2, 0x23, 0x1A));
+            using var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0xFF, 0x5C, 0x00));
             g.FillEllipse(b, 2, 2, 12, 12);
         }
         return System.Drawing.Icon.FromHandle(bmp.GetHicon());
