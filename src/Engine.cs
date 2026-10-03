@@ -5,7 +5,7 @@ public record Snapshot(
     int CpuTemp, int GpuTemp, int CpuFan, int GpuFan,
     int CpuLoad, int GpuLoad, int GpuClock, int GpuHotspot, int Battery,
     AcerWmi.Profile Profile, AcerWmi.FanMode CpuFanMode, AcerWmi.FanMode GpuFanMode,
-    IReadOnlyList<AcerWmi.Profile> Supported, bool BrainOn, bool? BatteryLimiter, string Status);
+    IReadOnlyList<AcerWmi.Profile> Supported, bool BrainOn, bool? BatteryLimiter, string CurvePreset, string Status);
 
 /// <summary>
 /// Single owner of all hardware objects + the poll loop. UI binds to <see cref="Latest"/>
@@ -52,6 +52,7 @@ public sealed class Engine : IDisposable
     private void ApplySaved()
     {
         try { SetProfile((AcerWmi.Profile)_settings.Profile); } catch { }
+        try { _fanCurve.SetPreset(_settings.CurvePreset); } catch { }
         try
         {
             if (_settings.FanMode == "Custom") SetFanCustom(_settings.CpuFanPct, _settings.GpuFanPct);
@@ -71,8 +72,17 @@ public sealed class Engine : IDisposable
             _wmi.CpuTempC, _wmi.GpuTempC, _wmi.CpuFanRpm, _wmi.GpuFanRpm,
             Metrics.CpuLoad(), gpu.Load, gpu.ClockMHz, gpu.Hotspot, Metrics.Battery(),
             _wmi.GetProfile(), _fanMode, _fanMode, _wmi.SupportedProfiles(),
-            _brainOn, _battery.GetLimiter(),
-            _fanMode == AcerWmi.FanMode.Auto ? "Ventoinha: curva automática" : "Manual");
+            _brainOn, _battery.GetLimiter(), _fanCurve.Preset,
+            _fanMode == AcerWmi.FanMode.Auto ? $"Ventoinha: curva {_fanCurve.Preset}" : "Manual");
+    }
+
+    /// <summary>Change the Auto-curve preset (Silencioso/Equilibrado/Resfriar); applies live.</summary>
+    public void SetCurvePreset(string name)
+    {
+        _fanCurve.SetPreset(name);
+        _settings.CurvePreset = name;
+        _settings.Save();
+        Refresh();
     }
 
     public bool BatteryAvailable => _battery.Available;

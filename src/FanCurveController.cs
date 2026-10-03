@@ -13,11 +13,21 @@ namespace PredatorForge;
 /// </summary>
 public sealed class FanCurveController : IDisposable
 {
-    // (tempC, duty%) — monotonic. Tuned for the 14900HX/4070: quiet when cool, firm before 90.
-    public (int t, int pct)[] Curve { get; set; } =
+    /// <summary>Selectable curves. Silencioso stays quiet and ramps late; Resfriar ramps early/hard.</summary>
+    public static readonly Dictionary<string, (int t, int pct)[]> Presets = new()
     {
-        (45, 20), (55, 28), (65, 40), (73, 55), (80, 70), (87, 88), (93, 100)
+        ["Silencioso"] = new[] { (60, 15), (72, 25), (82, 45), (90, 72), (96, 100) },
+        ["Equilibrado"] = new[] { (45, 20), (55, 28), (65, 40), (73, 55), (80, 70), (87, 88), (93, 100) },
+        ["Resfriar"] = new[] { (40, 30), (52, 48), (62, 68), (72, 85), (82, 100) },
     };
+
+    public string Preset { get; private set; } = "Equilibrado";
+    public (int t, int pct)[] Curve { get; set; } = Presets["Equilibrado"];
+
+    public void SetPreset(string name)
+    {
+        if (Presets.TryGetValue(name, out var c)) { Curve = c; Preset = name; }
+    }
 
     public int StepUp { get; set; } = 25;   // % per tick when heating (react fast)
     public int StepDown { get; set; } = 6;   // % per tick when cooling (ease down, no pumping)

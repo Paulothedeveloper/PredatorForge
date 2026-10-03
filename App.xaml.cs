@@ -239,7 +239,7 @@ public partial class App : Application
         };
         var demo = new Snapshot(72, 64, 4200, 3850, 38, 61, 2355, 70, 87,
             AcerWmi.Profile.Performance, AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto,
-            supported, false, true, "Manual");
+            supported, false, true, "Equilibrado", "Manual");
 
         var w = new MainWindow(null, demo)
         {

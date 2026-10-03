@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly Engine? _engine;
     private readonly List<(ToggleButton btn, AcerWmi.Profile p)> _profileBtns = new();
     private readonly List<(ToggleButton btn, AcerWmi.FanMode m)> _fanBtns = new();
+    private readonly List<(ToggleButton btn, string name)> _presetBtns = new();
     private readonly Queue<int> _cpuHist = new();
     private readonly Queue<int> _gpuHist = new();
     private bool _applying; // true while Apply() sets control states, so handlers don't fire writes
@@ -60,10 +61,20 @@ public partial class MainWindow : Window
             {
                 CheckOnly(_fanBtns, b);
                 CustomFanPanel.Visibility = m == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
+                CurvePresetPanel.Visibility = m == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
                 if (m != AcerWmi.FanMode.Custom) _engine?.SetFans(m);
             };
             _fanBtns.Add((b, m));
             FanPanel.Children.Add(b);
+        }
+
+        foreach (var name in FanCurveController.Presets.Keys)
+        {
+            var b = new ToggleButton { Content = name };
+            var n = name;
+            b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SetCurvePreset(n); };
+            _presetBtns.Add((b, name));
+            PresetPanel.Children.Add(b);
         }
 
         CpuFanSlider.ValueChanged += (_, _) => CpuSliderLbl.Text = $"CPU  {(int)CpuFanSlider.Value}%";
@@ -106,7 +117,9 @@ public partial class MainWindow : Window
 
         foreach (var (btn, p) in _profileBtns) btn.IsChecked = p == s.Profile;
         foreach (var (btn, m) in _fanBtns) btn.IsChecked = m == s.CpuFanMode;
+        foreach (var (btn, name) in _presetBtns) btn.IsChecked = name == s.CurvePreset;
         CustomFanPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
+        CurvePresetPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
         BrainChk.IsChecked = s.BrainOn;
         if (s.BatteryLimiter is { } lim) BatteryChk.IsChecked = lim;
         StatusTxt.Text = s.Status;

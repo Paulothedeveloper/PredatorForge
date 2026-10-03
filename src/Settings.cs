@@ -7,7 +7,8 @@ namespace PredatorForge;
 /// instance restores the last setup. ponytail: plain JSON, no settings framework.</summary>
 public sealed class Settings
 {
-    public string FanMode { get; set; } = "Auto";     // Auto (curva) | Turbo | Custom
+    public string FanMode { get; set; } = "Auto";          // Auto (curva) | Turbo | Custom
+    public string CurvePreset { get; set; } = "Equilibrado"; // Silencioso | Equilibrado | Resfriar
     public int Profile { get; set; } = (int)AcerWmi.Profile.Balanced;
     public bool Brain { get; set; }
     public int CpuFanPct { get; set; } = 50;
