@@ -23,6 +23,26 @@ public partial class App : Application
         if (e.Args.Contains("--testrgb")) { TestRgb(); Shutdown(); return; }
         base.OnStartup(e);
 
+        // Autostart (bandeja) = sem splash, sem janela.
+        if (e.Args.Contains("--minimized")) { StartApp(showWindow: false); return; }
+
+        // Splash de marca na 1a abertura (NORMATIVA Motion/Estados Parte A), some com fade.
+        var splash = new SplashWindow();
+        splash.Show();
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1300) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            StartApp(showWindow: true);
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(350));
+            fade.Completed += (_, _) => splash.Close();
+            splash.BeginAnimation(UIElement.OpacityProperty, fade);
+        };
+        timer.Start();
+    }
+
+    private void StartApp(bool showWindow)
+    {
         try { _engine = new Engine(); }
         catch (Exception ex)
         {
@@ -34,10 +54,9 @@ public partial class App : Application
 
         _win = new MainWindow(_engine);
         _win.Closing += (_, ev) => { ev.Cancel = true; _win.Hide(); };  // X = esconde na bandeja
-        if (!e.Args.Contains("--minimized")) _win.Show();               // autostart abre só na bandeja
+        if (showWindow) _win.Show();
         SetupTray();
 
-        // live temps in the tray tooltip (useful while minimized). Text caps at 63 chars.
         _engine.Updated += s =>
         {
             if (_tray != null) _tray.Text = $"PredatorForge · CPU {s.CpuTemp}°C · GPU {s.GpuTemp}°C";

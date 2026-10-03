@@ -64,6 +64,12 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX="0.96" ScaleY="0.96"/></Setter.Value>
+                                </Setter>
+                                <Setter TargetName="b" Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -152,6 +158,18 @@
             <ColumnDefinition Width="212"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
+
+        <!-- fundo: blobs sutis (ref Ludex desktop) -->
+        <Grid Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="460" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="40,-160,0,0" Opacity="0.10">
+                <Ellipse.Fill><SolidColorBrush Color="#FF5C00"/></Ellipse.Fill>
+                <Ellipse.Effect><BlurEffect Radius="170"/></Ellipse.Effect>
+            </Ellipse>
+            <Ellipse Width="400" Height="400" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-60,-140" Opacity="0.07">
+                <Ellipse.Fill><SolidColorBrush Color="#3B82F6"/></Ellipse.Fill>
+                <Ellipse.Effect><BlurEffect Radius="170"/></Ellipse.Effect>
+            </Ellipse>
+        </Grid>
 
         <!-- SIDEBAR -->
         <Border Grid.Column="0" Background="{StaticResource Side}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0">
