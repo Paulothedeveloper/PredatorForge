@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
@@ -187,7 +188,15 @@ public partial class MainWindow : Window
         PanelFans.Visibility = tag == "Fans" ? Visibility.Visible : Visibility.Collapsed;
         PanelBattery.Visibility = tag == "Battery" ? Visibility.Visible : Visibility.Collapsed;
         PanelSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+
+        FrameworkElement shown = tag == "Fans" ? PanelFans : tag == "Battery" ? PanelBattery
+                               : tag == "Settings" ? PanelSettings : PanelDash;
+        shown.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
+
+    private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void WinClose_Click(object sender, RoutedEventArgs e) => Close(); // interceptado pelo App -> bandeja
 
     private void Battery_Toggle(object sender, RoutedEventArgs e)
     {
