@@ -5,7 +5,7 @@ public record Snapshot(
     int CpuTemp, int GpuTemp, int CpuFan, int GpuFan,
     int CpuLoad, int GpuLoad, int GpuClock, int GpuHotspot, int Battery,
     AcerWmi.Profile Profile, AcerWmi.FanMode CpuFanMode, AcerWmi.FanMode GpuFanMode,
-    IReadOnlyList<AcerWmi.Profile> Supported, bool BrainOn, string Status);
+    IReadOnlyList<AcerWmi.Profile> Supported, bool BrainOn, bool? BatteryLimiter, string Status);
 
 /// <summary>
 /// Single owner of all hardware objects + the poll loop. UI binds to <see cref="Latest"/>
@@ -17,6 +17,7 @@ public sealed class Engine : IDisposable
     private readonly Sensors _sensors;
     private readonly SafetyGuard _guard;
     private readonly ThermalBrain _brain;
+    private readonly BatteryHealth _battery;
     private readonly System.Timers.Timer _poll;
 
     public Snapshot Latest { get; private set; }
@@ -28,6 +29,7 @@ public sealed class Engine : IDisposable
         _sensors = new Sensors();
         _guard = new SafetyGuard(_wmi, _sensors);
         _brain = new ThermalBrain(_guard);
+        _battery = new BatteryHealth();
         Latest = Read();
         _poll = new System.Timers.Timer(1500) { AutoReset = true };
         _poll.Elapsed += (_, _) => { try { Latest = Read(); Updated?.Invoke(Latest); } catch { } };
@@ -45,8 +47,11 @@ public sealed class Engine : IDisposable
             _wmi.CpuTempC, _wmi.GpuTempC, _wmi.CpuFanRpm, _wmi.GpuFanRpm,
             Metrics.CpuLoad(), gpu.Load, gpu.ClockMHz, gpu.Hotspot, Metrics.Battery(),
             _wmi.GetProfile(), c, g, _wmi.SupportedProfiles(),
-            _brainOn, _brainOn ? "Auto (app-aware)" : "Manual");
+            _brainOn, _battery.GetLimiter(), _brainOn ? "Auto (app-aware)" : "Manual");
     }
+
+    public bool BatteryAvailable => _battery.Available;
+    public void SetBatteryLimiter(bool on) { _battery.SetLimiter(on); Refresh(); }
 
     // ---- control (UI calls these) ----
     public void SetProfile(AcerWmi.Profile p) { _guard.SetProfile(p); Refresh(); }
@@ -76,6 +81,7 @@ public sealed class Engine : IDisposable
         _poll.Dispose();
         _brain.Dispose();
         _guard.Dispose();
+        _battery.Dispose();
         _sensors.Dispose();
         _wmi.Dispose();
     }

@@ -2,14 +2,19 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Shapes;
 
 namespace PredatorForge;
 
 public partial class MainWindow : Window
 {
+    private const int HistLen = 40;
     private readonly Engine? _engine;
     private readonly List<(ToggleButton btn, AcerWmi.Profile p)> _profileBtns = new();
     private readonly List<(ToggleButton btn, AcerWmi.FanMode m)> _fanBtns = new();
+    private readonly Queue<int> _cpuHist = new();
+    private readonly Queue<int> _gpuHist = new();
+    private bool _applying; // true while Apply() sets control states, so handlers don't fire writes
 
     private static readonly Brush Green = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
     private static readonly Brush Amber = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
@@ -69,12 +74,18 @@ public partial class MainWindow : Window
         }
         else if (demo != null)
         {
+            for (int i = 0; i < HistLen; i++)
+            {
+                _cpuHist.Enqueue(62 + (int)(16 * Math.Sin(i / 3.0)));
+                _gpuHist.Enqueue(55 + (int)(10 * Math.Sin(i / 4.0)));
+            }
             Apply(demo);
         }
     }
 
     private void Apply(Snapshot s)
     {
+        _applying = true;
         CpuTempTxt.Text = s.CpuTemp.ToString();
         GpuTempTxt.Text = s.GpuTemp.ToString();
         CpuTempFill.Background = TempBrush(s.CpuTemp);
@@ -86,12 +97,34 @@ public partial class MainWindow : Window
         CpuSubTxt.Text = $"carga {s.CpuLoad}%   ·   fan {s.CpuFan} rpm";
         GpuSubTxt.Text = $"carga {s.GpuLoad}%   ·   fan {s.GpuFan} rpm   ·   {s.GpuClock} MHz";
 
+        Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
+        UpdateSpark(CpuSpark, _cpuHist);
+        UpdateSpark(GpuSpark, _gpuHist);
+
         foreach (var (btn, p) in _profileBtns) btn.IsChecked = p == s.Profile;
         foreach (var (btn, m) in _fanBtns) btn.IsChecked = m == s.CpuFanMode;
         CustomFanPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
         BrainChk.IsChecked = s.BrainOn;
+        if (s.BatteryLimiter is { } lim) BatteryChk.IsChecked = lim;
         StatusTxt.Text = s.Status;
         BatteryTxt.Text = s.Battery < 0 ? "na tomada" : $"bateria {s.Battery}%";
+        _applying = false;
+    }
+
+    private static void Push(Queue<int> q, int v) { q.Enqueue(v); while (q.Count > HistLen) q.Dequeue(); }
+
+    private static void UpdateSpark(Polyline pl, Queue<int> hist)
+    {
+        const double w = 360, h = 32;
+        var arr = hist.ToArray();
+        var pts = new PointCollection();
+        for (int i = 0; i < arr.Length; i++)
+        {
+            double x = arr.Length == 1 ? 0 : (double)i / (arr.Length - 1) * w;
+            double y = h - Math.Clamp(arr[i], 0, 100) / 100.0 * h;
+            pts.Add(new Point(x, y));
+        }
+        pl.Points = pts;
     }
 
     /// <summary>Fill a two-column bar grid to pct (0-100); col 0 holds the coloured fill.</summary>
@@ -114,6 +147,14 @@ public partial class MainWindow : Window
 
     private void Brain_Toggle(object sender, RoutedEventArgs e)
     {
-        if (_engine != null) _engine.SetBrain(BrainChk.IsChecked == true);
+        if (_applying) return;
+        _engine?.SetBrain(BrainChk.IsChecked == true);
+    }
+
+    private void Battery_Toggle(object sender, RoutedEventArgs e)
+    {
+        if (_applying) return;
+        try { _engine?.SetBatteryLimiter(BatteryChk.IsChecked == true); }
+        catch (Exception ex) { StatusTxt.Text = "bateria: " + ex.Message; }
     }
 }

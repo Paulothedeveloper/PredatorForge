@@ -49,6 +49,12 @@ public partial class App : Application
             sb.AppendLine($"Sensors: CPU={r.CpuTemp}C GPU={r.GpuTemp}C Fans=[{string.Join(",", r.FanRpm)}]");
         }
         catch (Exception ex) { sb.AppendLine("SENSOR ERROR: " + ex.Message); }
+        try
+        {
+            using var bat = new BatteryHealth();
+            sb.AppendLine($"BatteryHealth: available={bat.Available} limiter={bat.GetLimiter()?.ToString() ?? "unknown"}");
+        }
+        catch (Exception ex) { sb.AppendLine("BATTERY ERROR: " + ex.Message); }
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-probe.txt"), sb.ToString());
     }
 
@@ -143,7 +149,7 @@ public partial class App : Application
         };
         var demo = new Snapshot(72, 64, 4200, 3850, 38, 61, 2355, 70, 87,
             AcerWmi.Profile.Performance, AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto,
-            supported, false, "Manual");
+            supported, false, true, "Manual");
 
         var w = new MainWindow(null, demo)
         {
