@@ -58,6 +58,9 @@ public sealed class FanCurveController : IDisposable
 
     private void OnTick(object? sender, ElapsedEventArgs e)
     {
+        // Stand down while the safety watchdog holds an emergency Turbo — don't fight it.
+        if (_guard.Panicked) { _cpu = _gpu = -1; return; }
+
         int ct, gt;
         try { ct = _wmi.CpuTempC; gt = _wmi.GpuTempC; } catch { return; }
 

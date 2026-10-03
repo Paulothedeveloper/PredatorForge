@@ -21,6 +21,9 @@ public sealed class SafetyGuard : IDisposable
     private readonly Timer _timer;
     private bool _paniced;
 
+    /// <summary>True while an emergency Turbo override is active — the fan curve must stand down.</summary>
+    public bool Panicked => _paniced;
+
     public event Action<string>? Panic;
     public event Action<Reading>? Tick;
 
