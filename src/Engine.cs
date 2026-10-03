@@ -85,6 +85,9 @@ public sealed class Engine : IDisposable
         Refresh();
     }
 
+    /// <summary>Full live sensor tree for the HWMonitor panel (lazy — só quando a aba abre).</summary>
+    public List<SensorGroup> SensorTree() => _sensors.ReadAllGroups();
+
     public bool BatteryAvailable => _battery.Available;
     public void SetBatteryLimiter(bool on) { _battery.SetLimiter(on); _settings.BatteryLimiter = on; _settings.Save(); Refresh(); }
 

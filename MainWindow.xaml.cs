@@ -103,7 +103,11 @@ public partial class MainWindow : Window
 
         if (startPanel != null)
         {
-            var nav = startPanel switch { "Fans" => NavFans, "Battery" => NavBattery, "Settings" => NavSettings, _ => NavDash };
+            var nav = startPanel switch
+            {
+                "Sensors" => NavSensors, "Fans" => NavFans, "Battery" => NavBattery,
+                "System" => NavSystem, "Settings" => NavSettings, _ => NavDash
+            };
             Nav_Click(nav, new RoutedEventArgs());
         }
     }
@@ -145,6 +149,10 @@ public partial class MainWindow : Window
         BatteryBigTxt.Text = batStr;
         SideStatus.Text = s.Status;
         _applying = false;
+
+        // HWMonitor ao vivo: atualiza a árvore só quando a aba Sensores está visível (lazy)
+        if (PanelSensors.Visibility == Visibility.Visible && _engine != null)
+            try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { }
     }
 
     private static void Push(Queue<int> q, int v) { q.Enqueue(v); while (q.Count > HistLen) q.Dequeue(); }
@@ -190,14 +198,22 @@ public partial class MainWindow : Window
     private void Nav_Click(object sender, RoutedEventArgs e)
     {
         var tag = (string)((ToggleButton)sender).Tag;
-        foreach (var nb in new[] { NavDash, NavFans, NavBattery, NavSettings }) nb.IsChecked = nb == sender;
+        foreach (var nb in new[] { NavDash, NavSensors, NavFans, NavBattery, NavSystem, NavSettings }) nb.IsChecked = nb == sender;
         PanelDash.Visibility = tag == "Dash" ? Visibility.Visible : Visibility.Collapsed;
+        PanelSensors.Visibility = tag == "Sensors" ? Visibility.Visible : Visibility.Collapsed;
         PanelFans.Visibility = tag == "Fans" ? Visibility.Visible : Visibility.Collapsed;
         PanelBattery.Visibility = tag == "Battery" ? Visibility.Visible : Visibility.Collapsed;
+        PanelSystem.Visibility = tag == "System" ? Visibility.Visible : Visibility.Collapsed;
         PanelSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
-        FrameworkElement shown = tag == "Fans" ? PanelFans : tag == "Battery" ? PanelBattery
-                               : tag == "Settings" ? PanelSettings : PanelDash;
+        if (tag == "Sensors") { try { SensorsList.ItemsSource = _engine?.SensorTree(); } catch { } }
+        if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
+
+        FrameworkElement shown = tag switch
+        {
+            "Sensors" => PanelSensors, "Fans" => PanelFans, "Battery" => PanelBattery,
+            "System" => PanelSystem, "Settings" => PanelSettings, _ => PanelDash
+        };
         if (SystemParameters.ClientAreaAnimation)  // honra "reduzir animações" do Windows (a11y)
             shown.BeginAnimation(OpacityProperty,
                 new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });

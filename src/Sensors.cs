@@ -1,3 +1,4 @@
+using System.Linq;
 using LibreHardwareMonitor.Hardware;
 
 namespace PredatorForge;
@@ -113,8 +114,65 @@ public sealed class Sensors : IDisposable
         foreach (var sub in hw.SubHardware) DumpHw(sub, sb, ind + "  ");
     }
 
+    /// <summary>Full sensor tree (HWMonitor-style): every hardware + its sensors, formatted.</summary>
+    public List<SensorGroup> ReadAllGroups()
+    {
+        var groups = new List<SensorGroup>();
+        foreach (var hw in _c.Hardware)
+        {
+            hw.Update();
+            foreach (var sub in hw.SubHardware) sub.Update();
+            var rows = new List<SensorRow>();
+            Collect(hw, rows);
+            foreach (var sub in hw.SubHardware) Collect(sub, rows);
+            if (rows.Count > 0)
+                groups.Add(new SensorGroup(hw.Name, Pretty(hw.HardwareType), rows));
+        }
+        return groups;
+    }
+
+    private static void Collect(IHardware hw, List<SensorRow> rows)
+    {
+        foreach (var s in hw.Sensors.OrderBy(s => s.SensorType).ThenBy(s => s.Name))
+            if (s.Value is float v)
+                rows.Add(new SensorRow(s.Name, Fmt(s.SensorType, v)));
+    }
+
+    private static string Pretty(HardwareType t) => t switch
+    {
+        HardwareType.Cpu => "CPU",
+        HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel => "GPU",
+        HardwareType.Memory => "Memória",
+        HardwareType.Motherboard => "Placa-mãe",
+        HardwareType.Storage => "Armazenamento",
+        HardwareType.Network => "Rede",
+        HardwareType.Battery => "Bateria",
+        HardwareType.Cooler => "Ventoinha",
+        _ => t.ToString(),
+    };
+
+    private static string Fmt(SensorType t, float v) => t switch
+    {
+        SensorType.Temperature => $"{v:0.0} °C",
+        SensorType.Clock => $"{v:0} MHz",
+        SensorType.Load => $"{v:0} %",
+        SensorType.Fan => $"{v:0} RPM",
+        SensorType.Voltage => $"{v:0.000} V",
+        SensorType.Power => $"{v:0.0} W",
+        SensorType.Data => $"{v:0.0} GB",
+        SensorType.SmallData => $"{v:0} MB",
+        SensorType.Throughput => $"{v / 1024f / 1024f:0.0} MB/s",
+        SensorType.Control => $"{v:0} %",
+        SensorType.Current => $"{v:0.000} A",
+        SensorType.Level => $"{v:0} %",
+        SensorType.Frequency => $"{v:0} Hz",
+        _ => $"{v:0.##}",
+    };
+
     public void Dispose() => _c.Close();
 }
 
 public record Reading(float? CpuTemp, float? GpuTemp, List<float> FanRpm);
 public record GpuInfo(int Load, int ClockMHz, int Hotspot, int MemTemp);
+public record SensorRow(string Name, string Value);
+public record SensorGroup(string Name, string Type, List<SensorRow> Rows);

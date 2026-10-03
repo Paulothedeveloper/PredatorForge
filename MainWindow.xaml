@@ -187,8 +187,10 @@
 
                 <StackPanel DockPanel.Dock="Top">
                     <ToggleButton x:Name="NavDash" Style="{StaticResource Nav}" Content="Painel" Tag="Dash" Click="Nav_Click" IsChecked="True"/>
+                    <ToggleButton x:Name="NavSensors" Style="{StaticResource Nav}" Content="Sensores" Tag="Sensors" Click="Nav_Click"/>
                     <ToggleButton x:Name="NavFans" Style="{StaticResource Nav}" Content="Ventoinhas" Tag="Fans" Click="Nav_Click"/>
                     <ToggleButton x:Name="NavBattery" Style="{StaticResource Nav}" Content="Bateria" Tag="Battery" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavSystem" Style="{StaticResource Nav}" Content="Sistema" Tag="System" Click="Nav_Click"/>
                     <ToggleButton x:Name="NavSettings" Style="{StaticResource Nav}" Content="Ajustes" Tag="Settings" Click="Nav_Click"/>
                 </StackPanel>
 
@@ -339,6 +341,63 @@
                                    Text="RGB do teclado (via HID), CoolBoost, USB charging, LCD overdrive e overclock da GPU. Em desenvolvimento."/>
                     </StackPanel>
                 </Border>
+            </StackPanel>
+
+            <!-- SENSORES (HWMonitor) -->
+            <StackPanel x:Name="PanelSensors" Visibility="Collapsed">
+                <TextBlock Text="Sensores" Style="{StaticResource PageTitle}"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="540">
+                    <ItemsControl x:Name="SensorsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="18"/>
+                                        <TextBlock Text="{Binding Type}" Style="{StaticResource Lbl}" Margin="0,2,0,8"/>
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,3,0,3">
+                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Left"/>
+                                                        <TextBlock Text="{Binding Value}" Foreground="{StaticResource Fg}" FontSize="12" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+
+            <!-- SISTEMA (CPU-Z) -->
+            <StackPanel x:Name="PanelSystem" Visibility="Collapsed">
+                <TextBlock Text="Sistema" Style="{StaticResource PageTitle}"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="540">
+                    <ItemsControl x:Name="SystemList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="18" Margin="0,0,0,8"/>
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,3,0,3">
+                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Left"/>
+                                                        <TextBlock Text="{Binding Value}" Foreground="{StaticResource Fg}" FontSize="12" HorizontalAlignment="Right" TextAlignment="Right" MaxWidth="440" TextWrapping="Wrap"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </StackPanel>
         </Grid>
 
