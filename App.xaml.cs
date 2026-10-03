@@ -34,6 +34,12 @@ public partial class App : Application
         _win.Closing += (_, ev) => { ev.Cancel = true; _win.Hide(); };  // X = esconde na bandeja
         _win.Show();
         SetupTray();
+
+        // live temps in the tray tooltip (useful while minimized). Text caps at 63 chars.
+        _engine.Updated += s =>
+        {
+            if (_tray != null) _tray.Text = $"PredatorForge · CPU {s.CpuTemp}°C · GPU {s.GpuTemp}°C";
+        };
     }
 
     private void SetupTray()

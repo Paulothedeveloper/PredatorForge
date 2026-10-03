@@ -109,7 +109,9 @@ public partial class MainWindow : Window
         SetBar(CpuLoadBar, s.CpuLoad);
         SetBar(GpuLoadBar, s.GpuLoad);
         CpuSubTxt.Text = $"carga {s.CpuLoad}%   ·   fan {s.CpuFan} rpm";
-        GpuSubTxt.Text = $"carga {s.GpuLoad}%   ·   fan {s.GpuFan} rpm   ·   {s.GpuClock} MHz";
+        GpuSubTxt.Text = s.GpuHotspot > 0
+            ? $"carga {s.GpuLoad}%   ·   fan {s.GpuFan} rpm   ·   {s.GpuClock} MHz   ·   hotspot {s.GpuHotspot}°C"
+            : $"carga {s.GpuLoad}%   ·   fan {s.GpuFan} rpm   ·   {s.GpuClock} MHz";
 
         Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
         UpdateSpark(CpuSpark, _cpuHist);
