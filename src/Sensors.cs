@@ -71,6 +71,30 @@ public sealed class Sensors : IDisposable
         foreach (var sub in hw.SubHardware) Walk(sub, ref cpu, ref gpu, fans);
     }
 
+    /// <summary>GPU detail from LHM (NVAPI, no driver): load %, core clock MHz, hotspot/mem temp.</summary>
+    public GpuInfo ReadGpu()
+    {
+        int load = 0, clock = 0, hot = 0, mem = 0;
+        foreach (var hw in _c.Hardware)
+        {
+            if (hw.HardwareType is not (HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel))
+                continue;
+            hw.Update();
+            foreach (var s in hw.Sensors)
+            {
+                if (s.Value is not float v) continue;
+                switch (s.SensorType)
+                {
+                    case SensorType.Load when s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase): load = (int)v; break;
+                    case SensorType.Clock when s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase): clock = (int)v; break;
+                    case SensorType.Temperature when s.Name.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase): hot = (int)v; break;
+                    case SensorType.Temperature when s.Name.Contains("Memory", StringComparison.OrdinalIgnoreCase): mem = (int)v; break;
+                }
+            }
+        }
+        return new GpuInfo(load, clock, hot, mem);
+    }
+
     /// <summary>Diagnostic: list every hardware + its temp/fan sensors (names + values).</summary>
     public string Dump()
     {
@@ -93,3 +117,4 @@ public sealed class Sensors : IDisposable
 }
 
 public record Reading(float? CpuTemp, float? GpuTemp, List<float> FanRpm);
+public record GpuInfo(int Load, int ClockMHz, int Hotspot, int MemTemp);

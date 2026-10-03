@@ -25,6 +25,10 @@ public sealed class AcerWmi : IDisposable
     public const uint FAN_GPU = 0x8;
     public const uint FAN_BOTH = FAN_CPU | FAN_GPU; // 0x9
 
+    // Fan IDs for SetGamingFanSpeed differ from the behavior bitmap: CPU=1, GPU=4.
+    public const uint FANID_CPU = 0x01;
+    public const uint FANID_GPU = 0x04;
+
     public enum FanMode { Auto = 1, Turbo = 2, Custom = 3 }
 
     // Thermal profile via SetGamingMiscSetting control 0x0B (active) / 0x0A (supported mask).

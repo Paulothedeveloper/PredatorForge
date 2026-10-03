@@ -141,8 +141,9 @@ public partial class App : Application
             AcerWmi.Profile.Quiet, AcerWmi.Profile.Balanced, AcerWmi.Profile.Performance,
             AcerWmi.Profile.Turbo, AcerWmi.Profile.Eco
         };
-        var demo = new Snapshot(72, 64, 4200, 3850, AcerWmi.Profile.Performance,
-            AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto, supported, false, "Manual");
+        var demo = new Snapshot(72, 64, 4200, 3850, 38, 61, 2355, 70, 87,
+            AcerWmi.Profile.Performance, AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto,
+            supported, false, "Manual");
 
         var w = new MainWindow(null, demo)
         {

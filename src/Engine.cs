@@ -3,6 +3,7 @@ namespace PredatorForge;
 /// <summary>Live snapshot for the UI.</summary>
 public record Snapshot(
     int CpuTemp, int GpuTemp, int CpuFan, int GpuFan,
+    int CpuLoad, int GpuLoad, int GpuClock, int GpuHotspot, int Battery,
     AcerWmi.Profile Profile, AcerWmi.FanMode CpuFanMode, AcerWmi.FanMode GpuFanMode,
     IReadOnlyList<AcerWmi.Profile> Supported, bool BrainOn, string Status);
 
@@ -39,8 +40,10 @@ public sealed class Engine : IDisposable
     private Snapshot Read()
     {
         var (c, g) = _wmi.GetFanBehavior();
+        var gpu = _sensors.ReadGpu();
         return new Snapshot(
             _wmi.CpuTempC, _wmi.GpuTempC, _wmi.CpuFanRpm, _wmi.GpuFanRpm,
+            Metrics.CpuLoad(), gpu.Load, gpu.ClockMHz, gpu.Hotspot, Metrics.Battery(),
             _wmi.GetProfile(), c, g, _wmi.SupportedProfiles(),
             _brainOn, _brainOn ? "Auto (app-aware)" : "Manual");
     }
@@ -48,7 +51,15 @@ public sealed class Engine : IDisposable
     // ---- control (UI calls these) ----
     public void SetProfile(AcerWmi.Profile p) { _guard.SetProfile(p); Refresh(); }
     public void SetFans(AcerWmi.FanMode m) { _guard.SetFanBehavior(m, m); Refresh(); }
-    public void SetFanSpeed(uint fanId, int pct) { _guard.SetFanSpeed(fanId, pct); Refresh(); }
+
+    /// <summary>Custom fan curve: switch both fans to Custom and apply the given duties (clamped by guard).</summary>
+    public void SetFanCustom(int cpuPct, int gpuPct)
+    {
+        _guard.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);
+        _guard.SetFanSpeed(AcerWmi.FANID_CPU, cpuPct);
+        _guard.SetFanSpeed(AcerWmi.FANID_GPU, gpuPct);
+        Refresh();
+    }
 
     private bool _brainOn;
     public void SetBrain(bool on)
