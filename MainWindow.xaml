@@ -312,7 +312,7 @@
                     <StackPanel>
                         <TextBlock Text="EM BREVE" Style="{StaticResource Lbl}"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="RGB do teclado (via HID), CoolBoost, USB charging, LCD overdrive e overclock da GPU — em desenvolvimento."/>
+                                   Text="RGB do teclado (via HID), CoolBoost, USB charging, LCD overdrive e overclock da GPU. Em desenvolvimento."/>
                     </StackPanel>
                 </Border>
             </StackPanel>
