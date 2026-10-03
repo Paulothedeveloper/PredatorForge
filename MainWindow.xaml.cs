@@ -62,7 +62,10 @@ public partial class MainWindow : Window
                 CheckOnly(_fanBtns, b);
                 CustomFanPanel.Visibility = m == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
                 CurvePresetPanel.Visibility = m == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
-                if (m != AcerWmi.FanMode.Custom) _engine?.SetFans(m);
+                // Custom applies the current slider values immediately so the poll keeps it
+                // selected (otherwise _fanMode stayed unchanged and the next refresh reverted it).
+                if (m == AcerWmi.FanMode.Custom) _engine?.SetFanCustom((int)CpuFanSlider.Value, (int)GpuFanSlider.Value);
+                else _engine?.SetFans(m);
             };
             _fanBtns.Add((b, m));
             FanPanel.Children.Add(b);

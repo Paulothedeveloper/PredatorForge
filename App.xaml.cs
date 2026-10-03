@@ -19,6 +19,7 @@ public partial class App : Application
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
         if (e.Args.Contains("--selftest")) { SelfTest(); Shutdown(); return; }
+        if (e.Args.Contains("--testcustom")) { TestCustom(); Shutdown(); return; }
         base.OnStartup(e);
 
         try { _engine = new Engine(); }
@@ -105,6 +106,38 @@ public partial class App : Application
         Chk("monotonic rising", mono);
         Chk("69C interpolates 40..55", fc.Target(69) is >= 40 and <= 55);
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-selftest.txt"), sb.ToString());
+    }
+
+    /// <summary>Diagnose custom fan control on real hardware: set 30% then 90%, measure RPM each.</summary>
+    private static void TestCustom()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"TestCustom {DateTime.Now:o}");
+        try
+        {
+            using var w = new AcerWmi();
+            var (c, g) = w.GetFanBehavior();
+            sb.AppendLine($"ANTES: behavior=({c},{g}) CPUfan={w.CpuFanRpm} GPUfan={w.GpuFanRpm}");
+
+            w.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);
+            var (c2, g2) = w.GetFanBehavior();
+            sb.AppendLine($"apos SetFanBehavior(Custom): behavior lido=({c2},{g2})");
+
+            w.SetFanSpeed(AcerWmi.FANID_CPU, 30);
+            w.SetFanSpeed(AcerWmi.FANID_GPU, 30);
+            System.Threading.Thread.Sleep(5000);
+            sb.AppendLine($"custom 30%: CPUfan={w.CpuFanRpm} GPUfan={w.GpuFanRpm}");
+
+            w.SetFanSpeed(AcerWmi.FANID_CPU, 90);
+            w.SetFanSpeed(AcerWmi.FANID_GPU, 90);
+            System.Threading.Thread.Sleep(5000);
+            sb.AppendLine($"custom 90%: CPUfan={w.CpuFanRpm} GPUfan={w.GpuFanRpm}");
+
+            w.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto);
+            sb.AppendLine("restaurado para Auto");
+        }
+        catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-testcustom.txt"), sb.ToString());
     }
 
     private static System.Drawing.Icon MakeTrayIcon()
