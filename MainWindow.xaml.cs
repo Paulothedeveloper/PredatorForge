@@ -198,8 +198,11 @@ public partial class MainWindow : Window
 
         FrameworkElement shown = tag == "Fans" ? PanelFans : tag == "Battery" ? PanelBattery
                                : tag == "Settings" ? PanelSettings : PanelDash;
-        shown.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        if (SystemParameters.ClientAreaAnimation)  // honra "reduzir animações" do Windows (a11y)
+            shown.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        else
+            shown.Opacity = 1;
     }
 
     private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

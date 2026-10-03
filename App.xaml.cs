@@ -40,9 +40,13 @@ public partial class App : Application
         {
             timer.Stop();
             StartApp(showWindow: true);
-            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(350));
-            fade.Completed += (_, _) => splash.Close();
-            splash.BeginAnimation(UIElement.OpacityProperty, fade);
+            if (SystemParameters.ClientAreaAnimation)
+            {
+                var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(350));
+                fade.Completed += (_, _) => splash.Close();
+                splash.BeginAnimation(UIElement.OpacityProperty, fade);
+            }
+            else splash.Close();
         };
         timer.Start();
     }
@@ -50,10 +54,12 @@ public partial class App : Application
     private void StartApp(bool showWindow)
     {
         try { _engine = new Engine(); }
-        catch (Exception ex)
+        catch (Exception)
         {
-            System.Windows.MessageBox.Show("Falha ao iniciar (precisa de admin + firmware Acer):\n" + ex.Message,
-                "PredatorForge", MessageBoxButton.OK, MessageBoxImage.Error);
+            // erro = mensagem humana acionável, nunca dump técnico (norma do Manual)
+            BrandDialog.Show("Não foi possível iniciar",
+                "O PredatorForge precisa ser executado como administrador e depende do firmware Acer (PredatorSense). " +
+                "Feche e abra de novo aceitando o pedido de administrador.");
             Shutdown();
             return;
         }
