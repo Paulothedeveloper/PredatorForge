@@ -1,72 +1,69 @@
 # PredatorForge
 
-Substituto leve e sem bloat do PredatorSense/NitroSense para Acer Predator/Nitro
-(desenvolvido no **Helios Neo 16 PHN16-72**, i9-14900HX / RTX 4070 Laptop).
-Controle de perfil térmico, ventoinhas, RGB e OC + telemetria ao vivo, direto pela
-interface **ACPI-WMI oficial da Acer** — sem driver de kernel.
+Substituto **livre e gratuito**, leve e sem bloat do **PredatorSense / NitroSense** para
+notebooks **Acer Predator e Nitro**. Nascido no **Helios Neo 16 PHN16-72** (i9-14900HX /
+RTX 4070 Laptop), feito para servir qualquer modelo da linha. Controle térmico completo +
+telemetria ao vivo (CPU-Z + HWMonitor embutidos), direto pela interface **ACPI-WMI oficial
+da Acer** — sem driver de kernel.
 
 > "Predator" é marca da Acer. Nome de trabalho; renomear a casca antes de distribuir/vender.
 
-## Estado (Fase 1 — motor provado no hardware real)
+C#/.NET 8 · WPF · `LibreHardwareMonitorLib` · `System.Management`. Requer admin
+(manifest `requireAdministrator`) para a WMI Acer e sensores.
 
-| Recurso | Via | Status |
-|---|---|---|
-| Ler modo das fans (CPU/GPU) | Acer WMI `GetGamingFanBehavior` | ✅ `CPU=Auto GPU=Auto` |
-| Ler perfil térmico | Acer WMI `GetGamingMiscSetting` 0x0B | ✅ (valor cru ok) |
-| **Escrever** (fans→Auto) | Acer WMI `SetGamingFanBehavior` | ✅ status 0 (teste idempotente) |
-| Temp CPU / GPU | Acer WMI EC `GetGamingSysInfo` (sensor id) | ✅ CPU (spike real ~100 sob carga) + GPU ~64, sem driver |
-| Fan RPM CPU + GPU | Acer WMI EC (sensor 0x02 / 0x06) | ✅ ~4225 / ~3846 |
-| Perfis suportados | misc 0x0A (máscara) | ✅ Quiet/Balanced/Performance/Turbo/Eco |
-| GPU detalhe (hotspot/mem) | LibreHardwareMonitor (NVAPI) | ✅ extra (opcional) |
-| Cérebro app-aware (EPP) | `ThermalBrain` | ✅ código (perfil sobe com app pesado/carga; off por padrão) |
-| Watchdog térmico | `SafetyGuard` | ✅ código (temp crítica → fans Turbo) |
+## Recursos
 
-## Mapa do firmware (discovery read-only)
+**Controle (via Acer WMI, provado no hardware)**
+- Perfis térmicos: Quiet / Balanced / Performance / Turbo / Eco (só os suportados pelo SKU, via máscara `0x0A`).
+- Ventoinhas: **Automático** (curva proporcional própria temp→duty, 3 presets + editor gráfico arrastável), Turbo, Personalizado (sliders CPU/GPU).
+- `SafetyGuard`: piso de RPM + watchdog (temp crítica → fans Turbo) sempre ativo.
+- `ThermalBrain` app-aware (perfil sobe com app pesado/carga; opcional).
+- Bateria: limitador de carga 80% (saúde) via WMI `BatteryControl`.
 
-`GetGamingMiscSetting` ctrl ativos (resto 0xFF=NA) — rótulo exato por correlação com PredatorSense:
+**Telemetria (igual+melhor que CPU-Z / HWMonitor)**
+- Painel: cards CPU/GPU (temp colorida, carga, fan RPM, clock, hotspot) + **gráfico ao vivo** com histórico de **temperatura e carga** (alternável).
+- **Sensores** (HWMonitor): árvore completa de sensores LHM com colunas **Atual / Mín / Máx** + exportar log **CSV**.
+- **Sistema** (CPU-Z): CPU (nome/cores/threads/cache), RAM (slots/velocidade), placa-mãe, BIOS, GPU, SO.
+- **Bateria**: saúde (desgaste %, capacidade projeto/atual, ciclos, voltagem, taxa, estado).
 
-| ctrl | valor atual | provável |
-|---|---|---|
-| 0x02 | 2 | ? |
-| 0x06 | 1 | toggle (coolboost?) |
-| 0x08 | 1 | toggle |
-| 0x09 | 7 | nível/bitmask (backlight?) |
-| 0x0A | 115 | valor (battery limit? / timeout?) |
-| **0x0B** | **4** | **perfil térmico** (confirmado) |
-| 0x0C | 0 | toggle off |
-| 0x0F | 1 | toggle |
+**Iluminação (RGB)**
+- Seletor de cor via **Windows LampArray** (`Windows.Devices.Lights`) nos modelos Acer que expõem o padrão.
+- No PHN16-72 (canal proprietário fechado via Embedded Controller) aponta o PredatorSense — ver [docs/RGB.md](docs/RGB.md) para o mecanismo reversado.
 
-`GetGamingSysInfo`: `0x0201`=fan1 RPM · `0x0101`/`0x0301` candidatos a fan2/outro.
-RGB lê por zona (`GetGamingLEDColor`, `GetGamingLEDBehavior`). OC retornou travado (Acer).
+**App**
+- Identidade própria (Bebas Neue + Inter + laranja `#FF5C00`, dark), titlebar custom, splash, motion, tray, iniciar-com-Windows, instância única.
+- Multi-modelo gracioso: sem firmware Acer → modo **monitor** (Sensores + Sistema seguem funcionando).
+
+## Build
+
+```
+dotnet build -c Release
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false
+```
+
+Modos de diagnóstico (headless, elevado): `--probe` (lê estado + write seguro fans→Auto),
+`--discover` (sweep de misc), `--render <Painel>` (renderiza um painel para PNG em `%TEMP%`),
+`--selftest` (interpolação da curva).
 
 ## Interface Acer WMI (reversada)
 
 - Namespace `root\wmi`, classe `AcerGamingFunction`, GUID `7A4DDFE7-5B5D-40B4-8595-4408E0CC7F56`.
-- **Métodos de INSTÂNCIA** (`ACPI\PNP0C14\APGe_0`) — chamada estática falha com "Invalid method parameter(s)".
+- **Métodos de INSTÂNCIA** (`ACPI\PNP0C14\APGe_0`) — chamada estática falha "Invalid method parameter(s)".
 - Encoding `gmInput`:
-  - misc: `controlCode | (value << 8)` (perfil = control `0x0B`)
-  - fan behavior: `fanBitmap | (cpuMode << 16) | (gpuMode << 22)` (CPU=0x1, GPU=0x8; modo 1=Auto 2=Turbo 3=Custom; both-auto=`0x410009`)
-  - fan speed: `fanId | (percent << 8)` (CPU=1, GPU=4; firmware arredonda em bandas ~10%)
+  - misc: `controlCode | (value << 8)` (perfil = control `0x0B`; Performance=4 → `0x40B`)
+  - fan behavior: `fanBitmap | (cpuMode << 16) | (gpuMode << 22)` (CPU=0x1, GPU=0x8; 1=Auto 2=Turbo 3=Custom; both-auto=`0x410009`)
+  - fan speed: `fanId | (percent << 8)` (CPU=1, GPU=4; firmware arredonda ~10%)
   - saída: byte 0 = status (0 = OK)
+- Sensores EC: `GetGamingSysInfo` cmd `(sensorId<<8)|0x01`, valor em bits 8–23. CPU temp=0x01, CPU fan=0x02, ext=0x03, GPU fan=0x06, GPU temp=0x0A.
 
 ## Segurança
 
-Todo WRITE passa pelo `SafetyGuard`: piso de RPM, watchdog de temperatura
-(acima do crítico → fans em Turbo automático), e `ToAuto()` sempre disponível.
-Teste de escrita real só com supervisão (risco térmico).
+Todo WRITE passa pelo `SafetyGuard` (piso de RPM, watchdog de temperatura, `ToAuto()`).
+Instância única (Mutex) evita dois processos disputando o EC.
 
-## Build / probe
+## Roadmap
 
-```
-dotnet build -c Debug
-# self-check headless (elevado): lê estado + faz o write mais seguro (fans->Auto)
-PredatorForge.exe --probe   # grava %TEMP%\predatorforge-probe.txt
-```
-Requer admin (manifest `requireAdministrator`): WMI Acer + sensores.
-
-## Próximo
-
-1. Decodificar fan RPM (`GetGamingSysInfo`) correlacionando com mudança de fan.
-2. UI tray + dashboard (temps/RPM/perfil) + controles (perfil/fan/RGB) com clamps.
-3. Integrar o cérebro EPP "Mentalidade-Mac" + watchdog anti-trava do PredatorSense.
-4. Testar WRITE de perfil/fan com supervisão.
+- GPU overclock (NVAPI, com clamps — teste isolado).
+- Correlação dos toggles misc avançados (USB charging / LCD overdrive / boot).
+- RGB confiável no canal EC proprietário (ver docs/RGB.md).
+- Distribuição: instalador + updater.
