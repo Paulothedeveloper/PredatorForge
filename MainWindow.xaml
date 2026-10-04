@@ -45,6 +45,33 @@
             <Setter Property="Margin" Value="0,0,0,14"/>
         </Style>
 
+        <!-- ghost action button (no Aero) -->
+        <Style x:Key="Ghost" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Background" Value="{StaticResource Card}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+            <Setter Property="Padding" Value="14,8"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" CornerRadius="9" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- segmented buttons (profile/fan/preset) -->
         <Style x:Key="Seg" TargetType="ToggleButton">
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -381,7 +408,11 @@
 
             <!-- SENSORES (HWMonitor) -->
             <StackPanel x:Name="PanelSensors" Visibility="Collapsed">
-                <TextBlock Text="Sensores" Style="{StaticResource PageTitle}"/>
+                <Grid Margin="0,0,0,14">
+                    <TextBlock Text="Sensores" Style="{StaticResource PageTitle}" Margin="0"/>
+                    <Button Content="Salvar log CSV" Style="{StaticResource Ghost}" Click="SaveLog_Click"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
+                </Grid>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="540">
                     <ItemsControl x:Name="SensorsList">
                         <ItemsControl.ItemTemplate>

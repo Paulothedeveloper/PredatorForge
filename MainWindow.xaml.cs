@@ -164,6 +164,22 @@ public partial class MainWindow : Window
 
     private static void Push(Queue<int> q, int v) { q.Enqueue(v); while (q.Count > HistLen) q.Dequeue(); }
 
+    private void SaveLog_Click(object sender, RoutedEventArgs e)
+    {
+        var groups = _engine?.SensorTree() ?? SensorsList.ItemsSource as IEnumerable<SensorGroup>;
+        if (groups == null) return;
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = "predatorforge-sensores.csv", Filter = "CSV (*.csv)|*.csv", DefaultExt = ".csv",
+        };
+        if (dlg.ShowDialog() != true) return;
+        var sb = new System.Text.StringBuilder("Grupo;Tipo;Sensor;Atual;Min;Max\r\n");
+        foreach (var g in groups)
+            foreach (var r in g.Rows)
+                sb.AppendLine($"{g.Name};{g.Type};{r.Name};{r.Value};{r.Min};{r.Max}");
+        try { System.IO.File.WriteAllText(dlg.FileName, sb.ToString(), System.Text.Encoding.UTF8); } catch { }
+    }
+
     private void Graph_SizeChanged(object sender, SizeChangedEventArgs e) => DrawGraph();
 
     /// <summary>Live temp history graph (CPU+GPU) with grid + °C axis — "melhor que HWMonitor".</summary>
