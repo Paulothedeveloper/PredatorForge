@@ -372,7 +372,9 @@ public partial class MainWindow : Window
 
     private void OpenPredator_Click(object sender, RoutedEventArgs e)
     {
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("predatorsense:") { UseShellExecute = true }); }
+        // UWP da Acer via AppsFolder (o URI predatorsense: abre a Store se nao tratado).
+        const string aumid = "ULICTekInc.PredatorSenseforNotebook_nt9dgb7efx6bt!PredatorSense";
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{aumid}") { UseShellExecute = true }); }
         catch { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:personalization-lighting") { UseShellExecute = true }); } catch { } }
     }
 
