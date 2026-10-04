@@ -24,6 +24,7 @@ public partial class App : Application
         if (e.Args.Contains("--testrgb")) { TestRgb(); Shutdown(); return; }
         if (e.Args.Contains("--hid")) { HidDump(e.Args); Shutdown(); return; }
         if (e.Args.Contains("--hidset")) { HidSet(e.Args); Shutdown(); return; }
+        if (e.Args.Contains("--fandiag")) { FanDiag(); Shutdown(); return; }
         if (e.Args.Contains("--rgbtry")) { RgbTry(); Shutdown(); return; }
         if (e.Args.Contains("--rgbcolor")) { RgbColor(e.Args); Shutdown(); return; }
         if (e.Args.Contains("--lampinfo")) { File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-lamp.txt"), KbLamp.InfoAsync().GetAwaiter().GetResult()); Shutdown(); return; }
@@ -213,6 +214,49 @@ public partial class App : Application
         static uint Ret(AcerWmi w, byte r, byte g, byte b)
         { return w.SetKbBacklight(new byte[] { 0, 0, 100, 0, 1, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 }); }
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-testrgb.txt"), sb.ToString());
+    }
+
+    /// <summary>--fandiag → mede se SetFanSpeed custom baixo REALMENTE abaixa o RPM no perfil atual.</summary>
+    private static void FanDiag()
+    {
+        var sb = new StringBuilder($"FanDiag {DateTime.Now:HH:mm:ss}\n");
+        try
+        {
+            using var w = new AcerWmi();
+            var startProfile = w.GetProfile();
+            // opcional: --fandiag quiet  → testa sob perfil Quiet (0)
+            if (Environment.GetCommandLineArgs().Contains("quiet"))
+            {
+                w.SetProfile(AcerWmi.Profile.Quiet);
+                System.Threading.Thread.Sleep(2500);
+                sb.AppendLine("[perfil forcado p/ Quiet]");
+            }
+            sb.AppendLine($"perfil ativo = {w.GetProfile()}");
+            var fb = w.GetFanBehavior();
+            sb.AppendLine($"fan behavior = CPU {fb.cpu} / GPU {fb.gpu}");
+            sb.AppendLine($"RPM inicial = CPU {w.CpuFanRpm} / GPU {w.GpuFanRpm}");
+
+            sb.AppendLine("\n-> set Custom + 15% (silencioso) ...");
+            w.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);
+            w.SetFanSpeed(AcerWmi.FANID_CPU, 15);
+            w.SetFanSpeed(AcerWmi.FANID_GPU, 15);
+            System.Threading.Thread.Sleep(5000);
+            sb.AppendLine($"RPM apos 15% = CPU {w.CpuFanRpm} / GPU {w.GpuFanRpm}");
+
+            sb.AppendLine("\n-> set Custom + 80% ...");
+            w.SetFanSpeed(AcerWmi.FANID_CPU, 80);
+            w.SetFanSpeed(AcerWmi.FANID_GPU, 80);
+            System.Threading.Thread.Sleep(5000);
+            sb.AppendLine($"RPM apos 80% = CPU {w.CpuFanRpm} / GPU {w.GpuFanRpm}");
+
+            sb.AppendLine("\n-> volta Auto");
+            w.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto);
+            w.SetProfile(startProfile);   // restaura o perfil original
+            sb.AppendLine($"perfil restaurado = {startProfile}");
+            sb.AppendLine("CONCLUSAO: se RPM nao caiu com 15%, o perfil/firmware ignora o custom.");
+        }
+        catch (Exception ex) { sb.AppendLine("ERRO: " + ex); }
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-fandiag.txt"), sb.ToString());
     }
 
     /// <summary>--lamp R G B → cor sólida via WinRT LampArray (caminho correto no Windows).</summary>

@@ -87,7 +87,8 @@ public sealed class Engine : IDisposable
         {
             cpuT = _wmi!.CpuTempC; gpuT = _wmi.GpuTempC; cpuFan = _wmi.CpuFanRpm; gpuFan = _wmi.GpuFanRpm;
             profile = _wmi.GetProfile(); supported = _wmi.SupportedProfiles();
-            status = _fanMode == AcerWmi.FanMode.Auto ? $"Ventoinha: curva {_fanCurve!.Preset}" : "Manual";
+            status = _fanMode == AcerWmi.FanMode.Auto ? "Ventoinha: Automático (segue o perfil)"
+                   : _fanMode == AcerWmi.FanMode.Turbo ? "Ventoinha: Turbo" : "Ventoinha: Personalizado";
         }
         else
         {
@@ -126,13 +127,16 @@ public sealed class Engine : IDisposable
     public (int t, int pct)[] CurvePoints => _fanCurve?.Curve ?? System.Array.Empty<(int, int)>();
     public void SetCurvePointDuty(int index, int pct) { if (ControlAvailable) { _fanCurve!.SetPointDuty(index, pct); Refresh(); } }
 
-    /// <summary>Auto = nossa curva proporcional. Turbo = firmware max.</summary>
+    /// <summary>
+    /// Auto = Auto NATIVO do firmware (o mais quieto; respeita o perfil térmico). Turbo = firmware max.
+    /// MEDIDO no PHN16-72: o firmware impõe piso de ~4100 rpm; SetFanSpeed custom só SOBE do piso,
+    /// nunca baixa — então a curva própria deixava MAIS alto que o Auto. O ruído se controla pelo PERFIL.
+    /// </summary>
     public void SetFans(AcerWmi.FanMode m)
     {
         if (!ControlAvailable) return;
-        _fanCurve!.Stop();
-        if (m == AcerWmi.FanMode.Auto) _fanCurve.Start();
-        else _guard!.SetFanBehavior(m, m);
+        _fanCurve!.Stop();                 // curva só é usada em Personalizado (resfriamento forçado)
+        _guard!.SetFanBehavior(m, m);      // Auto/Turbo via firmware nativo
         _fanMode = m;
         _settings.FanMode = m == AcerWmi.FanMode.Auto ? "Auto" : m == AcerWmi.FanMode.Turbo ? "Turbo" : "Custom";
         _settings.Save();

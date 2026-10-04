@@ -72,7 +72,7 @@ public partial class MainWindow : Window
             {
                 CheckOnly(_fanBtns, b);
                 CustomFanPanel.Visibility = m == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
-                CurvePresetPanel.Visibility = m == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
+                AutoNotePanel.Visibility = m == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
                 // Custom applies the current slider values immediately so the poll keeps it
                 // selected (otherwise _fanMode stayed unchanged and the next refresh reverted it).
                 if (m == AcerWmi.FanMode.Custom) _engine?.SetFanCustom((int)CpuFanSlider.Value, (int)GpuFanSlider.Value);
@@ -149,11 +149,11 @@ public partial class MainWindow : Window
         foreach (var (btn, m) in _fanBtns) btn.IsChecked = m == s.CpuFanMode;
         foreach (var (btn, name) in _presetBtns) btn.IsChecked = name == s.CurvePreset;
         CustomFanPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
-        CurvePresetPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
+        AutoNotePanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
         BrainChk.IsChecked = s.BrainOn;
         if (s.BatteryLimiter is { } lim) BatteryChk.IsChecked = lim;
 
-        string fanLabel = s.CpuFanMode == AcerWmi.FanMode.Auto ? $"Automático · {s.CurvePreset}"
+        string fanLabel = s.CpuFanMode == AcerWmi.FanMode.Auto ? "Automático"
                         : s.CpuFanMode == AcerWmi.FanMode.Turbo ? "Turbo" : "Personalizado";
         string batStr = s.Battery < 0 ? "na tomada" : $"{s.Battery}%";
         DashProfileTxt.Text = ProfileLabels.GetValueOrDefault(s.Profile, s.Profile.ToString());

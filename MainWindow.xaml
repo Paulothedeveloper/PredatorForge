@@ -328,6 +328,13 @@
                 <WrapPanel x:Name="ProfilePanel" Margin="0,0,0,16"/>
                 <TextBlock Text="MODO DA VENTOINHA" Style="{StaticResource SectionTitle}"/>
                 <WrapPanel x:Name="FanPanel"/>
+                <Border x:Name="AutoNotePanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="COMO O RUIDO FUNCIONA" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
+                                   Text="Automatico segue o PERFIL TERMICO acima. Para mais silencio, escolha Silencioso ou Eco no perfil. O firmware da Acer impoe um piso de rotacao (~4100 rpm neste modelo) e NENHUM app baixa alem disso. Use Personalizado so para FORCAR mais resfriamento (acima do piso)."/>
+                    </StackPanel>
+                </Border>
                 <StackPanel x:Name="CurvePresetPanel" Margin="0,8,0,0" Visibility="Collapsed">
                     <TextBlock Text="CURVA (silencioso ← → resfriamento)" Style="{StaticResource SectionTitle}"/>
                     <WrapPanel x:Name="PresetPanel"/>
