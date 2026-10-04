@@ -273,6 +273,20 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="HISTORICO DE TEMPERATURA" Style="{StaticResource Lbl}" HorizontalAlignment="Left"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Ellipse Width="9" Height="9" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
+                                <TextBlock Text="CPU" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,16,0" VerticalAlignment="Center"/>
+                                <Ellipse Width="9" Height="9" Fill="{StaticResource Cool}" VerticalAlignment="Center"/>
+                                <TextBlock Text="GPU" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                        <Canvas x:Name="GraphCanvas" Height="170" Background="Transparent" ClipToBounds="True" SizeChanged="Graph_SizeChanged"/>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
             <!-- VENTOINHAS -->

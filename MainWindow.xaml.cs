@@ -25,6 +25,10 @@ public partial class MainWindow : Window
     private static readonly Brush Green = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
     private static readonly Brush Amber = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
     private static readonly Brush Red = new SolidColorBrush(Color.FromRgb(0xE2, 0x23, 0x1A));
+    private static readonly Brush AccentB = new SolidColorBrush(Color.FromRgb(0xFF, 0x5C, 0x00));
+    private static readonly Brush CoolB = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
+    private static readonly Brush MutedB = new SolidColorBrush(Color.FromRgb(0x8A, 0x8F, 0x99));
+    private static readonly Brush GridB = new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
 
     private static readonly Dictionary<AcerWmi.Profile, string> ProfileLabels = new()
     {
@@ -133,6 +137,7 @@ public partial class MainWindow : Window
         Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
         UpdateSpark(CpuSpark, _cpuHist);
         UpdateSpark(GpuSpark, _gpuHist);
+        DrawGraph();
 
         foreach (var (btn, p) in _profileBtns) btn.IsChecked = p == s.Profile;
         foreach (var (btn, m) in _fanBtns) btn.IsChecked = m == s.CpuFanMode;
@@ -158,6 +163,42 @@ public partial class MainWindow : Window
     }
 
     private static void Push(Queue<int> q, int v) { q.Enqueue(v); while (q.Count > HistLen) q.Dequeue(); }
+
+    private void Graph_SizeChanged(object sender, SizeChangedEventArgs e) => DrawGraph();
+
+    /// <summary>Live temp history graph (CPU+GPU) with grid + °C axis — "melhor que HWMonitor".</summary>
+    private void DrawGraph()
+    {
+        var cv = GraphCanvas;
+        if (cv == null || cv.ActualWidth < 20 || cv.ActualHeight < 20) return;
+        cv.Children.Clear();
+        double W = cv.ActualWidth, H = cv.ActualHeight;
+        const double padL = 34, padV = 6;
+        double gw = W - padL, gh = H - padV * 2;
+        const int tMin = 30, tMax = 100;
+        double Y(int t) => padV + (tMax - Math.Clamp(t, tMin, tMax)) / (double)(tMax - tMin) * gh;
+
+        for (int t = tMin; t <= tMax; t += 10)
+        {
+            double y = Y(t);
+            cv.Children.Add(new System.Windows.Shapes.Line { X1 = padL, X2 = W, Y1 = y, Y2 = y, Stroke = GridB, StrokeThickness = 1 });
+            var lbl = new TextBlock { Text = $"{t}°", Foreground = MutedB, FontSize = 10 };
+            Canvas.SetLeft(lbl, 2); Canvas.SetTop(lbl, y - 7);
+            cv.Children.Add(lbl);
+        }
+        DrawTrace(cv, _gpuHist, CoolB, padL, gw, Y);
+        DrawTrace(cv, _cpuHist, AccentB, padL, gw, Y);
+    }
+
+    private static void DrawTrace(Canvas cv, Queue<int> hist, Brush stroke, double padL, double gw, Func<int, double> Y)
+    {
+        var arr = hist.ToArray();
+        if (arr.Length < 2) return;
+        var pts = new PointCollection();
+        for (int i = 0; i < arr.Length; i++)
+            pts.Add(new Point(padL + (double)i / (arr.Length - 1) * gw, Y(arr[i])));
+        cv.Children.Add(new Polyline { Points = pts, Stroke = stroke, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round });
+    }
 
     private static void UpdateSpark(Polyline pl, Queue<int> hist)
     {
