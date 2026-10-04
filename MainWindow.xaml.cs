@@ -210,6 +210,7 @@ public partial class MainWindow : Window
 
         if (tag == "Sensors" && _engine != null) { try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { } }
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
+        if (tag == "Battery") { try { BatteryStatsList.ItemsSource = BatteryInfo.Read(); } catch { } }
 
         FrameworkElement shown = tag switch
         {

@@ -325,6 +325,21 @@
                                    Text="Mantém a carga em ~80% para prolongar a vida útil quando o notebook fica muito tempo na tomada."/>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="SAÚDE DA BATERIA" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <ItemsControl x:Name="BatteryStatsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3,0,3">
+                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="{Binding Value}" Foreground="{StaticResource Fg}" FontSize="12" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
             <!-- AJUSTES -->
