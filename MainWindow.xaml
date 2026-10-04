@@ -304,7 +304,11 @@
                 <Border Style="{StaticResource Tile}" Margin="0,14,0,0">
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
-                            <TextBlock Text="HISTORICO DE TEMPERATURA" Style="{StaticResource Lbl}" HorizontalAlignment="Left"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <TextBlock x:Name="GraphTitle" Text="HISTORICO" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ToggleButton x:Name="GraphTempBtn" Content="Temperatura" Style="{StaticResource Seg}" IsChecked="True" Click="GraphMode_Click" Tag="temp" FontSize="11" Padding="10,5"/>
+                                <ToggleButton x:Name="GraphLoadBtn" Content="Carga" Style="{StaticResource Seg}" Click="GraphMode_Click" Tag="load" FontSize="11" Padding="10,5"/>
+                            </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Ellipse Width="9" Height="9" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
                                 <TextBlock Text="CPU" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,16,0" VerticalAlignment="Center"/>

@@ -20,6 +20,9 @@ public partial class MainWindow : Window
     private readonly List<(ToggleButton btn, string name)> _presetBtns = new();
     private readonly Queue<int> _cpuHist = new();
     private readonly Queue<int> _gpuHist = new();
+    private readonly Queue<int> _cpuLoadHist = new();
+    private readonly Queue<int> _gpuLoadHist = new();
+    private string _graphMode = "temp";
     private bool _applying; // true while Apply() sets control states, so handlers don't fire writes
 
     private static readonly Brush Green = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
@@ -103,6 +106,8 @@ public partial class MainWindow : Window
             {
                 _cpuHist.Enqueue(62 + (int)(16 * Math.Sin(i / 3.0)));
                 _gpuHist.Enqueue(55 + (int)(10 * Math.Sin(i / 4.0)));
+                _cpuLoadHist.Enqueue(45 + (int)(35 * Math.Sin(i / 2.5)));
+                _gpuLoadHist.Enqueue(60 + (int)(30 * Math.Sin(i / 3.5)));
             }
             Apply(demo);
         }
@@ -135,6 +140,7 @@ public partial class MainWindow : Window
             : $"carga {s.GpuLoad}%   ·   fan {s.GpuFan} rpm   ·   {s.GpuClock} MHz";
 
         Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
+        Push(_cpuLoadHist, s.CpuLoad); Push(_gpuLoadHist, s.GpuLoad);
         UpdateSpark(CpuSpark, _cpuHist);
         UpdateSpark(GpuSpark, _gpuHist);
         DrawGraph();
@@ -182,28 +188,38 @@ public partial class MainWindow : Window
 
     private void Graph_SizeChanged(object sender, SizeChangedEventArgs e) => DrawGraph();
 
-    /// <summary>Live temp history graph (CPU+GPU) with grid + °C axis — "melhor que HWMonitor".</summary>
+    private void GraphMode_Click(object sender, RoutedEventArgs e)
+    {
+        _graphMode = (string)((ToggleButton)sender).Tag;
+        GraphTempBtn.IsChecked = _graphMode == "temp";
+        GraphLoadBtn.IsChecked = _graphMode == "load";
+        DrawGraph();
+    }
+
+    /// <summary>Live history graph (CPU+GPU), alterna Temperatura (°C 30-100) / Carga (% 0-100) — "melhor que HWMonitor".</summary>
     private void DrawGraph()
     {
         var cv = GraphCanvas;
         if (cv == null || cv.ActualWidth < 20 || cv.ActualHeight < 20) return;
         cv.Children.Clear();
+        bool load = _graphMode == "load";
         double W = cv.ActualWidth, H = cv.ActualHeight;
         const double padL = 34, padV = 6;
         double gw = W - padL, gh = H - padV * 2;
-        const int tMin = 30, tMax = 100;
-        double Y(int t) => padV + (tMax - Math.Clamp(t, tMin, tMax)) / (double)(tMax - tMin) * gh;
+        int vMin = load ? 0 : 30, vMax = 100, step = load ? 20 : 10;
+        string unit = load ? "%" : "°";
+        double Y(int t) => padV + (vMax - Math.Clamp(t, vMin, vMax)) / (double)(vMax - vMin) * gh;
 
-        for (int t = tMin; t <= tMax; t += 10)
+        for (int t = vMin; t <= vMax; t += step)
         {
             double y = Y(t);
             cv.Children.Add(new System.Windows.Shapes.Line { X1 = padL, X2 = W, Y1 = y, Y2 = y, Stroke = GridB, StrokeThickness = 1 });
-            var lbl = new TextBlock { Text = $"{t}°", Foreground = MutedB, FontSize = 10 };
+            var lbl = new TextBlock { Text = $"{t}{unit}", Foreground = MutedB, FontSize = 10 };
             Canvas.SetLeft(lbl, 2); Canvas.SetTop(lbl, y - 7);
             cv.Children.Add(lbl);
         }
-        DrawTrace(cv, _gpuHist, CoolB, padL, gw, Y);
-        DrawTrace(cv, _cpuHist, AccentB, padL, gw, Y);
+        DrawTrace(cv, load ? _gpuLoadHist : _gpuHist, CoolB, padL, gw, Y);
+        DrawTrace(cv, load ? _cpuLoadHist : _cpuHist, AccentB, padL, gw, Y);
     }
 
     private static void DrawTrace(Canvas cv, Queue<int> hist, Brush stroke, double padL, double gw, Func<int, double> Y)
