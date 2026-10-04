@@ -27,7 +27,7 @@ public sealed class FanCurveController : IDisposable
 
     public void SetPreset(string name)
     {
-        if (Presets.TryGetValue(name, out var c)) { Curve = ((( int, int)[])c.Clone()); Preset = name; }
+        if (Presets.TryGetValue(name, out var c)) { Curve = ((( int, int)[])c.Clone()); Preset = name; _cpu = _gpu = -1; ApplyNow(); }
     }
 
     /// <summary>Edit a single curve point's duty (from the graphical editor). Keeps temp fixed.</summary>
@@ -36,6 +36,7 @@ public sealed class FanCurveController : IDisposable
         if (index < 0 || index >= Curve.Length) return;
         Curve[index] = (Curve[index].t, Math.Clamp(pct, 0, 100));
         Preset = "Personalizada";
+        _cpu = _gpu = -1; ApplyNow();
     }
 
     public int StepUp { get; set; } = 25;   // % per tick when heating (react fast)
@@ -45,6 +46,7 @@ public sealed class FanCurveController : IDisposable
     private readonly SafetyGuard _guard;
     private readonly Timer _timer;
     private int _cpu = -1, _gpu = -1;
+    private volatile bool _running;   // mata tick em voo ao trocar de modo (senão sobrescreve o novo modo)
 
     public event Action<string>? Decision;
 
@@ -59,14 +61,23 @@ public sealed class FanCurveController : IDisposable
     public void Start()
     {
         _cpu = _gpu = -1;
+        _running = true;
         try { _guard.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom); } catch { }
         _timer.Start();
+        ApplyNow();   // engata a curva na hora, sem esperar o 1o tick (2s)
     }
 
-    public void Stop() => _timer.Stop();
+    public void Stop() { _running = false; _timer.Stop(); }
 
-    private void OnTick(object? sender, ElapsedEventArgs e)
+    /// <summary>Aplica a curva imediatamente (troca de preset/ponto ou ao ligar) — não espera o tick.</summary>
+    public void ApplyNow() { if (_running) Tick(); }
+
+    private void OnTick(object? sender, ElapsedEventArgs e) { if (_running) Tick(); }
+
+    private void Tick()
     {
+        // tick em voo após Stop() escreveria por cima do novo modo → guarda dupla.
+        if (!_running) return;
         // Stand down while the safety watchdog holds an emergency Turbo — don't fight it.
         if (_guard.Panicked) { _cpu = _gpu = -1; return; }
 
