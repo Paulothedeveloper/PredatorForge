@@ -112,7 +112,7 @@ public partial class MainWindow : Window
             var nav = startPanel switch
             {
                 "Sensors" => NavSensors, "Fans" => NavFans, "Battery" => NavBattery,
-                "System" => NavSystem, "Settings" => NavSettings, _ => NavDash
+                "Light" => NavLight, "System" => NavSystem, "Settings" => NavSettings, _ => NavDash
             };
             Nav_Click(nav, new RoutedEventArgs());
         }
@@ -257,28 +257,93 @@ public partial class MainWindow : Window
     private void Nav_Click(object sender, RoutedEventArgs e)
     {
         var tag = (string)((ToggleButton)sender).Tag;
-        foreach (var nb in new[] { NavDash, NavSensors, NavFans, NavBattery, NavSystem, NavSettings }) nb.IsChecked = nb == sender;
+        foreach (var nb in new[] { NavDash, NavSensors, NavFans, NavBattery, NavLight, NavSystem, NavSettings }) nb.IsChecked = nb == sender;
         PanelDash.Visibility = tag == "Dash" ? Visibility.Visible : Visibility.Collapsed;
         PanelSensors.Visibility = tag == "Sensors" ? Visibility.Visible : Visibility.Collapsed;
         PanelFans.Visibility = tag == "Fans" ? Visibility.Visible : Visibility.Collapsed;
         PanelBattery.Visibility = tag == "Battery" ? Visibility.Visible : Visibility.Collapsed;
+        PanelLight.Visibility = tag == "Light" ? Visibility.Visible : Visibility.Collapsed;
         PanelSystem.Visibility = tag == "System" ? Visibility.Visible : Visibility.Collapsed;
         PanelSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
         if (tag == "Sensors" && _engine != null) { try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { } }
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
         if (tag == "Battery") { try { BatteryStatsList.ItemsSource = BatteryInfo.Read(); } catch { } }
+        if (tag == "Light") BuildLightPanel();
 
         FrameworkElement shown = tag switch
         {
             "Sensors" => PanelSensors, "Fans" => PanelFans, "Battery" => PanelBattery,
-            "System" => PanelSystem, "Settings" => PanelSettings, _ => PanelDash
+            "Light" => PanelLight, "System" => PanelSystem, "Settings" => PanelSettings, _ => PanelDash
         };
         if (SystemParameters.ClientAreaAnimation)  // honra "reduzir animações" do Windows (a11y)
             shown.BeginAnimation(OpacityProperty,
                 new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         else
             shown.Opacity = 1;
+    }
+
+    // ---- Iluminacao (RGB via LampArray onde existe; honesto onde nao) ----
+    private bool _lightBuilt;
+    private static readonly (string name, byte r, byte g, byte b)[] _swatches =
+    {
+        ("Branco", 255, 255, 255), ("Vermelho", 255, 0, 0), ("Laranja", 255, 92, 0), ("Amarelo", 255, 200, 0),
+        ("Verde", 0, 255, 0), ("Ciano", 0, 255, 255), ("Azul", 0, 80, 255), ("Roxo", 160, 0, 255),
+        ("Rosa", 255, 0, 160), ("Apagar", 0, 0, 0),
+    };
+
+    private async void BuildLightPanel()
+    {
+        if (_lightBuilt) return;
+        _lightBuilt = true;
+        Windows.Devices.Lights.LampArray? la = null;
+        try { la = await KbLamp.GetKeyboardAsync(); } catch { }
+        bool has = la != null && la.IsConnected;
+        LightSwatches.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+        LightFallback.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
+        if (!has) return;
+
+        LightStatus.Text = $"{la!.LampCount} zonas · {la.LampArrayKind}";
+        SwatchPanel.Children.Clear();
+        foreach (var sw in _swatches)
+        {
+            var b = new System.Windows.Controls.Button
+            {
+                Width = 64, Height = 44, Margin = new Thickness(0, 0, 10, 10), Cursor = System.Windows.Input.Cursors.Hand,
+                Background = new SolidColorBrush(Color.FromRgb(sw.r, sw.g, sw.b)),
+                BorderBrush = (Brush)FindResource("Stroke"), BorderThickness = new Thickness(1),
+                ToolTip = sw.name, Tag = sw, FocusVisualStyle = null,
+            };
+            b.Template = SwatchTemplate();
+            b.Click += Swatch_Click;
+            SwatchPanel.Children.Add(b);
+        }
+    }
+
+    private static ControlTemplate SwatchTemplate()
+    {
+        var t = new ControlTemplate(typeof(System.Windows.Controls.Button));
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+        border.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+        border.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+        border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        t.VisualTree = border;
+        return t;
+    }
+
+    private async void Swatch_Click(object sender, RoutedEventArgs e)
+    {
+        var sw = ((((System.Windows.Controls.Button)sender).Tag) as (string name, byte r, byte g, byte b)?);
+        if (sw is not { } c) return;
+        try { var (ok, info) = await KbLamp.SetAllAsync(c.r, c.g, c.b); LightStatus.Text = ok ? $"Aplicado: {c.name}" : info; }
+        catch (Exception ex) { LightStatus.Text = ex.Message; }
+    }
+
+    private void OpenPredator_Click(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("predatorsense:") { UseShellExecute = true }); }
+        catch { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:personalization-lighting") { UseShellExecute = true }); } catch { } }
     }
 
     // ---- editor gráfico da curva de fan ----
