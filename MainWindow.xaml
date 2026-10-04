@@ -423,11 +423,21 @@
                                    Text="App pesado no foco (DaVinci, Code, ffmpeg) ou carga alta → perfil sobe sozinho; ocioso → volta ao silencioso. Watchdog de segurança sempre ativo: temp crítica força ventoinhas em Turbo."/>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="INICIALIZACAO" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <CheckBox x:Name="AutostartChk" Content="Iniciar com o Windows (na bandeja)" Foreground="{StaticResource Fg}"
+                                  Checked="Autostart_Toggle" Unchecked="Autostart_Toggle"/>
+                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Abre junto com o Windows ja minimizado na bandeja, aplicando teu perfil e curva salvos. Sem UAC no login (tarefa agendada)."/>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Tile}">
                     <StackPanel>
-                        <TextBlock Text="EM BREVE" Style="{StaticResource Lbl}"/>
-                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="RGB do teclado (via HID), CoolBoost, USB charging, LCD overdrive e overclock da GPU. Em desenvolvimento."/>
+                        <TextBlock Text="SOBRE" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="AboutVersionTxt" Text="PredatorForge" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="18"/>
+                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="Software livre e gratuito para notebooks Acer Predator e Nitro. Controle termico, ventoinhas, bateria e telemetria completa, sem o peso do PredatorSense."/>
                     </StackPanel>
                 </Border>
             </StackPanel>

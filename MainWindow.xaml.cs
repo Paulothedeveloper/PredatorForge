@@ -264,6 +264,13 @@ public partial class MainWindow : Window
     private void ApplyCustomFan(object sender, RoutedEventArgs e)
         => _engine?.SetFanCustom((int)CpuFanSlider.Value, (int)GpuFanSlider.Value);
 
+    private bool _settingsInit;
+    private void Autostart_Toggle(object sender, RoutedEventArgs e)
+    {
+        if (_settingsInit) return;
+        try { if (AutostartChk.IsChecked == true) Autostart.Enable(); else Autostart.Disable(); } catch { }
+    }
+
     private void Brain_Toggle(object sender, RoutedEventArgs e)
     {
         if (_applying) return;
@@ -286,6 +293,13 @@ public partial class MainWindow : Window
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
         if (tag == "Battery") { try { BatteryStatsList.ItemsSource = BatteryInfo.Read(); } catch { } }
         if (tag == "Light") BuildLightPanel();
+        if (tag == "Settings")
+        {
+            _settingsInit = true;
+            try { AutostartChk.IsChecked = Autostart.IsEnabled(); } catch { }
+            try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = $"PredatorForge v{v?.Major}.{v?.Minor}.{v?.Build}"; } catch { }
+            _settingsInit = false;
+        }
 
         FrameworkElement shown = tag switch
         {
