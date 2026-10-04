@@ -26,6 +26,8 @@ public partial class App : Application
         if (e.Args.Contains("--hidset")) { HidSet(e.Args); Shutdown(); return; }
         if (e.Args.Contains("--rgbtry")) { RgbTry(); Shutdown(); return; }
         if (e.Args.Contains("--rgbcolor")) { RgbColor(e.Args); Shutdown(); return; }
+        if (e.Args.Contains("--lampinfo")) { File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-lamp.txt"), KbLamp.InfoAsync().GetAwaiter().GetResult()); Shutdown(); return; }
+        if (e.Args.Contains("--lamp")) { LampSet(e.Args); Shutdown(); return; }
         base.OnStartup(e);
 
         // Instância única: dois PredatorForge disputando o EC = leitura/escrita corrompida.
@@ -211,6 +213,16 @@ public partial class App : Application
         static uint Ret(AcerWmi w, byte r, byte g, byte b)
         { return w.SetKbBacklight(new byte[] { 0, 0, 100, 0, 1, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 }); }
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-testrgb.txt"), sb.ToString());
+    }
+
+    /// <summary>--lamp R G B → cor sólida via WinRT LampArray (caminho correto no Windows).</summary>
+    private static void LampSet(string[] args)
+    {
+        int i = Array.IndexOf(args, "--lamp");
+        byte r = (byte)int.Parse(args[i + 1]), g = (byte)int.Parse(args[i + 2]), b = (byte)int.Parse(args[i + 3]);
+        var (ok, info) = KbLamp.SetAllAsync(r, g, b).GetAwaiter().GetResult();
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-lamp.txt"), $"lamp({r},{g},{b}) ok={ok} {info}");
+        if (ok) System.Threading.Thread.Sleep(8000); // segura o processo pra cor nao sumir se for por-sessao
     }
 
     /// <summary>--rgbcolor R G B → cor estática única (0x42 + 14 00 00 RR GG BB). Teste de confirmação.</summary>
