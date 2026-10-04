@@ -22,6 +22,10 @@ public partial class App : Application
         if (e.Args.Contains("--selftest")) { SelfTest(); Shutdown(); return; }
         if (e.Args.Contains("--testcustom")) { TestCustom(); Shutdown(); return; }
         if (e.Args.Contains("--testrgb")) { TestRgb(); Shutdown(); return; }
+        if (e.Args.Contains("--hid")) { HidDump(e.Args); Shutdown(); return; }
+        if (e.Args.Contains("--hidset")) { HidSet(e.Args); Shutdown(); return; }
+        if (e.Args.Contains("--rgbtry")) { RgbTry(); Shutdown(); return; }
+        if (e.Args.Contains("--rgbcolor")) { RgbColor(e.Args); Shutdown(); return; }
         base.OnStartup(e);
 
         // Instância única: dois PredatorForge disputando o EC = leitura/escrita corrompida.
@@ -207,6 +211,93 @@ public partial class App : Application
         static uint Ret(AcerWmi w, byte r, byte g, byte b)
         { return w.SetKbBacklight(new byte[] { 0, 0, 100, 0, 1, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 }); }
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-testrgb.txt"), sb.ToString());
+    }
+
+    /// <summary>--rgbcolor R G B → cor estática única (0x42 + 14 00 00 RR GG BB). Teste de confirmação.</summary>
+    private static void RgbColor(string[] args)
+    {
+        int i = Array.IndexOf(args, "--rgbcolor");
+        byte r = (byte)int.Parse(args[i + 1]), g = (byte)int.Parse(args[i + 2]), b = (byte)int.Parse(args[i + 3]);
+        string path = HidProbe.FindPath("col04") ?? "";
+        int err = string.IsNullOrEmpty(path) ? -1 : KbRgb.SetStatic(path, r, g, b);
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-rgbcolor.txt"), $"RGB({r},{g},{b}) path={path} err={err}");
+    }
+
+    /// <summary>
+    /// --rgbtry → tenta enquadramentos p/ VERMELHO estático no feature report 0x42 (257B) do col04.
+    /// Protocolo herdado do irmão PH16-71 (fuho/rgbkb): cmd 8B 14=cor, 08 02 01=efeito estático.
+    /// Paulo olha o teclado e diz qual candidato (log com timestamps) acendeu vermelho.
+    /// </summary>
+    private static void RgbTry()
+    {
+        var sb = new StringBuilder();
+        string path = HidProbe.FindPath("col04") ?? "";
+        sb.AppendLine($"RgbTry {DateTime.Now:HH:mm:ss}  path={path}");
+        if (string.IsNullOrEmpty(path)) { sb.AppendLine("col04 nao encontrado"); File.WriteAllText(Log("rgbtry"), sb.ToString()); return; }
+
+        // cada candidato: lista de buffers de 257B (reportId 0x42 + payload) enviados em sequencia
+        byte[] Buf(params int[] cmd) { var b = new byte[257]; b[0] = 0x42; for (int i = 0; i < cmd.Length && i + 1 < 257; i++) b[i + 1] = (byte)cmd[i]; return b; }
+        byte[] BufId(byte id, params int[] cmd) { var b = new byte[257]; b[0] = id; for (int i = 0; i < cmd.Length && i + 1 < 257; i++) b[i + 1] = (byte)cmd[i]; return b; }
+        // per-key: 64 teclas x (00 RR GG BB) todas vermelhas
+        byte[] PerKeyRed() { var b = new byte[257]; b[0] = 0x42; for (int k = 0; k < 64; k++) { int o = 1 + k * 4; b[o] = 0; b[o + 1] = 0xFF; b[o + 2] = 0; b[o + 3] = 0; } return b; }
+
+        var cands = new (string desc, byte[][] bufs)[]
+        {
+            ("1: cor 14 00 00 FF0000",                   new[]{ Buf(0x14,0,0, 0xFF,0,0, 0,0) }),
+            ("2: cor + efeito estatico 08 02 01",        new[]{ Buf(0x14,0,0, 0xFF,0,0, 0,0), Buf(0x08,0x02,0x01, 0x1b,0x32,0,0,0) }),
+            ("3: so efeito estatico (cor via 08 02 01)", new[]{ Buf(0x08,0x02,0x01, 0x1b,0x32,0, 0,0) }),
+            ("4: cor idx 14 00 01 FF0000",               new[]{ Buf(0x14,0,0x01, 0xFF,0,0, 0,0x24) }),
+            ("5: per-key frame todas vermelhas",         new[]{ PerKeyRed() }),
+            ("6: reportId 0x00 + cor 14",                new[]{ BufId(0x00, 0x14,0,0, 0xFF,0,0, 0,0) }),
+        };
+
+        foreach (var c in cands)
+        {
+            sb.AppendLine($"\n[{DateTime.Now:HH:mm:ss}] {c.desc}");
+            foreach (var buf in c.bufs)
+            {
+                int err = HidProbe.SetFeature(path, buf);
+                sb.AppendLine($"    SetFeature err={err} ({(err == 0 ? "OK" : "FALHA")})  head={BitConverter.ToString(buf, 0, 9)}");
+            }
+            File.WriteAllText(Log("rgbtry"), sb.ToString()); // grava incremental
+            System.Threading.Thread.Sleep(4000);
+        }
+        sb.AppendLine("\nFIM. Qual candidato acendeu vermelho?");
+        File.WriteAllText(Log("rgbtry"), sb.ToString());
+
+        static string Log(string n) => Path.Combine(Path.GetTempPath(), $"predatorforge-{n}.txt");
+    }
+
+    /// <summary>--hid [filtro]  → dumpa caps das coleções HID (default filtro = pixa3807).</summary>
+    private static void HidDump(string[] args)
+    {
+        int idx = Array.IndexOf(args, "--hid");
+        string filter = idx >= 0 && idx + 1 < args.Length && !args[idx + 1].StartsWith("--") ? args[idx + 1] : "pixa3807";
+        string outp = Path.Combine(Path.GetTempPath(), "predatorforge-hid.txt");
+        try { File.WriteAllText(outp, HidProbe.DumpAll(filter)); }
+        catch (Exception ex) { File.WriteAllText(outp, "ERRO: " + ex); }
+    }
+
+    /// <summary>--hidset col04|&lt;path&gt; feature|out B0 B1 B2 ...  → escreve um buffer bruto e loga o retorno.</summary>
+    private static void HidSet(string[] args)
+    {
+        var sb = new StringBuilder();
+        try
+        {
+            int i = Array.IndexOf(args, "--hidset");
+            string target = args[i + 1];
+            string path = target.Contains('\\') ? target : (HidProbe.FindPath(target) ?? "");
+            string mode = args[i + 2];
+            var bytes = new System.Collections.Generic.List<byte>();
+            for (int j = i + 3; j < args.Length; j++)
+                bytes.Add(Convert.ToByte(args[j].Replace("0x", ""), args[j].StartsWith("0x") ? 16 : 10));
+            sb.AppendLine($"path={path} mode={mode} bytes={BitConverter.ToString(bytes.ToArray())}");
+            if (string.IsNullOrEmpty(path)) { sb.AppendLine("device nao encontrado"); }
+            else if (mode == "feature") sb.AppendLine("SetFeature err=" + HidProbe.SetFeature(path, bytes.ToArray()));
+            else { var r = HidProbe.Write(path, bytes.ToArray()); sb.AppendLine($"Write ok={r.ok} err={r.err} len={r.len}"); }
+        }
+        catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-hidset.txt"), sb.ToString());
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
