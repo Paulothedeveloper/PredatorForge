@@ -122,6 +122,10 @@ public sealed class Engine : IDisposable
         _fanCurve!.SetPreset(name); _settings.CurvePreset = name; _settings.Save(); Refresh();
     }
 
+    /// <summary>Curve points (temp,duty) for the graphical editor.</summary>
+    public (int t, int pct)[] CurvePoints => _fanCurve?.Curve ?? System.Array.Empty<(int, int)>();
+    public void SetCurvePointDuty(int index, int pct) { if (ControlAvailable) { _fanCurve!.SetPointDuty(index, pct); Refresh(); } }
+
     /// <summary>Auto = nossa curva proporcional. Turbo = firmware max.</summary>
     public void SetFans(AcerWmi.FanMode m)
     {

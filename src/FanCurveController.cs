@@ -22,11 +22,20 @@ public sealed class FanCurveController : IDisposable
     };
 
     public string Preset { get; private set; } = "Equilibrado";
-    public (int t, int pct)[] Curve { get; set; } = Presets["Equilibrado"];
+    // cópia (não a instância estática do dicionário) — pra editar sem mexer no preset base
+    public (int t, int pct)[] Curve { get; set; } = (( (int, int)[])Presets["Equilibrado"].Clone());
 
     public void SetPreset(string name)
     {
-        if (Presets.TryGetValue(name, out var c)) { Curve = c; Preset = name; }
+        if (Presets.TryGetValue(name, out var c)) { Curve = ((( int, int)[])c.Clone()); Preset = name; }
+    }
+
+    /// <summary>Edit a single curve point's duty (from the graphical editor). Keeps temp fixed.</summary>
+    public void SetPointDuty(int index, int pct)
+    {
+        if (index < 0 || index >= Curve.Length) return;
+        Curve[index] = (Curve[index].t, Math.Clamp(pct, 0, 100));
+        Preset = "Personalizada";
     }
 
     public int StepUp { get; set; } = 25;   // % per tick when heating (react fast)

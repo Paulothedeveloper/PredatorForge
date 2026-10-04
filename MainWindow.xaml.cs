@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
@@ -78,7 +79,7 @@ public partial class MainWindow : Window
         {
             var b = new ToggleButton { Content = name, Style = seg };
             var n = name;
-            b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SetCurvePreset(n); };
+            b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SetCurvePreset(n); DrawCurve(); };
             _presetBtns.Add((b, name));
             PresetPanel.Children.Add(b);
         }
@@ -220,6 +221,84 @@ public partial class MainWindow : Window
                 new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         else
             shown.Opacity = 1;
+    }
+
+    // ---- editor gráfico da curva de fan ----
+    private int _dragIndex = -1;
+    private readonly List<(Point center, int index)> _handles = new();
+
+    private (int t, int pct)[] ActiveCurve()
+        => (_engine?.CurvePoints is { Length: > 0 } c) ? c : FanCurveController.Presets["Equilibrado"];
+
+    private void Curve_SizeChanged(object sender, SizeChangedEventArgs e) => DrawCurve();
+
+    private void DrawCurve()
+    {
+        var cv = CurveCanvas;
+        double w = cv.ActualWidth, h = cv.ActualHeight;
+        if (w < 40 || h < 40) return;
+        cv.Children.Clear();
+        _handles.Clear();
+        const double padL = 34, padR = 12, padT = 10, padB = 20;
+        const int tMin = 35, tMax = 100;
+        double PX(double t) => padL + (t - tMin) / (double)(tMax - tMin) * (w - padL - padR);
+        double PY(double d) => padT + (1 - d / 100.0) * (h - padT - padB);
+
+        Brush grid = new SolidColorBrush(Color.FromRgb(0x23, 0x26, 0x2E));
+        Brush muted = new SolidColorBrush(Color.FromRgb(0x8A, 0x8F, 0x99));
+        Brush accent = new SolidColorBrush(Color.FromRgb(0xFF, 0x5C, 0x00));
+
+        foreach (int d in new[] { 0, 25, 50, 75, 100 })
+        {
+            double y = PY(d);
+            cv.Children.Add(new Line { X1 = padL, Y1 = y, X2 = w - padR, Y2 = y, Stroke = grid, StrokeThickness = 1 });
+            cv.Children.Add(Lbl($"{d}%", 2, y - 8, muted));
+        }
+        foreach (int t in new[] { 40, 55, 70, 85, 100 })
+            cv.Children.Add(Lbl($"{t}°", PX(t) - 8, h - 15, muted));
+
+        var pts = ActiveCurve();
+        var poly = new Polyline { Stroke = accent, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
+        foreach (var p in pts) poly.Points.Add(new Point(PX(p.t), PY(p.pct)));
+        cv.Children.Add(poly);
+
+        for (int i = 0; i < pts.Length; i++)
+        {
+            double x = PX(pts[i].t), y = PY(pts[i].pct);
+            var e = new Ellipse { Width = 13, Height = 13, Fill = accent, Stroke = new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x10)), StrokeThickness = 2 };
+            Canvas.SetLeft(e, x - 6.5); Canvas.SetTop(e, y - 6.5);
+            cv.Children.Add(e);
+            _handles.Add((new Point(x, y), i));
+        }
+    }
+
+    private static TextBlock Lbl(string s, double x, double y, Brush b)
+    {
+        var t = new TextBlock { Text = s, Foreground = b, FontSize = 10 };
+        Canvas.SetLeft(t, x); Canvas.SetTop(t, y); return t;
+    }
+
+    private void Curve_Down(object sender, MouseButtonEventArgs e)
+    {
+        var p = e.GetPosition(CurveCanvas);
+        foreach (var (c, i) in _handles)
+            if ((c - p).Length <= 16) { _dragIndex = i; CurveCanvas.CaptureMouse(); break; }
+    }
+
+    private void Curve_Move(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_dragIndex < 0) return;
+        double h = CurveCanvas.ActualHeight; const double padT = 10, padB = 20;
+        double y = e.GetPosition(CurveCanvas).Y;
+        int duty = (int)Math.Round((1 - (y - padT) / (h - padT - padB)) * 100);
+        _engine?.SetCurvePointDuty(_dragIndex, Math.Clamp(duty, 0, 100));
+        DrawCurve();
+    }
+
+    private void Curve_Up(object sender, MouseButtonEventArgs e)
+    {
+        _dragIndex = -1;
+        CurveCanvas.ReleaseMouseCapture();
     }
 
     private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
