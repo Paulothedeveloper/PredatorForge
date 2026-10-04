@@ -9,33 +9,45 @@ public record Snapshot(
 
 /// <summary>
 /// Single owner of all hardware objects + the poll loop. UI binds to <see cref="Latest"/>
-/// and subscribes to <see cref="Updated"/>. Every write routes through SafetyGuard.
+/// and subscribes to <see cref="Updated"/>. Controle Acer é OPCIONAL: se o firmware não existir
+/// (outro modelo / não-Acer), o app roda em modo MONITOR (Sensores + Sistema continuam), só os
+/// controles ficam inertes (ControlAvailable=false). Assim serve "qualquer PC dessa linha".
 /// </summary>
 public sealed class Engine : IDisposable
 {
-    private readonly AcerWmi _wmi;
     private readonly Sensors _sensors;
-    private readonly SafetyGuard _guard;
-    private readonly ThermalBrain _brain;
-    private readonly BatteryHealth _battery;
-    private readonly FanCurveController _fanCurve;
     private readonly Settings _settings;
     private readonly System.Timers.Timer _poll;
-    private AcerWmi.FanMode _fanMode; // logical mode (Auto = our proportional curve)
+    private readonly AcerWmi? _wmi;
+    private readonly SafetyGuard? _guard;
+    private readonly ThermalBrain? _brain;
+    private readonly BatteryHealth? _battery;
+    private readonly FanCurveController? _fanCurve;
+    private AcerWmi.FanMode _fanMode = AcerWmi.FanMode.Auto;
+    private bool _brainOn;
 
+    public bool ControlAvailable { get; }
     public Snapshot Latest { get; private set; }
     public event Action<Snapshot>? Updated;
 
     public Engine()
     {
-        _wmi = new AcerWmi();
         _sensors = new Sensors();
-        _guard = new SafetyGuard(_wmi, _sensors);
-        _brain = new ThermalBrain(_guard);
-        _battery = new BatteryHealth();
-        _fanCurve = new FanCurveController(_wmi, _guard);
-        _fanMode = _wmi.GetFanBehavior().cpu;
         _settings = Settings.Load();
+
+        try
+        {
+            _wmi = new AcerWmi();
+            _guard = new SafetyGuard(_wmi, _sensors);
+            _brain = new ThermalBrain(_guard);
+            _fanCurve = new FanCurveController(_wmi, _guard);
+            _fanMode = _wmi.GetFanBehavior().cpu;
+            ControlAvailable = true;
+        }
+        catch { ControlAvailable = false; }   // sem firmware Acer → modo monitor
+
+        try { _battery = new BatteryHealth(); } catch { _battery = null; }
+
         Latest = Read();
         _poll = new System.Timers.Timer(1500) { AutoReset = true };
         _poll.Elapsed += (_, _) => { try { Latest = Read(); Updated?.Invoke(Latest); } catch { } };
@@ -43,16 +55,14 @@ public sealed class Engine : IDisposable
 
     public void Start()
     {
-        ApplySaved();
-        _guard.Start();
+        if (ControlAvailable) { ApplySaved(); _guard!.Start(); }
         _poll.Start();
     }
 
-    /// <summary>Restore the last saved setup on launch (so background/autostart keeps your config).</summary>
     private void ApplySaved()
     {
         try { SetProfile((AcerWmi.Profile)_settings.Profile); } catch { }
-        try { _fanCurve.SetPreset(_settings.CurvePreset); } catch { }
+        try { _fanCurve!.SetPreset(_settings.CurvePreset); } catch { }
         try
         {
             if (_settings.FanMode == "Custom") SetFanCustom(_settings.CpuFanPct, _settings.GpuFanPct);
@@ -63,70 +73,94 @@ public sealed class Engine : IDisposable
         try { SetBrain(_settings.Brain); } catch { }
     }
 
-    public IReadOnlyList<AcerWmi.Profile> Supported => _wmi.SupportedProfiles();
+    public IReadOnlyList<AcerWmi.Profile> Supported => _wmi?.SupportedProfiles() ?? new List<AcerWmi.Profile>();
 
     private Snapshot Read()
     {
         var gpu = _sensors.ReadGpu();
+        int cpuT, gpuT, cpuFan, gpuFan;
+        AcerWmi.Profile profile = AcerWmi.Profile.Balanced;
+        IReadOnlyList<AcerWmi.Profile> supported;
+        string status;
+
+        if (ControlAvailable)
+        {
+            cpuT = _wmi!.CpuTempC; gpuT = _wmi.GpuTempC; cpuFan = _wmi.CpuFanRpm; gpuFan = _wmi.GpuFanRpm;
+            profile = _wmi.GetProfile(); supported = _wmi.SupportedProfiles();
+            status = _fanMode == AcerWmi.FanMode.Auto ? $"Ventoinha: curva {_fanCurve!.Preset}" : "Manual";
+        }
+        else
+        {
+            var r = _sensors.Read();   // fallback de temperatura via LHM/thermal zone
+            cpuT = (int)(r.CpuTemp ?? 0); gpuT = (int)(r.GpuTemp ?? gpu.Hotspot); cpuFan = 0; gpuFan = 0;
+            supported = new List<AcerWmi.Profile>();
+            status = "Modo monitor (controle Acer indisponível neste PC)";
+        }
+
         return new Snapshot(
-            _wmi.CpuTempC, _wmi.GpuTempC, _wmi.CpuFanRpm, _wmi.GpuFanRpm,
+            cpuT, gpuT, cpuFan, gpuFan,
             Metrics.CpuLoad(), gpu.Load, gpu.ClockMHz, gpu.Hotspot, Metrics.Battery(),
-            _wmi.GetProfile(), _fanMode, _fanMode, _wmi.SupportedProfiles(),
-            _brainOn, _battery.GetLimiter(), _fanCurve.Preset,
-            _fanMode == AcerWmi.FanMode.Auto ? $"Ventoinha: curva {_fanCurve.Preset}" : "Manual");
+            profile, _fanMode, _fanMode, supported,
+            _brainOn, _battery?.GetLimiter(), _fanCurve?.Preset ?? "Equilibrado", status);
     }
 
-    /// <summary>Change the Auto-curve preset (Silencioso/Equilibrado/Resfriar); applies live.</summary>
-    public void SetCurvePreset(string name)
-    {
-        _fanCurve.SetPreset(name);
-        _settings.CurvePreset = name;
-        _settings.Save();
-        Refresh();
-    }
-
-    /// <summary>Full live sensor tree for the HWMonitor panel (lazy — só quando a aba abre).</summary>
+    /// <summary>Full live sensor tree for the HWMonitor panel (always — monitor mode too).</summary>
     public List<SensorGroup> SensorTree() => _sensors.ReadAllGroups();
 
-    public bool BatteryAvailable => _battery.Available;
-    public void SetBatteryLimiter(bool on) { _battery.SetLimiter(on); _settings.BatteryLimiter = on; _settings.Save(); Refresh(); }
+    public bool BatteryAvailable => _battery?.Available ?? false;
 
-    // ---- control (UI calls these) ----
-    public void SetProfile(AcerWmi.Profile p) { _guard.SetProfile(p); _settings.Profile = (int)p; _settings.Save(); Refresh(); }
-    /// <summary>Auto = our proportional curve (not the weak OEM auto). Turbo = firmware max.</summary>
+    // ---- control (UI calls these) — no-op em modo monitor ----
+    public void SetProfile(AcerWmi.Profile p)
+    {
+        if (!ControlAvailable) return;
+        _guard!.SetProfile(p); _settings.Profile = (int)p; _settings.Save(); Refresh();
+    }
+
+    public void SetCurvePreset(string name)
+    {
+        if (!ControlAvailable) return;
+        _fanCurve!.SetPreset(name); _settings.CurvePreset = name; _settings.Save(); Refresh();
+    }
+
+    /// <summary>Auto = nossa curva proporcional. Turbo = firmware max.</summary>
     public void SetFans(AcerWmi.FanMode m)
     {
-        _fanCurve.Stop();
+        if (!ControlAvailable) return;
+        _fanCurve!.Stop();
         if (m == AcerWmi.FanMode.Auto) _fanCurve.Start();
-        else _guard.SetFanBehavior(m, m);
+        else _guard!.SetFanBehavior(m, m);
         _fanMode = m;
         _settings.FanMode = m == AcerWmi.FanMode.Auto ? "Auto" : m == AcerWmi.FanMode.Turbo ? "Turbo" : "Custom";
         _settings.Save();
         Refresh();
     }
 
-    /// <summary>Manual fixed duties.</summary>
     public void SetFanCustom(int cpuPct, int gpuPct)
     {
-        _fanCurve.Stop();
-        _guard.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);
+        if (!ControlAvailable) return;
+        _fanCurve!.Stop();
+        _guard!.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);
         _guard.SetFanSpeed(AcerWmi.FANID_CPU, cpuPct);
         _guard.SetFanSpeed(AcerWmi.FANID_GPU, gpuPct);
         _fanMode = AcerWmi.FanMode.Custom;
-        _settings.FanMode = "Custom";
-        _settings.CpuFanPct = cpuPct;
-        _settings.GpuFanPct = gpuPct;
+        _settings.FanMode = "Custom"; _settings.CpuFanPct = cpuPct; _settings.GpuFanPct = gpuPct;
         _settings.Save();
         Refresh();
     }
 
-    private bool _brainOn;
     public void SetBrain(bool on)
     {
+        if (!ControlAvailable || _brain == null) return;
         _brainOn = on;
         if (on) _brain.Start(); else _brain.Stop();
         _settings.Brain = on; _settings.Save();
         Refresh();
+    }
+
+    public void SetBatteryLimiter(bool on)
+    {
+        if (_battery == null || !_battery.Available) return;
+        _battery.SetLimiter(on); _settings.BatteryLimiter = on; _settings.Save(); Refresh();
     }
 
     private void Refresh() { try { Latest = Read(); Updated?.Invoke(Latest); } catch { } }
@@ -134,11 +168,11 @@ public sealed class Engine : IDisposable
     public void Dispose()
     {
         _poll.Dispose();
-        _fanCurve.Dispose();
-        _brain.Dispose();
-        _guard.Dispose();
-        _battery.Dispose();
+        _fanCurve?.Dispose();
+        _brain?.Dispose();
+        _guard?.Dispose();
+        _battery?.Dispose();
         _sensors.Dispose();
-        _wmi.Dispose();
+        _wmi?.Dispose();
     }
 }
