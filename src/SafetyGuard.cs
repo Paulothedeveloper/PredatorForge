@@ -32,6 +32,7 @@ public sealed class SafetyGuard : IDisposable
     private readonly object _sync = new();
     private bool _changedByUs;
     private int _failures, _ticks;
+    private bool _turboWritten;   // false while the safety Turbo write still has to succeed
 
     public AcerWmi.FanMode Requested { get; private set; } = AcerWmi.FanMode.Auto;
     public int CpuPercent { get; private set; } = 50;
@@ -99,17 +100,25 @@ public sealed class SafetyGuard : IDisposable
         }
     }
 
-    /// <summary>Hands the fans back to firmware Auto, if this app ever changed them.</summary>
-    public void Release()
+    /// <summary>
+    /// Hands the fans back to firmware Auto, if this app ever changed them. Returns false when the
+    /// write did not go through, so the caller must not record a clean exit.
+    /// </summary>
+    public bool Release()
     {
-        lock (_sync)
+        // A tick stuck in a hung firmware call must not freeze the exit: after 3 s write anyway.
+        bool held = Monitor.TryEnter(_sync, 3000);
+        try
         {
-            if (!_changedByUs) return;
-            try { _wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto); } catch { }
+            if (!_changedByUs) return true;
+            try { _wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto); }
+            catch { return false; }
             Requested = AcerWmi.FanMode.Auto;
             Panicked = false;
             _changedByUs = false;
+            return true;
         }
+        finally { if (held) Monitor.Exit(_sync); }
     }
 
     private void OnElapsed(object? sender, ElapsedEventArgs e)
@@ -132,6 +141,7 @@ public sealed class SafetyGuard : IDisposable
             Tick?.Invoke(r);
 
             float hottest = Math.Max(cpu, gpu);
+            if (Panicked && !_turboWritten) WriteTurbo();
             if (Requested == AcerWmi.FanMode.Custom)
             {
                 if (!Panicked && hottest >= CriticalTemp) ForceTurbo($"{hottest:0} C");
@@ -165,8 +175,14 @@ public sealed class SafetyGuard : IDisposable
     private void ForceTurbo(string why)
     {
         Panicked = true;
-        try { _wmi.SetFanBehavior(AcerWmi.FanMode.Turbo, AcerWmi.FanMode.Turbo); } catch { }
+        WriteTurbo();
         Panic?.Invoke($"Seguranca ({why}): ventoinhas em Turbo ate baixar de {RecoverTemp:0} C");
+    }
+
+    private void WriteTurbo()
+    {
+        try { _wmi.SetFanBehavior(AcerWmi.FanMode.Turbo, AcerWmi.FanMode.Turbo); _turboWritten = true; }
+        catch { _turboWritten = false; }
     }
 
     private void Apply()

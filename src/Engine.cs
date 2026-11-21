@@ -26,6 +26,7 @@ public sealed class Engine : IDisposable
     private bool _brainOn;
     private int _polls;
     private bool _disposed;
+    private readonly object _disposeLock = new();
 
     public bool ControlAvailable { get; }
     public Snapshot Latest { get; private set; }
@@ -203,13 +204,24 @@ public sealed class Engine : IDisposable
     /// <summary>Stops everything and hands the fans back to firmware Auto. Safe to call more than once.</summary>
     public void Dispose()
     {
-        lock (this) { if (_disposed) return; _disposed = true; }
+        // Held for the whole body: a second caller (another exit hook) waits until the fans are released.
+        lock (_disposeLock)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            DisposeLocked();
+        }
+    }
+
+    private void DisposeLocked()
+    {
         _poll.Dispose();
         _fanCurve?.Dispose();
         _brain?.Dispose();
         _guard?.Stop();
-        try { _guard?.Release(); } catch { }
-        _settings.CleanExit = true; _settings.Save();
+        bool released = true;
+        try { released = _guard?.Release() ?? true; } catch { released = false; }
+        if (released) { _settings.CleanExit = true; _settings.Save(); }   // otherwise the next start recovers
         _guard?.Dispose();
         _battery?.Dispose();
         _sensors.Dispose();

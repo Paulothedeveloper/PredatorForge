@@ -23,6 +23,10 @@ public partial class App : Application
             try { using var q = System.Threading.EventWaitHandle.OpenExisting(QuitEventName); q.Set(); } catch { }
             Shutdown(); return;
         }
+        // --guard <pid>: processo separado que devolve Automatico se o app principal morrer sem sair limpo.
+        int gi = Array.IndexOf(e.Args, "--guard");
+        if (gi >= 0 && gi + 1 < e.Args.Length && int.TryParse(e.Args[gi + 1], out int ownerPid))
+        { ExternalGuard.Run(ownerPid); Shutdown(); return; }
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
@@ -88,6 +92,7 @@ public partial class App : Application
             return;
         }
 
+        if (_engine.ControlAvailable) ExternalGuard.Spawn();
         _win = new MainWindow(_engine);
         _win.Closing += (_, ev) => { ev.Cancel = true; _win.Hide(); };  // X = esconde na bandeja
         if (showWindow) _win.Show();
