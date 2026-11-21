@@ -1,0 +1,6 @@
+antes  BACKLIGHT_30S: { "data" : { "status" : 1 }, "request" : "BACKLIGHT_30S", "result" : "0" }
+SET mesmo valor (1): { "request" : "BACKLIGHT_30S", "result" : "0" }
+SET 0             : { "request" : "BACKLIGHT_30S", "result" : "0" }
+leitura           : { "data" : { "status" : 0 }, "request" : "BACKLIGHT_30S", "result" : "0" }
+SET 1 (restaurar) : { "request" : "BACKLIGHT_30S", "result" : "0" }
+depois BACKLIGHT_30S: { "data" : { "status" : 1 }, "request" : "BACKLIGHT_30S", "result" : "0" }

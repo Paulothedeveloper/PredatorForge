@@ -1,0 +1,219 @@
+INIT {"Function": "VERSION"} -> {
+	"data" : "1.2.2108.1",
+	"request" : "VERSION",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_OPERATING_MODE_CAPABILITY"} -> {
+	"data" : 
+	[
+		0,
+		1,
+		4,
+		5,
+		6
+	],
+	"request" : "SUPPORT_OPERATING_MODE_CAPABILITY",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_OVERCLOCKING_MODE_CAPABILITY"} -> {
+	"request" : "SUPPORT_OVERCLOCKING_MODE_CAPABILITY",
+	"result" : "3"
+}
+
+INIT {"Function": "SUPPORT_FAN_CONTROL"} -> {
+	"data" : 
+	[
+		{
+			"fan_custom_max_speed" : 100,
+			"fan_custom_min_speed" : 0,
+			"fan_index" : 0,
+			"fan_name" : "CPU"
+		},
+		{
+			"fan_custom_max_speed" : 100,
+			"fan_custom_min_speed" : 0,
+			"fan_index" : 0,
+			"fan_name" : "GPU"
+		}
+	],
+	"request" : "SUPPORT_FAN_CONTROL",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_KEYBOARD_INFO"} -> {
+	"data" : 
+	{
+		"keyboard_backlight_color_control" : 2,
+		"keyboard_language" : 3,
+		"keyboard_led_type" : 4,
+		"lightbar_type" : 1
+	},
+	"request" : "SUPPORT_KEYBOARD_INFO",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_LCD_OVERDRIVE"} -> {
+	"data" : 
+	[
+		1
+	],
+	"request" : "SUPPORT_LCD_OVERDRIVE",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_GPU_MODE"} -> {
+	"data" : 
+	[
+		0
+	],
+	"request" : "SUPPORT_GPU_MODE",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_GPU_MODE_CAPABILITY"} -> {
+	"data" : 
+	[
+		7
+	],
+	"request" : "SUPPORT_GPU_MODE_CAPABILITY",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_CUSTOM_BOOT_LOGO"} -> {
+	"data" : 
+	[
+		1,
+		"3840,2160"
+	],
+	"request" : "SUPPORT_CUSTOM_BOOT_LOGO",
+	"result" : "0"
+}
+
+INIT {"Function": "SUPPORT_AUDIO_MODE"} -> {
+	"data" : 
+	[
+		"MUSIC",
+		"MOVIE",
+		"VOICE",
+		"STRATEGY",
+		"RPG",
+		"SHOOTER",
+		"CUSTOM_AUDIO",
+		"AUTOMATIC"
+	],
+	"request" : "SUPPORT_AUDIO_MODE",
+	"result" : 0
+}
+
+GET {"Function": "OPERATING_MODE"} -> {
+	"data" : 
+	{
+		"mode" : 4
+	},
+	"request" : "OPERATING_MODE",
+	"result" : "0"
+}
+
+GET {"Function": "FAN_CONTROL"} -> {
+	"data" : 
+	{
+		"custom_fan_data" : 
+		[
+			{
+				"fan_custom_auto" : 1,
+				"fan_custom_speed" : 60,
+				"fan_index" : 0,
+				"fan_name" : "CPU"
+			},
+			{
+				"fan_custom_auto" : 1,
+				"fan_custom_speed" : 60,
+				"fan_index" : 0,
+				"fan_name" : "GPU"
+			}
+		],
+		"mode" : 0
+	},
+	"request" : "FAN_CONTROL",
+	"result" : "0"
+}
+
+GET {"Function": "LCD_OVERDRIVE"} -> {
+	"data" : 
+	{
+		"status" : 1
+	},
+	"request" : "LCD_OVERDRIVE",
+	"result" : "0"
+}
+
+GET {"Function": "BOOT_SOUND"} -> {
+	"data" : 
+	{
+		"status" : 1
+	},
+	"request" : "BOOT_SOUND",
+	"result" : "0"
+}
+
+GET {"Function": "USB_CONTROL"} -> {
+	"request" : "USB_CONTROL",
+	"result" : "3"
+}
+
+GET {"Function": "STICKY_KEY"} -> {
+	"data" : 
+	{
+		"status" : 0
+	},
+	"request" : "STICKY_KEY",
+	"result" : "0"
+}
+
+GET {"Function": "WIN_KEY"} -> {
+	"data" : 
+	{
+		"status" : 1
+	},
+	"request" : "WIN_KEY",
+	"result" : "0"
+}
+
+GET {"Function": "GPU_MODE"} -> {
+	"data" : 
+	{
+		"mode" : 1
+	},
+	"request" : "GPU_MODE",
+	"result" : "0"
+}
+
+GET {"Function": "OVERCLOCKING_MODE"} -> {
+	"request" : "OVERCLOCKING_MODE",
+	"result" : "3"
+}
+
+GET {"Function": "BATTERY_BOOST"} -> {
+	"data" : 
+	{
+		"status" : 1
+	},
+	"request" : "BATTERY_BOOST",
+	"result" : "0"
+}
+
+GET {"Function": "BACKLIGHT_30S"} -> {
+	"data" : 
+	{
+		"status" : 1
+	},
+	"request" : "BACKLIGHT_30S",
+	"result" : "0"
+}
+
+GET {"Function": "TURBO_BUTTON_STATUS"} -> {
+	"request" : "TURBO_BUTTON_STATUS",
+	"result" : "3"
+}

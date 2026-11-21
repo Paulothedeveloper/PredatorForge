@@ -111,3 +111,39 @@ e escuta passiva do trafego local enquanto o dono muda um ajuste por vez).
 - Neste firmware `SetGamingLED` e declarado como vetor de bytes (como no Helios), entao o gatilho
   do Nitro e enviado como seus 8 bytes. Se as cores nao aparecerem, a proxima tentativa e o gatilho
   do Helios (`10 00 00 00 00 00 FF FF FF 15 00 00`).
+
+## Canal de controle da Acer mapeado e provado (21/11)
+
+Corrige a secao anterior: o socket 51779 (`ADESv2Svc`) e so telemetria/consentimento. O controle
+passa pelo **`AcerAgentService` em `127.0.0.1:46933`**.
+
+- **Formato (lido em `dist/main/main.js`, classe `PSSdkAdapter`):** bytes `ACER` + uint32 LE com o
+  tipo do pacote + JSON `{"Function": nome, "Parameter": {...}}`. Tipos: 0 inicializacao, 10 dados
+  de monitor, 20 leitura, 30 dispositivos, 40 capacidades de luz, 100 gravacao. Sem cifra aqui.
+- **Leitura provada** (saida literal em `docs/evidencias/agentservice-read-20261121.txt`),
+  servico 1.2.2108.1.
+- **Gravacao provada** em `BACKLIGHT_30S`: 1 -> 0 -> 1, cada passo confirmado por leitura
+  (`docs/evidencias/agentservice-write-20261121.txt`).
+
+**O que ESTE notebook tem, respondido pelo proprio servico:**
+
+| Funcao | Resposta | Leitura |
+|---|---|---|
+| `SUPPORT_OPERATING_MODE_CAPABILITY` | 0, 1, 4, 5, 6 | Silencioso, Equilibrado, Performance, Turbo, Eco |
+| `OPERATING_MODE` | mode 4 | Performance |
+| `SUPPORT_FAN_CONTROL` | CPU e GPU, 0 a 100 | ventoinha personalizada |
+| `SUPPORT_KEYBOARD_INFO` | led_type 4, lightbar_type 1 | teclado de 4 zonas |
+| `LCD_OVERDRIVE` | suportado, status 1 | ligado |
+| `BOOT_SOUND` | status 1 | ligado |
+| `STICKY_KEY` | status 0 | desligado |
+| `WIN_KEY` | status 1 | ligado |
+| `BACKLIGHT_30S` | status 1 | ligado |
+| `BATTERY_BOOST` | status 1 | ligado |
+| `GPU_MODE` | mode 1, capacidade 7 | existe; significado dos valores nao provado |
+| `SUPPORT_CUSTOM_BOOT_LOGO` | 1, 3840x2160 | logo de boot personalizado existe |
+| `SUPPORT_AUDIO_MODE` | 8 modos | modos de som |
+| `OVERCLOCKING_MODE`, `USB_CONTROL`, `TURBO_BUTTON_STATUS` | result 3 | **nao existem neste modelo** |
+
+Consequencia: overclock e carga USB desligado saem da matriz deste notebook. `src/AcerAgent.cs`
+implementa leitura e gravacao dos seis ajustes liga/desliga com lista fechada e leitura de
+confirmacao. So `BACKLIGHT_30S` teve a gravacao exercitada.
