@@ -23,8 +23,9 @@ public sealed class Engine : IDisposable
     private readonly ThermalBrain? _brain;
     private readonly BatteryHealth? _battery;
     private readonly FanCurveController? _fanCurve;
-    private AcerWmi.FanMode _fanMode = AcerWmi.FanMode.Auto;
     private bool _brainOn;
+    private int _polls;
+    private bool _disposed;
 
     public bool ControlAvailable { get; }
     public Snapshot Latest { get; private set; }
@@ -41,7 +42,6 @@ public sealed class Engine : IDisposable
             _guard = new SafetyGuard(_wmi, _sensors);
             _brain = new ThermalBrain(_guard);
             _fanCurve = new FanCurveController(_wmi, _guard);
-            _fanMode = _wmi.GetFanBehavior().cpu;
             ControlAvailable = true;
         }
         catch { ControlAvailable = false; }   // sem firmware Acer → modo monitor
@@ -50,13 +50,41 @@ public sealed class Engine : IDisposable
 
         Latest = Read();
         _poll = new System.Timers.Timer(1500) { AutoReset = true };
-        _poll.Elapsed += (_, _) => { try { Latest = Read(); Updated?.Invoke(Latest); } catch { } };
+        _poll.Elapsed += (_, _) =>
+        {
+            try { Latest = Read(); Updated?.Invoke(Latest); } catch { }
+            if (++_polls % 4 == 0) ClosePredatorSense();   // it relaunches at logon and from the Predator key
+        };
     }
 
     public void Start()
     {
-        if (ControlAvailable) { ApplySaved(); _guard!.Start(); }
+        if (ControlAvailable)
+        {
+            ClosePredatorSense();
+            try { _guard!.RecoverOnStart(); } catch { }
+            // Killed last time with pinned fan speeds? Don't put them back unattended.
+            if (!_settings.CleanExit && _settings.FanMode == "Custom") _settings.FanMode = "Auto";
+            _settings.CleanExit = false; _settings.Save();
+            ApplySaved();
+            _guard!.Start();
+        }
         _poll.Start();
+    }
+
+    /// <summary>
+    /// PredatorSense writes the same profile and fan settings; with both open the last writer wins.
+    /// Only its window processes are closed. The Acer services stay: sensors and keyboard light need them.
+    /// </summary>
+    private void ClosePredatorSense()
+    {
+        if (!ControlAvailable || !_settings.ClosePredatorSense) return;
+        try
+        {
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName("PredatorSense"))
+                using (p) { try { p.Kill(); } catch { } }
+        }
+        catch { }
     }
 
     private void ApplySaved()
@@ -73,6 +101,8 @@ public sealed class Engine : IDisposable
         try { SetBrain(_settings.Brain); } catch { }
     }
 
+    private AcerWmi.FanMode FanModeNow => _guard?.Requested ?? AcerWmi.FanMode.Auto;
+
     public IReadOnlyList<AcerWmi.Profile> Supported => _wmi?.SupportedProfiles() ?? new List<AcerWmi.Profile>();
 
     private Snapshot Read()
@@ -87,8 +117,9 @@ public sealed class Engine : IDisposable
         {
             cpuT = _wmi!.CpuTempC; gpuT = _wmi.GpuTempC; cpuFan = _wmi.CpuFanRpm; gpuFan = _wmi.GpuFanRpm;
             profile = _wmi.GetProfile(); supported = _wmi.SupportedProfiles();
-            status = _fanMode == AcerWmi.FanMode.Auto ? "Ventoinha: Automático (segue o perfil)"
-                   : _fanMode == AcerWmi.FanMode.Turbo ? "Ventoinha: Turbo" : "Ventoinha: Personalizado";
+            status = _guard!.Panicked ? "Ventoinha: Turbo de segurança (volta ao escolhido ao esfriar)"
+                   : FanModeNow == AcerWmi.FanMode.Auto ? "Ventoinha: Automático (segue o perfil)"
+                   : FanModeNow == AcerWmi.FanMode.Turbo ? "Ventoinha: Turbo" : "Ventoinha: Personalizado";
         }
         else
         {
@@ -101,7 +132,7 @@ public sealed class Engine : IDisposable
         return new Snapshot(
             cpuT, gpuT, cpuFan, gpuFan,
             Metrics.CpuLoad(), gpu.Load, gpu.ClockMHz, gpu.Hotspot, Metrics.Battery(),
-            profile, _fanMode, _fanMode, supported,
+            profile, FanModeNow, FanModeNow, supported,
             _brainOn, _battery?.GetLimiter(), _fanCurve?.Preset ?? "Equilibrado", status);
     }
 
@@ -135,9 +166,8 @@ public sealed class Engine : IDisposable
     public void SetFans(AcerWmi.FanMode m)
     {
         if (!ControlAvailable) return;
-        _fanCurve!.Stop();                 // curva só é usada em Personalizado (resfriamento forçado)
-        _guard!.SetFanBehavior(m, m);      // Auto/Turbo via firmware nativo
-        _fanMode = m;
+        _fanCurve!.Stop();
+        if (m == AcerWmi.FanMode.Turbo) _guard!.RequestTurbo(); else _guard!.RequestAuto();   // firmware nativo
         _settings.FanMode = m == AcerWmi.FanMode.Auto ? "Auto" : m == AcerWmi.FanMode.Turbo ? "Turbo" : "Custom";
         _settings.Save();
         Refresh();
@@ -147,10 +177,7 @@ public sealed class Engine : IDisposable
     {
         if (!ControlAvailable) return;
         _fanCurve!.Stop();
-        _guard!.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);
-        _guard.SetFanSpeed(AcerWmi.FANID_CPU, cpuPct);
-        _guard.SetFanSpeed(AcerWmi.FANID_GPU, gpuPct);
-        _fanMode = AcerWmi.FanMode.Custom;
+        _guard!.RequestCustom(cpuPct, gpuPct);
         _settings.FanMode = "Custom"; _settings.CpuFanPct = cpuPct; _settings.GpuFanPct = gpuPct;
         _settings.Save();
         Refresh();
@@ -173,11 +200,16 @@ public sealed class Engine : IDisposable
 
     private void Refresh() { try { Latest = Read(); Updated?.Invoke(Latest); } catch { } }
 
+    /// <summary>Stops everything and hands the fans back to firmware Auto. Safe to call more than once.</summary>
     public void Dispose()
     {
+        lock (this) { if (_disposed) return; _disposed = true; }
         _poll.Dispose();
         _fanCurve?.Dispose();
         _brain?.Dispose();
+        _guard?.Stop();
+        try { _guard?.Release(); } catch { }
+        _settings.CleanExit = true; _settings.Save();
         _guard?.Dispose();
         _battery?.Dispose();
         _sensors.Dispose();

@@ -42,6 +42,7 @@ public sealed class AcerWmi : IDisposable
     public enum Sensor : uint { CpuTemp = 0x01, CpuFan = 0x02, ExtTemp2 = 0x03, GpuFan = 0x06, GpuTemp = 0x0A }
 
     private ManagementObject? _inst;
+    private readonly object _gate = new();   // poll, guard and brain timers all call in from pool threads
 
     public AcerWmi()
     {
@@ -56,6 +57,11 @@ public sealed class AcerWmi : IDisposable
     }
 
     private ulong Invoke(string method, ulong input)
+    {
+        lock (_gate) return InvokeLocked(method, input);
+    }
+
+    private ulong InvokeLocked(string method, ulong input)
     {
         var inst = _inst ?? throw new ObjectDisposedException(nameof(AcerWmi));
         using var inParams = inst.GetMethodParameters(method);
@@ -120,6 +126,11 @@ public sealed class AcerWmi : IDisposable
 
     public uint SetKbBacklight(byte[] buf16)
     {
+        lock (_gate) return SetKbBacklightLocked(buf16);
+    }
+
+    private uint SetKbBacklightLocked(byte[] buf16)
+    {
         var inst = _inst ?? throw new ObjectDisposedException(nameof(AcerWmi));
         using var p = inst.GetMethodParameters("SetGamingKBBacklight");
         p["gmInput"] = buf16;
@@ -169,7 +180,6 @@ public sealed class AcerWmi : IDisposable
 
     public void Dispose()
     {
-        _inst?.Dispose();
-        _inst = null;
+        lock (_gate) { _inst?.Dispose(); _inst = null; }
     }
 }

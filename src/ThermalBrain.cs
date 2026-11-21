@@ -29,6 +29,8 @@ public sealed class ThermalBrain : IDisposable
     private readonly SafetyGuard _guard;
     private readonly Timer _timer;
     private AcerWmi.Profile? _applied;
+    private int _calmTicks;
+    private const int CalmTicksBeforeIdle = 10;   // 30 s at the 3 s cadence: no flapping at the threshold
     private (ulong idle, ulong kernel, ulong user)? _prev;
 
     public event Action<string>? Decision;
@@ -47,6 +49,8 @@ public sealed class ThermalBrain : IDisposable
     {
         float load = CpuLoadPercent();
         bool heavy = load >= HighLoadPercent || IsHeavyForeground();
+        _calmTicks = heavy ? 0 : _calmTicks + 1;
+        if (!heavy && _applied == HeavyProfile && _calmTicks < CalmTicksBeforeIdle) return;
         var target = heavy ? HeavyProfile : IdleProfile;
         if (target == _applied) return;
 

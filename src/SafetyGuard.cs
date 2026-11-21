@@ -1,28 +1,44 @@
+// Fan state machine (requested mode, safety override with hysteresis, re-apply after the firmware
+// resets, recover-on-start, release-to-Auto) adapted from RaptorSense's FanController
+// (https://github.com/aaronparayil/RaptorSense, GPL-3.0-or-later). See THIRD_PARTY_NOTICES.md.
 using System.Timers;
 using Timer = System.Timers.Timer;
 
 namespace PredatorForge;
 
 /// <summary>
-/// All hardware WRITES go through here. Two jobs:
-///  1. clamp manual fan speed to a floor so the user can never set fans too low;
-///  2. watchdog loop — if CPU/GPU crosses the critical temp, slam fans to Turbo
-///     (and optionally the profile) and fire <see cref="Panic"/>.
-/// ponytail: single background timer, no per-fan threads. Good enough for a 1-2s cadence.
+/// Owns the fans. All fan WRITES go through here.
+///  - Custom speeds never go below <see cref="FloorPercent"/>.
+///  - In Custom, at <see cref="CriticalTemp"/> the fans go to Turbo until everything is below
+///    <see cref="RecoverTemp"/>, then the requested speeds come back.
+///  - In Custom, three failed sensor reads in a row also force Turbo.
+///  - If the firmware drops our mode (it resets to Auto after sleep), it is applied again.
+///  - <see cref="Release"/> hands the fans back to firmware Auto when the app stops.
+/// Auto and Turbo are firmware modes and need no supervision: Auto follows the thermal profile,
+/// Turbo is already the maximum.
+/// ponytail: one timer, in-process. A hard kill cannot run Release; RecoverOnStart covers the next launch.
 /// </summary>
 public sealed class SafetyGuard : IDisposable
 {
-    public int FloorPercent { get; set; } = 20;     // never let a fan sit below this
-    public float CriticalTemp { get; set; } = 92f;   // slam fans above this
-    public float RecoverTemp { get; set; } = 80f;    // consider recovered below this
+    public int FloorPercent { get; set; } = 25;
+    public float CriticalTemp { get; set; } = 90f;
+    public float RecoverTemp { get; set; } = 80f;
+    private const int FailuresBeforeTurbo = 3;
+    private const int VerifyEveryTicks = 5;
 
     private readonly AcerWmi _wmi;
     private readonly Sensors _sensors;
     private readonly Timer _timer;
-    private bool _paniced;
+    private readonly object _sync = new();
+    private bool _changedByUs;
+    private int _failures, _ticks;
 
-    /// <summary>True while an emergency Turbo override is active — the fan curve must stand down.</summary>
-    public bool Panicked => _paniced;
+    public AcerWmi.FanMode Requested { get; private set; } = AcerWmi.FanMode.Auto;
+    public int CpuPercent { get; private set; } = 50;
+    public int GpuPercent { get; private set; } = 50;
+
+    /// <summary>True while the safety rule holds the fans at Turbo instead of the requested custom speeds.</summary>
+    public bool Panicked { get; private set; }
 
     public event Action<string>? Panic;
     public event Action<Reading>? Tick;
@@ -38,42 +54,130 @@ public sealed class SafetyGuard : IDisposable
     public void Start() => _timer.Start();
     public void Stop() => _timer.Stop();
 
-    // ---- guarded writes ----
+    // ---- requests ----
 
-    public void SetFanSpeed(uint fanId, int percent)
-        => _wmi.SetFanSpeed(fanId, Math.Max(FloorPercent, Math.Clamp(percent, 0, 100)));
+    public void RequestAuto() => Request(AcerWmi.FanMode.Auto, CpuPercent, GpuPercent);
+    public void RequestTurbo() => Request(AcerWmi.FanMode.Turbo, CpuPercent, GpuPercent);
+    public void RequestCustom(int cpuPercent, int gpuPercent) => Request(AcerWmi.FanMode.Custom, cpuPercent, gpuPercent);
 
-    public void SetFanBehavior(AcerWmi.FanMode cpu, AcerWmi.FanMode gpu)
-        => _wmi.SetFanBehavior(cpu, gpu);
+    private void Request(AcerWmi.FanMode mode, int cpu, int gpu)
+    {
+        lock (_sync)
+        {
+            Requested = mode;
+            CpuPercent = Math.Clamp(cpu, FloorPercent, 100);
+            GpuPercent = Math.Clamp(gpu, FloorPercent, 100);
+            _changedByUs = mode != AcerWmi.FanMode.Auto || _changedByUs;
+
+            // Don't lower the fans while it is still hot: the override stays until it cools.
+            if (mode == AcerWmi.FanMode.Custom && Panicked) return;
+            Panicked = false;
+            Apply();
+        }
+    }
 
     public void SetProfile(AcerWmi.Profile p) => _wmi.SetProfile(p);
 
-    /// <summary>Return everything to firmware-safe automatic control.</summary>
-    public void ToAuto() => _wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto);
+    /// <summary>Raw mode write for the fan-curve path.</summary>
+    public void SetFanBehavior(AcerWmi.FanMode cpu, AcerWmi.FanMode gpu) => _wmi.SetFanBehavior(cpu, gpu);
+
+    /// <summary>Raw speed write for the fan-curve path; clamped to the floor.</summary>
+    public void SetFanSpeed(uint fanId, int percent)
+        => _wmi.SetFanSpeed(fanId, Math.Clamp(percent, FloorPercent, 100));
+
+    /// <summary>
+    /// Call once at start, before applying saved settings. A previous run that was killed with the
+    /// fans on Custom left them pinned with nobody watching, so hand them back. Turbo is left alone.
+    /// </summary>
+    public void RecoverOnStart()
+    {
+        lock (_sync)
+        {
+            var (cpu, gpu) = _wmi.GetFanBehavior();
+            if (cpu == AcerWmi.FanMode.Custom || gpu == AcerWmi.FanMode.Custom)
+                _wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto);
+        }
+    }
+
+    /// <summary>Hands the fans back to firmware Auto, if this app ever changed them.</summary>
+    public void Release()
+    {
+        lock (_sync)
+        {
+            if (!_changedByUs) return;
+            try { _wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto); } catch { }
+            Requested = AcerWmi.FanMode.Auto;
+            Panicked = false;
+            _changedByUs = false;
+        }
+    }
 
     private void OnElapsed(object? sender, ElapsedEventArgs e)
     {
-        // Temps for the safety decision come from the EC (Acer WMI) — same source as
-        // control, catches real CPU spikes the averaged ACPI zone misses.
-        int cpu = 0, gpu = 0;
-        try { cpu = _wmi.CpuTempC; gpu = _wmi.GpuTempC; } catch { return; }
-
-        Reading r;
-        try { r = _sensors.Read() with { CpuTemp = cpu, GpuTemp = gpu }; }
-        catch { r = new Reading(cpu, gpu, new List<float>()); }
-        Tick?.Invoke(r);
-
-        float hottest = Math.Max(cpu, gpu);
-        if (!_paniced && hottest >= CriticalTemp)
+        if (!Monitor.TryEnter(_sync)) return;   // a slow firmware call must not stack ticks
+        try
         {
-            _paniced = true;
-            try { _wmi.SetFanBehavior(AcerWmi.FanMode.Turbo, AcerWmi.FanMode.Turbo); } catch { }
-            Panic?.Invoke($"Temp {hottest:0}C >= {CriticalTemp:0}C -> fans forced to TURBO");
+            int cpu, gpu;
+            try { cpu = _wmi.CpuTempC; gpu = _wmi.GpuTempC; _failures = 0; }
+            catch
+            {
+                if (++_failures >= FailuresBeforeTurbo && Requested == AcerWmi.FanMode.Custom && !Panicked)
+                    ForceTurbo("leitura de sensor falhou");
+                return;
+            }
+
+            Reading r;
+            try { r = _sensors.Read() with { CpuTemp = cpu, GpuTemp = gpu }; }
+            catch { r = new Reading(cpu, gpu, new List<float>()); }
+            Tick?.Invoke(r);
+
+            float hottest = Math.Max(cpu, gpu);
+            if (Requested == AcerWmi.FanMode.Custom)
+            {
+                if (!Panicked && hottest >= CriticalTemp) ForceTurbo($"{hottest:0} C");
+                else if (Panicked && hottest < RecoverTemp)
+                {
+                    Panicked = false;
+                    try { Apply(); } catch { }
+                }
+            }
+
+            // Re-apply when the firmware has reset the fans (it goes back to Auto after sleep).
+            // While Auto is what is wanted there is nothing to check, and the read is not free.
+            var expected = Panicked ? AcerWmi.FanMode.Turbo : Requested;
+            if (++_ticks % VerifyEveryTicks == 0 && _changedByUs && expected != AcerWmi.FanMode.Auto)
+            {
+                try
+                {
+                    var (c, g) = _wmi.GetFanBehavior();
+                    if (c != expected || g != expected)
+                    {
+                        if (Panicked) _wmi.SetFanBehavior(AcerWmi.FanMode.Turbo, AcerWmi.FanMode.Turbo);
+                        else Apply();
+                    }
+                }
+                catch { }
+            }
         }
-        else if (_paniced && hottest <= RecoverTemp)
+        finally { Monitor.Exit(_sync); }
+    }
+
+    private void ForceTurbo(string why)
+    {
+        Panicked = true;
+        try { _wmi.SetFanBehavior(AcerWmi.FanMode.Turbo, AcerWmi.FanMode.Turbo); } catch { }
+        Panic?.Invoke($"Seguranca ({why}): ventoinhas em Turbo ate baixar de {RecoverTemp:0} C");
+    }
+
+    private void Apply()
+    {
+        if (Requested == AcerWmi.FanMode.Custom)
         {
-            _paniced = false; // cooled down; leave fans on turbo until user acts
+            _wmi.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);
+            _wmi.SetFanSpeed(AcerWmi.FANID_CPU, CpuPercent);
+            _wmi.SetFanSpeed(AcerWmi.FANID_GPU, GpuPercent);
         }
+        else _wmi.SetFanBehavior(Requested, Requested);
     }
 
     public void Dispose()

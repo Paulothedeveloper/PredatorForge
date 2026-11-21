@@ -13,9 +13,16 @@ public partial class App : Application
     private MainWindow? _win;
     private Engine? _engine;
     private static System.Threading.Mutex? _mutex;
+    private const string QuitEventName = "PredatorForge_Quit";
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // --quit: pede a saida limpa da instancia que esta rodando (ventoinhas voltam ao automatico).
+        if (e.Args.Contains("--quit"))
+        {
+            try { using var q = System.Threading.EventWaitHandle.OpenExisting(QuitEventName); q.Set(); } catch { }
+            Shutdown(); return;
+        }
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
@@ -35,6 +42,16 @@ public partial class App : Application
         _mutex = new System.Threading.Mutex(true, "PredatorForge_SingleInstance", out bool createdNew);
         if (!createdNew) { Shutdown(); return; }
         OptOutPowerThrottling(); // EcoQoS off: polling de sensores não afrouxa com a janela minimizada
+
+        var quit = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, QuitEventName);
+        new System.Threading.Thread(() => { quit.WaitOne(); Dispatcher.Invoke(ExitApp); }) { IsBackground = true }.Start();
+
+        // Toda saída devolve as ventoinhas ao automático do firmware (Engine.Dispose é idempotente).
+        Exit += (_, _) => _engine?.Dispose();
+        SessionEnding += (_, _) => _engine?.Dispose();
+        DispatcherUnhandledException += (_, _) => _engine?.Dispose();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => _engine?.Dispose();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => _engine?.Dispose();
 
         // Autostart (bandeja) = sem splash, sem janela.
         if (e.Args.Contains("--minimized")) { StartApp(showWindow: false); return; }
