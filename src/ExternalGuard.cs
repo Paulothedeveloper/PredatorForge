@@ -4,8 +4,8 @@ namespace PredatorForge;
 
 /// <summary>
 /// Second process that outlives a forced kill of the app. It waits for the owner to exit; if the
-/// owner did not record a clean exit and left the fans pinned on Custom, it hands them back to
-/// firmware Auto. Turbo is left alone: it is always safe.
+/// owner did not record a clean exit and left the fans on Custom or Turbo, it hands them back to
+/// firmware Auto.
 /// ponytail: same exe with --guard, no service to install. A kill of the whole process tree takes
 /// the guard down too; RecoverOnStart covers that on the next launch.
 /// </summary>
@@ -39,7 +39,9 @@ public static class ExternalGuard
             {
                 using var wmi = new AcerWmi();
                 var (cpu, gpu) = wmi.GetFanBehavior();
-                if (cpu == AcerWmi.FanMode.Custom || gpu == AcerWmi.FanMode.Custom)
+                // Custom has nobody supervising it; a safety Turbo would otherwise roar until the next
+                // launch. Firmware Auto is the neutral state for both.
+                if (cpu != AcerWmi.FanMode.Auto || gpu != AcerWmi.FanMode.Auto)
                     wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto);
                 return;
             }
