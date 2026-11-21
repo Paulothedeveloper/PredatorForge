@@ -61,3 +61,40 @@ do app neste PC (pendente).
 - Nenhum teste de escrita com o DaVinci Resolve aberto.
 - Overclock num i9-14900HX que ja mede 96-100 C em Performance e teve 8 desligamentos em 8 dias
   nao e recomendado; fica na matriz para paridade, nao como prioridade.
+
+## Engenharia reversa estatica do PredatorSense 5.0.1463 (21/11, autorizada pelo dono)
+
+Alvo: `ULICTekInc.PredatorSenseforNotebook` (Electron). Raiz do pacote sem termo proibindo engenharia
+reversa (so licencas de terceiros). Nada foi executado; so leitura de arquivos do pacote copiado para
+`D:\_ref\predatorsense-pkg`. A analise automatica do app inteiro (REA, 5.101 arquivos) estourou o
+limite de 300 s por arquivo; o que segue veio de leitura dirigida de quatro arquivos.
+
+**Arquitetura (lido em `dist/main/main.js`):** a interface nao fala com o firmware. Ela fala com
+servicos locais da Acer:
+- `127.0.0.1:51779`, socket, marcado `[ADES]` no codigo. Hoje quem escuta e o servico `ADESv2Svc`.
+- `https://localhost:54433/api/v1` ("driver API") e `https://localhost:6888/`.
+- porta 15150 (janela propria) e MQTT local (`mqtt_ddsc.js`).
+O formato das mensagens ainda NAO foi mapeado.
+
+**Modelo:** `PHN16-72` consta em `SupportedModel.txt`.
+
+**Recursos que o app conhece (1.420 textos de `en.json`, todos os modelos juntos):**
+Modo de operacao (Quiet/Balanced/Performance/Turbo/Eco), tecla Turbo e tecla de troca de modo,
+controle de ventoinha e CoolBoost, overclock de CPU e GPU (com "auto-overclock ao abrir"),
+modo de GPU (Optimus / so NVIDIA), Pulsar Lighting por zona (1 a 7), efeitos, perfis de luz,
+luz interativa e sincronia com audio, barra de luz e logo, LCD Overdrive, animacao e som de boot,
+logo de boot personalizado, carga USB com o PC desligado, teclas de aderencia, trava das teclas
+Windows e menu, limite e modos de carga (adaptativa, otimizada, cheia), calibracao e saude da
+bateria, saude e limpeza de armazenamento, Scenario Manager (perfil por aplicativo), perfis de
+atalho e macros, App Center, widget de monitoramento e sobreposicao em jogo, Bluelight Shield,
+brilho adaptativo, modo de som, PurifiedVoice / PurifiedView (IA de microfone e camera), Planet9
+ProClip, Live Update.
+
+Quais destes aparecem neste modelo ainda depende de ver o app aberto: a lista acima e a uniao de
+todos os notebooks.
+
+**Fora do alcance razoavel do PredatorForge** (sao produtos a parte, nao controle do notebook):
+Planet9, App Center, Live Update, PurifiedVoice/View, cadastro Acer ID.
+
+**Proximo passo desta frente:** mapear as mensagens do socket 51779 (leitura do codigo da interface
+e escuta passiva do trafego local enquanto o dono muda um ajuste por vez).
