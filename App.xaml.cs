@@ -29,6 +29,8 @@ public partial class App : Application
         { ExternalGuard.Run(ownerPid); Shutdown(); return; }
         // --kbzones RRGGBB,RRGGBB,RRGGBB,RRGGBB [brilho] | --kbzones restore
         // Teste manual do teclado de 4 zonas: grava as cores, tenta exibi-las e registra a leitura de volta.
+        // --kbdemo: mostra cada efeito por 5 s (o dono olha o teclado e diz quais funcionaram), termina em cores fixas.
+        if (e.Args.Contains("--kbdemo")) { KbDemo(); Shutdown(); return; }
         int ki = Array.IndexOf(e.Args, "--kbzones");
         if (ki >= 0 && ki + 1 < e.Args.Length) { KbZonesTest(e.Args[ki + 1], ki + 2 < e.Args.Length ? e.Args[ki + 2] : "100"); Shutdown(); return; }
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
@@ -207,6 +209,42 @@ public partial class App : Application
                 w.ShowStaticZones(byte.Parse(brightnessArg));
             }
             sb.AppendLine($"DEPOIS zonas={Zones()} backlight0={Hex(w.GetKbBacklightRaw(0))}");
+        }
+        catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
+        finally { File.AppendAllText(Path.Combine(dir, "log.txt"), sb.ToString()); }
+    }
+
+    private static void KbDemo()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "predatorforge-kb");
+        Directory.CreateDirectory(dir);
+        var sb = new StringBuilder();
+        sb.AppendLine($"KbDemo {DateTime.Now:o}");
+        try
+        {
+            using var w = new AcerWmi();
+            string Hex(byte[] b) => string.Join(" ", b.Select(x => x.ToString("X2")));
+            var steps = new (string nome, AcerWmi.KbMode modo, byte dir)[]
+            {
+                ("1 respirar (laranja)", AcerWmi.KbMode.Breath, 1), ("2 neon", AcerWmi.KbMode.Neon, 1),
+                ("3 onda para a direita", AcerWmi.KbMode.Wave, 2), ("4 onda para a esquerda", AcerWmi.KbMode.Wave, 1),
+                ("5 shifting (laranja)", AcerWmi.KbMode.Shifting, 1), ("6 zoom (laranja)", AcerWmi.KbMode.Zoom, 1),
+            };
+            foreach (var s in steps)
+            {
+                uint st = w.ShowKeyboardEffect(s.modo, 5, s.dir, 0xF2, 0x54, 0x2D, 100);
+                sb.AppendLine($"{s.nome}: status {st} leitura={Hex(w.GetKbBacklightRaw(0))}");
+                Thread.Sleep(5000);
+            }
+            // brilho: mesmas cores fixas a 100, 40 e 100
+            (byte r, byte g, byte b)[] cores = { (0xF2, 0x54, 0x2D), (0xE8, 0xB9, 0x31), (0xEC, 0xE6, 0xDA), (0xF2, 0x54, 0x2D) };
+            for (int z = 0; z < AcerWmi.KbZones; z++) w.SetZoneColor(z, cores[z].r, cores[z].g, cores[z].b);
+            foreach (byte bri in new byte[] { 100, 40, 100 })
+            {
+                w.ShowStaticZones(bri);
+                sb.AppendLine($"7 fixo brilho {bri}: leitura={Hex(w.GetKbBacklightRaw(0))}");
+                Thread.Sleep(3000);
+            }
         }
         catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
         finally { File.AppendAllText(Path.Combine(dir, "log.txt"), sb.ToString()); }

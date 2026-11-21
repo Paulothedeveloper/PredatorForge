@@ -104,7 +104,7 @@ e escuta passiva do trafego local enquanto o dono muda um ajuste por vez).
 - **Cor por zona, provado pela leitura de volta:** `SetGamingRgbKb(mask | R<<8 | G<<16 | B<<24)` na
   zona 1 com `FF 10 20` devolveu status 0 e `GetGamingRgbKb(1)` leu `0x2010FF00`. Restaurado para
   `00 AE C7`. E o empacotamento do Nitro AN515-57, nao o da barra de luz do Helios.
-- **Exibir as cores (sair do efeito de fabrica): nao provado.** Precisa de alguem olhando o teclado.
+- **Exibir as cores: provado em 21/11.** O dono rodou o teste e as quatro zonas ficaram coloridas (sequencia do Nitro, com o gatilho enviado como 8 bytes).
   Comando de teste no build novo, como administrador:
   `PredatorForge.exe --kbzones FF0000,00FF00,0000FF,FFFFFF 100` e depois `--kbzones restore`.
   Log em `%TEMP%\predatorforge-kb\log.txt`. A primeira execucao salva o estado anterior.

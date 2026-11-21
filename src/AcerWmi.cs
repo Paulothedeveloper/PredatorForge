@@ -168,7 +168,7 @@ public sealed class AcerWmi : IDisposable
 
     /// <summary>
     /// Switches the keyboard from a built-in effect to the stored zone colours.
-    /// NOT yet proven on PHN16-72: needs someone watching the keyboard. Sequence as on the Nitro:
+    /// PROVEN on PHN16-72 (2026-11-21, owner watched: four zones showed their colours). Sequence as on the Nitro:
     /// sys-info read, LED trigger (bit 3 = update, bits 40-43 = zones), then a static backlight buffer.
     /// This firmware declares SetGamingLED as a byte array, so the Nitro's u64 is sent as its 8 LE bytes.
     /// </summary>
@@ -177,6 +177,19 @@ public sealed class AcerWmi : IDisposable
         Invoke("GetGamingSysInfo", 0);
         SetBytes("SetGamingLED", new byte[] { 0x08, 0, 0, 0, 0, 0x0F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
         SetKbBacklight(new byte[] { 0, 0, Math.Min(brightness, (byte)100), 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 });
+    }
+
+    /// <summary>
+    /// Built-in keyboard effect, same enable sequence as the static zones.
+    /// Buffer: [mode, speed 1-9, brightness, 8 for wave else 0, direction 1|2, R, G, B, 0, 1].
+    /// Modes: 1 breath, 2 neon, 3 wave, 4 shifting, 5 zoom. Not yet confirmed by eye on PHN16-72.
+    /// </summary>
+    public uint ShowKeyboardEffect(KbMode mode, byte speed, byte direction, byte r, byte g, byte b, byte brightness = 100)
+    {
+        Invoke("GetGamingSysInfo", 0);
+        SetBytes("SetGamingLED", new byte[] { 0x08, 0, 0, 0, 0, 0x0F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+        return SetKbBacklight(new byte[] { (byte)mode, Math.Clamp(speed, (byte)1, (byte)9), Math.Min(brightness, (byte)100),
+            (byte)(mode == KbMode.Wave ? 8 : 0), (byte)(direction == 2 ? 2 : 1), r, g, b, 0, 1, 0, 0, 0, 0, 0, 0 });
     }
 
     public byte[] GetKbBacklightRaw(uint slot)
