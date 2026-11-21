@@ -98,3 +98,16 @@ Planet9, App Center, Live Update, PurifiedVoice/View, cadastro Acer ID.
 
 **Proximo passo desta frente:** mapear as mensagens do socket 51779 (leitura do codigo da interface
 e escuta passiva do trafego local enquanto o dono muda um ajuste por vez).
+
+## Teclado de 4 zonas: o que ja esta provado (21/11)
+
+- **Cor por zona, provado pela leitura de volta:** `SetGamingRgbKb(mask | R<<8 | G<<16 | B<<24)` na
+  zona 1 com `FF 10 20` devolveu status 0 e `GetGamingRgbKb(1)` leu `0x2010FF00`. Restaurado para
+  `00 AE C7`. E o empacotamento do Nitro AN515-57, nao o da barra de luz do Helios.
+- **Exibir as cores (sair do efeito de fabrica): nao provado.** Precisa de alguem olhando o teclado.
+  Comando de teste no build novo, como administrador:
+  `PredatorForge.exe --kbzones FF0000,00FF00,0000FF,FFFFFF 100` e depois `--kbzones restore`.
+  Log em `%TEMP%\predatorforge-kb\log.txt`. A primeira execucao salva o estado anterior.
+- Neste firmware `SetGamingLED` e declarado como vetor de bytes (como no Helios), entao o gatilho
+  do Nitro e enviado como seus 8 bytes. Se as cores nao aparecerem, a proxima tentativa e o gatilho
+  do Helios (`10 00 00 00 00 00 FF FF FF 15 00 00`).

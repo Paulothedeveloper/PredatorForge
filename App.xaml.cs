@@ -27,6 +27,10 @@ public partial class App : Application
         int gi = Array.IndexOf(e.Args, "--guard");
         if (gi >= 0 && gi + 1 < e.Args.Length && int.TryParse(e.Args[gi + 1], out int ownerPid))
         { ExternalGuard.Run(ownerPid); Shutdown(); return; }
+        // --kbzones RRGGBB,RRGGBB,RRGGBB,RRGGBB [brilho] | --kbzones restore
+        // Teste manual do teclado de 4 zonas: grava as cores, tenta exibi-las e registra a leitura de volta.
+        int ki = Array.IndexOf(e.Args, "--kbzones");
+        if (ki >= 0 && ki + 1 < e.Args.Length) { KbZonesTest(e.Args[ki + 1], ki + 2 < e.Args.Length ? e.Args[ki + 2] : "100"); Shutdown(); return; }
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
@@ -157,6 +161,55 @@ public partial class App : Application
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _engine?.Dispose();
         Shutdown();
+    }
+
+    /// <summary>
+    /// Writes four zone colours and tries to show them. The first run saves the previous backlight
+    /// buffer and zone colours next to the log; "restore" sends them back.
+    /// </summary>
+    private static void KbZonesTest(string colors, string brightnessArg)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "predatorforge-kb");
+        Directory.CreateDirectory(dir);
+        var saved = Path.Combine(dir, "antes.txt");
+        var sb = new StringBuilder();
+        sb.AppendLine($"KbZones {DateTime.Now:o} args={colors} {brightnessArg}");
+        try
+        {
+            using var w = new AcerWmi();
+            string Hex(byte[] b) => string.Join(" ", b.Select(x => x.ToString("X2")));
+            string Zones() => string.Join(" ", Enumerable.Range(0, AcerWmi.KbZones).Select(z => { var c = w.GetZoneColor(z); return $"{c.r:X2}{c.g:X2}{c.b:X2}"; }));
+            sb.AppendLine($"ANTES  zonas={Zones()} backlight0={Hex(w.GetKbBacklightRaw(0))}");
+
+            if (colors == "restore")
+            {
+                if (!File.Exists(saved)) { sb.AppendLine("nada salvo para restaurar"); return; }
+                var lines = File.ReadAllLines(saved);
+                var zs = lines[0].Split(' ');
+                for (int z = 0; z < AcerWmi.KbZones; z++)
+                    w.SetZoneColor(z, Convert.ToByte(zs[z][..2], 16), Convert.ToByte(zs[z].Substring(2, 2), 16), Convert.ToByte(zs[z].Substring(4, 2), 16));
+                var bl = lines[1].Split(' ').Select(x => Convert.ToByte(x, 16)).ToArray();
+                // leitura traz FF no byte 3; na escrita esse byte e a flag de onda (8) ou 0
+                var buf = new byte[16];
+                Array.Copy(bl, buf, Math.Min(bl.Length, 16));
+                buf[3] = (byte)(buf[0] == 3 ? 8 : 0); buf[9] = 1;
+                sb.AppendLine($"restaurar backlight -> status {w.SetKbBacklight(buf)}");
+            }
+            else
+            {
+                if (!File.Exists(saved)) File.WriteAllLines(saved, new[] { Zones(), Hex(w.GetKbBacklightRaw(0)) });
+                var list = colors.Split(',');
+                for (int z = 0; z < AcerWmi.KbZones; z++)
+                {
+                    var h = list[Math.Min(z, list.Length - 1)];
+                    w.SetZoneColor(z, Convert.ToByte(h[..2], 16), Convert.ToByte(h.Substring(2, 2), 16), Convert.ToByte(h.Substring(4, 2), 16));
+                }
+                w.ShowStaticZones(byte.Parse(brightnessArg));
+            }
+            sb.AppendLine($"DEPOIS zonas={Zones()} backlight0={Hex(w.GetKbBacklightRaw(0))}");
+        }
+        catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
+        finally { File.AppendAllText(Path.Combine(dir, "log.txt"), sb.ToString()); }
     }
 
     /// <summary>Assert-based check of the fan-curve interpolation (no hardware needed).</summary>

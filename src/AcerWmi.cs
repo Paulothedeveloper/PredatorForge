@@ -146,6 +146,63 @@ public sealed class AcerWmi : IDisposable
     public void SetKeyboardEffect(KbMode mode, byte speed, byte direction, byte r, byte g, byte b, byte brightness = 100)
         => SetKbBacklight(new byte[] { (byte)mode, speed, brightness, 0, direction, r, g, b, 3, 1, 0, 0, 0, 0, 0, 0 });
 
+    // ---- 4-zone keyboard (protocol from RaptorSense's Nitro AN515-57 notes, GPL-3.0-or-later) ----
+    public const int KbZones = 4;   // masks 1, 2, 4, 8 from the left
+
+    /// <summary>
+    /// Stored colour of one zone: mask | R&lt;&lt;8 | G&lt;&lt;16 | B&lt;&lt;24.
+    /// PROVEN on PHN16-72 (2026-11-21): write then GetGamingRgbKb read the same bytes back.
+    /// While a built-in effect runs the colour is stored but not shown; see <see cref="ShowStaticZones"/>.
+    /// </summary>
+    public void SetZoneColor(int zone, byte r, byte g, byte b)
+    {
+        ulong mask = 1UL << Math.Clamp(zone, 0, KbZones - 1);
+        CheckStatus(Invoke("SetGamingRgbKb", mask | ((ulong)r << 8) | ((ulong)g << 16) | ((ulong)b << 24)), "SetZoneColor");
+    }
+
+    public (byte r, byte g, byte b) GetZoneColor(int zone)
+    {
+        ulong o = Invoke("GetGamingRgbKb", 1UL << Math.Clamp(zone, 0, KbZones - 1));
+        return ((byte)(o >> 8), (byte)(o >> 16), (byte)(o >> 24));
+    }
+
+    /// <summary>
+    /// Switches the keyboard from a built-in effect to the stored zone colours.
+    /// NOT yet proven on PHN16-72: needs someone watching the keyboard. Sequence as on the Nitro:
+    /// sys-info read, LED trigger (bit 3 = update, bits 40-43 = zones), then a static backlight buffer.
+    /// This firmware declares SetGamingLED as a byte array, so the Nitro's u64 is sent as its 8 LE bytes.
+    /// </summary>
+    public void ShowStaticZones(byte brightness = 100)
+    {
+        Invoke("GetGamingSysInfo", 0);
+        SetBytes("SetGamingLED", new byte[] { 0x08, 0, 0, 0, 0, 0x0F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+        SetKbBacklight(new byte[] { 0, 0, Math.Min(brightness, (byte)100), 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 });
+    }
+
+    public byte[] GetKbBacklightRaw(uint slot)
+    {
+        lock (_gate)
+        {
+            var inst = _inst ?? throw new ObjectDisposedException(nameof(AcerWmi));
+            using var p = inst.GetMethodParameters("GetGamingKBBacklight");
+            p["gmInput"] = slot;
+            using var o = inst.InvokeMethod("GetGamingKBBacklight", p, null);
+            return (byte[])o["gmOutput"];
+        }
+    }
+
+    private uint SetBytes(string method, byte[] buf)
+    {
+        lock (_gate)
+        {
+            var inst = _inst ?? throw new ObjectDisposedException(nameof(AcerWmi));
+            using var p = inst.GetMethodParameters(method);
+            p["gmInput"] = buf;
+            using var o = inst.InvokeMethod(method, p, null);
+            return Convert.ToUInt32(o["gmOutput"]);
+        }
+    }
+
     /// <summary>Generic misc-setting read (value in output byte 1). 0xFF/255 = unused slot.</summary>
     public uint GetMisc(uint ctrl) => (uint)((Invoke("GetGamingMiscSetting", ctrl) >> 8) & 0xFF);
 
