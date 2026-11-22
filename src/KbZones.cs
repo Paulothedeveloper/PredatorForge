@@ -46,7 +46,11 @@ public static class KbZones
     public static string? Apply(AcerWmi w, KbLightState s) => Apply(w, s, out _);
 
     /// <summary>modeAccepted = the firmware took the static/effect command, whatever the read-back said.</summary>
-    public static string? Apply(AcerWmi w, KbLightState s, out bool modeAccepted)
+    /// <summary>The 16-byte backlight buffer that shows the stored zone colours at a brightness.</summary>
+    public static byte[] StaticBacklight(int brightness) =>
+        new byte[] { 0, 0, (byte)Math.Clamp(brightness, 0, 100), 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 };
+
+    public static string? Apply(AcerWmi w, KbLightState s, out bool modeAccepted, string? effectColor = null)
     {
         modeAccepted = false;
         if (s.Zones.Length != AcerWmi.KbZones || s.Zones.Any(z => !IsHex(z))) return "cor invalida";
@@ -63,7 +67,8 @@ public static class KbZones
             if (w.GetZoneColor(z) != c) problems.Add($"zona {z + 1} lida diferente do enviado");
         }
 
-        var baseColor = Parse(s.Zones[0]);
+        // The keyboard's own effects take one colour: the one given, or zone 1's.
+        var baseColor = Parse(IsHex(effectColor) ? effectColor! : s.Zones[0]);
         if (s.Mode == AcerWmi.KbMode.Static) { w.ShowStaticZones(bri); modeAccepted = true; }
         else
         {

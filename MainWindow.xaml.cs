@@ -80,11 +80,11 @@ public partial class MainWindow : Window
             FanPanel.Children.Add(b);
         }
 
-        foreach (var name in FanCurveController.Presets.Keys)
+        foreach (var name in (engine?.FanProfiles ?? FanCurve.DefaultProfiles()).Select(p => p.Name))
         {
             var b = new ToggleButton { Content = name, Style = seg };
             var n = name;
-            b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SetCurvePreset(n); DrawCurve(); };
+            b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SelectFanProfile(n); DrawCurve(); };
             _presetBtns.Add((b, name));
             PresetPanel.Children.Add(b);
         }
@@ -391,7 +391,7 @@ public partial class MainWindow : Window
     private readonly List<(Point center, int index)> _handles = new();
 
     private (int t, int pct)[] ActiveCurve()
-        => (_engine?.CurvePoints is { Length: > 0 } c) ? c : FanCurveController.Presets["Equilibrado"];
+        => ((_engine?.FindFanProfile(_engine.ActiveFanProfile) ?? FanCurve.DefaultProfiles()[1]).Cpu).Select(p => (p[0], p[1])).ToArray();
 
     private void Curve_SizeChanged(object sender, SizeChangedEventArgs e) => DrawCurve();
 
@@ -454,7 +454,7 @@ public partial class MainWindow : Window
         double h = CurveCanvas.ActualHeight; const double padT = 10, padB = 20;
         double y = e.GetPosition(CurveCanvas).Y;
         int duty = (int)Math.Round((1 - (y - padT) / (h - padT - padB)) * 100);
-        _engine?.SetCurvePointDuty(_dragIndex, Math.Clamp(duty, 0, 100));
+        if (_engine != null) { var pts = ActiveCurve(); _engine.MoveFanPoint(_engine.ActiveFanProfile, "cpu", _dragIndex, pts[_dragIndex].t, duty); }
         DrawCurve();
     }
 

@@ -11,3 +11,14 @@ fans, recover-on-start, release-to-Auto).
 
 Because of this, PredatorForge as a whole must be offered under GPL-3.0-or-later, with full
 source, whenever it is distributed to anyone else.
+
+`src/ZoneEffects.cs` ports the sixteen four-zone effects of RaptorSense's `NitroEffects.cs`
+(with the noise and fire helpers of `EffectMath.cs` and the beat rule of `BeatDetector.cs`);
+`src/ZoneStreamer.cs` follows its `ZoneStreamer.cs` (send only changed frames, keep-alive,
+retry after a refused write) and its `SpectrumAnalyzer.cs` (log-spaced bands, slow automatic
+gain). `src/KbZones.cs` uses the byte layouts documented in its `FourZoneKeyboard.cs`.
+
+## NAudio
+
+`NAudio.Wasapi` 2.2.1 (loopback capture for the two music effects). Licence: MIT.
+https://github.com/naudio/NAudio

@@ -35,6 +35,10 @@ public partial class App : Application
         if (ki >= 0 && ki + 1 < e.Args.Length) { KbZonesTest(e.Args[ki + 1], ki + 2 < e.Args.Length ? e.Args[ki + 2] : "100"); Shutdown(); return; }
         // --lightcheck: prova no hardware o caminho das telas de Iluminacao e Sistema sem mudar nada visivel.
         if (e.Args.Contains("--lightcheck")) { LightCheck(); Shutdown(); return; }
+        // --zonefx: cada efeito de teclado (os do app e os do proprio teclado) gravado e lido de volta; termina em cores fixas.
+        if (e.Args.Contains("--zonefx")) { ZoneFxCheck(); Shutdown(); return; }
+        // --syscheck: cada ajuste liga/desliga do servico da Acer gravado, lido e devolvido ao valor original.
+        if (e.Args.Contains("--syscheck")) { SysCheck(); Shutdown(); return; }
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
@@ -307,20 +311,147 @@ public partial class App : Application
         finally { File.AppendAllText(Path.Combine(dir, "log.txt"), sb.ToString()); }
     }
 
-    /// <summary>Assert-based check of the fan-curve interpolation (no hardware needed).</summary>
+    /// <summary>Assert-based check of the fan-curve rules (no hardware needed). Exit code = number of failures.</summary>
     private static void SelfTest()
     {
-        var fc = new FanCurveController(null!, null!);
         var sb = new StringBuilder();
-        void Chk(string n, bool ok) => sb.AppendLine($"{(ok ? "PASS" : "FAIL")}  {n}");
+        int fails = 0;
+        void Chk(string n, bool ok) { sb.AppendLine($"{(ok ? "PASS" : "FAIL")}  {n}"); if (!ok) fails++; }
+        const int floor = 25;
+        int[][] New() => FanCurve.Defaults[1].Points.Select(q => (int[])q.Clone()).ToArray();   // Equilibrado
 
-        Chk("floor at/under first point", fc.Target(30) == 20 && fc.Target(45) == 20);
-        Chk("cap at/over last point", fc.Target(100) == 100 && fc.Target(93) == 100);
+        var c = New();
+        Chk("antes do primeiro ponto vale o primeiro", FanCurve.Target(c, 30) == 25 && FanCurve.Target(c, 45) == 25);
+        Chk("depois do ultimo ponto vale 100", FanCurve.Target(c, 100) == 100 && FanCurve.Target(c, 93) == 100);
         bool mono = true;
-        for (int t = 40; t < 95; t++) if (fc.Target(t + 1) < fc.Target(t)) mono = false;
-        Chk("monotonic rising", mono);
-        Chk("69C interpolates 40..55", fc.Target(69) is >= 40 and <= 55);
+        for (int t = 35; t < 100; t++) if (FanCurve.Target(c, t + 1) < FanCurve.Target(c, t)) mono = false;
+        Chk("a curva nunca desce com a temperatura", mono);
+        Chk("69 C interpola entre 40 e 55", FanCurve.Target(c, 69) is >= 40 and <= 55);
+        Chk("curva vazia = 100 % (lado seguro)", FanCurve.Target(Array.Empty<int[]>(), 50) == 100);
+
+        Chk("ponto nao desce abaixo do piso", FanCurve.MovePoint(c, 0, 45, 0, floor).duty == floor);
+        c = New();
+        Chk("ponto nao desce abaixo do anterior", FanCurve.MovePoint(c, 3, 73, 10, floor).duty == c[2][1]);
+        c = New();
+        Chk("ponto nao sobe acima do seguinte", FanCurve.MovePoint(c, 3, 73, 100, floor).duty == c[4][1]);
+        c = New();
+        Chk("temperatura nao passa do ponto seguinte", FanCurve.MovePoint(c, 2, 99, 40, floor).temp == c[3][0] - 1);
+        c = New();
+        Chk("temperatura nao recua alem do ponto anterior", FanCurve.MovePoint(c, 2, 10, 40, floor).temp == c[1][0] + 1);
+        c = New();
+        Chk("ultimo ponto fica em 100 %", FanCurve.MovePoint(c, c.Length - 1, 93, 30, floor).duty == 100);
+        Chk("ultimo ponto nao passa de 100 C", FanCurve.MovePoint(c, c.Length - 1, 140, 100, floor).temp == 100);
+        c = New();
+        Chk("primeiro ponto nao fica abaixo de 35 C", FanCurve.MovePoint(c, 0, 0, 25, floor).temp == 35);
+        Chk("indice invalido nao altera nada", FanCurve.MovePoint(c, 99, 50, 50, floor) == (0, 0));
+
+        var bad = FanCurve.Repair(new[] { new[] { 90, 10 }, new[] { 40, 80 }, new[] { 40, 5 }, new[] { 300, 50 } }, floor);
+        bool okRepair = bad.Length >= 2 && bad[^1][1] == 100 && bad.All(q => q[1] >= floor && q[0] is >= 35 and <= 100);
+        for (int i = 1; i < bad.Length; i++) if (bad[i][0] <= bad[i - 1][0] || bad[i][1] < bad[i - 1][1]) okRepair = false;
+        Chk("curva estragada do disco e consertada (ordem, piso, 100 % no fim)", okRepair);
+        Chk("curva nula vira a de fabrica", FanCurve.Repair(null, floor).Length == FanCurve.Defaults[1].Points.Length);
+        Chk("perfis de fabrica respeitam o piso", FanCurve.DefaultProfiles().All(pr => pr.Cpu.All(q => q[1] >= floor) && pr.Cpu[^1][1] == 100));
+
+        Chk("16 efeitos de 4 zonas", ZoneFx.CreateAll().Count == 16 && ZoneFx.CreateAll().Select(f => f.Id).Distinct().Count() == 16);
+        Chk("tecla Q cai na zona 1 e a tecla P na zona 3", KeyZoneHook.ZoneOf(0x10, false) == 0 && KeyZoneHook.ZoneOf(0x19, false) == 2);
+        Chk("teclado numerico e setas caem na zona 4", KeyZoneHook.ZoneOf(0x4F, false) == 3 && KeyZoneHook.ZoneOf(0x4B, true) == 3);
+
+        sb.AppendLine(fails == 0 ? "TODOS OS TESTES PASSARAM" : $"{fails} FALHA(S)");
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-selftest.txt"), sb.ToString());
+        Environment.ExitCode = fails;
+    }
+
+    /// <summary>
+    /// Proves every keyboard effect on the hardware: for each effect this app plays, a few frames are
+    /// written through the same call the app uses and the zone colours are read back; for the keyboard's
+    /// own effects the command is sent and the reply compared. The state found is logged first and the
+    /// keyboard is left on fixed colours (the ones stored before), brightness 100.
+    /// </summary>
+    private static void ZoneFxCheck()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "predatorforge-kb");
+        Directory.CreateDirectory(dir);
+        var sb = new StringBuilder();
+        sb.AppendLine($"ZoneFxCheck {DateTime.Now:o}");
+        try
+        {
+            using var w = new AcerWmi();
+            string Hex(byte[] b) => string.Join(" ", b.Select(x => x.ToString("X2")));
+            var before = KbZones.Read(w, AcerWmi.KbMode.Static);
+            sb.AppendLine($"ANTES: zonas={string.Join(" ", before.Zones)} bruto={Hex(w.GetKbBacklightRaw(0))}");
+
+            w.ShowStaticZones(100);
+            var settings = new FxSettings();
+            int ok = 0, total = 0;
+            long worst = 0;
+            foreach (var fx in ZoneFx.CreateAll())
+            {
+                total++;
+                var frame = new Rgb[ZoneFx.Zones];
+                float[]? bands = fx.UsesAudio ? new[] { 0.9f, 0.6f, 0.4f, 0.8f } : null;   // synthetic level: the write path is what is being proven
+                long ms = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    Array.Fill(frame, Rgb.Black);
+                    var presses = fx.UsesKeys ? new[] { i % ZoneFx.Zones } : Array.Empty<int>();
+                    fx.Render(frame, new FxContext(1.3 + i * 0.4, 1.3 + i * 0.4, 0.1, settings, bands, 0.9, presses));
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    for (int z = 0; z < frame.Length; z++) w.SetZoneColor(z, frame[z].R, frame[z].G, frame[z].B);
+                    w.SetKbBacklight(KbZones.StaticBacklight(100));
+                    ms = watch.ElapsedMilliseconds;
+                    worst = Math.Max(worst, ms);
+                    Thread.Sleep(120);
+                }
+                var read = Enumerable.Range(0, ZoneFx.Zones).Select(z => { var c = w.GetZoneColor(z); return new Rgb(c.r, c.g, c.b); }).ToArray();
+                bool match = read.SequenceEqual(frame);
+                if (match) ok++;
+                sb.AppendLine($"{(match ? "PASS" : "FAIL")}  {fx.Id,-20} enviado={string.Join(" ", frame.Select(c => c.Hex))} lido={string.Join(" ", read.Select(c => c.Hex))} {ms} ms");
+            }
+            sb.AppendLine($"efeitos do app: {ok} de {total} confirmados pela leitura; pior atualizacao {worst} ms; brilho lido={w.GetKbBacklightRaw(0)[1]}");
+
+            int okBuiltin = 0;
+            foreach (var mode in new[] { AcerWmi.KbMode.Breath, AcerWmi.KbMode.Neon, AcerWmi.KbMode.Wave, AcerWmi.KbMode.Shifting, AcerWmi.KbMode.Zoom })
+                foreach (int speed in mode == AcerWmi.KbMode.Wave ? new[] { 1, 9 } : new[] { 5 })
+                    foreach (int direction in mode == AcerWmi.KbMode.Wave ? new[] { 1, 2 } : new[] { 1 })
+                    {
+                        var state = new KbLightState(before.Zones, mode, speed, direction, 100);
+                        var problem = KbZones.Apply(w, state, out bool accepted, "F2542D");
+                        if (problem == null && accepted) okBuiltin++;
+                        sb.AppendLine($"{(problem == null && accepted ? "PASS" : "FAIL")}  teclado:{mode,-9} vel {speed} dir {direction}: {problem ?? "confirmado"} bruto={Hex(w.GetKbBacklightRaw(0))}");
+                        Thread.Sleep(700);
+                    }
+            sb.AppendLine($"efeitos do proprio teclado: {okBuiltin} de 8 combinacoes confirmadas (o efeito em si o firmware nao informa)");
+
+            foreach (int bri in new[] { 30, 100 })
+            {
+                var problem = KbZones.Apply(w, new KbLightState(before.Zones, AcerWmi.KbMode.Static, 5, 1, bri));
+                sb.AppendLine($"{(problem == null ? "PASS" : "FAIL")}  fixo brilho {bri}: {problem ?? "confirmado"}");
+            }
+            sb.AppendLine($"DEPOIS: zonas={string.Join(" ", KbZones.Read(w, AcerWmi.KbMode.Static).Zones)} bruto={Hex(w.GetKbBacklightRaw(0))} (cores fixas, brilho 100)");
+        }
+        catch (Exception ex) { sb.AppendLine("FALHOU: " + ex.Message); }
+        File.WriteAllText(Path.Combine(dir, "zonefx.txt"), sb.ToString());
+    }
+
+    /// <summary>Each on/off setting of Acer's service: read, write the opposite, read, write the original back, read.</summary>
+    private static void SysCheck()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "predatorforge-kb");
+        Directory.CreateDirectory(dir);
+        var sb = new StringBuilder();
+        sb.AppendLine($"SysCheck {DateTime.Now:o} servico {AcerAgent.Version() ?? "sem resposta"}");
+        foreach (var fn in AcerAgent.Toggles.Keys)
+        {
+            if (AcerAgent.GetToggle(fn) is not { } before) { sb.AppendLine($"SEM LEITURA  {fn}"); continue; }
+            bool flipped = false, restored = false;
+            try { flipped = AcerAgent.SetToggle(fn, !before); }
+            finally { restored = AcerAgent.SetToggle(fn, before) || AcerAgent.SetToggle(fn, before); }
+            var after = AcerAgent.GetToggle(fn);
+            bool pass = flipped && restored && after == before;
+            sb.AppendLine($"{(pass ? "PASS" : "FAIL")}  {fn,-14} antes={before} gravar {!before}: confirmado={flipped}; restaurar {before}: confirmado={restored}; depois={after}");
+        }
+        sb.AppendLine($"GPU_MODE (so leitura, nunca gravado) = {AcerAgent.ReadData("GPU_MODE")?["mode"]?.ToString() ?? "sem leitura"}");
+        File.WriteAllText(Path.Combine(dir, "syscheck.txt"), sb.ToString());
     }
 
     /// <summary>Diagnose custom fan control on real hardware: set 30% then 90%, measure RPM each.</summary>

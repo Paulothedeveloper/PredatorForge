@@ -141,7 +141,7 @@ public partial class MainWindow
         var st = await Task.Run(() => _engine.ReadKeyboard());
         if (st == null) { KbStatus.Text = "Não foi possível ler o teclado pelo firmware. Nada foi alterado."; return; }
         for (int z = 0; z < _zoneHex.Length; z++) _zoneHex[z] = st.Zones[z];
-        _kbMode = st.Mode; _kbDir = st.Direction;
+        _kbDir = st.Direction;
         // Brilho 0 na leitura nao quer dizer apagado: ja veio 0 com a onda de fabrica rodando.
         // O controle fica onde estava, senao um "Aplicar" logo em seguida gravaria brilho 0.
         if (st.Brightness > 0) KbBrightSlider.Value = st.Brightness;
@@ -157,13 +157,17 @@ public partial class MainWindow
     private async void KbApply_Click(object sender, RoutedEventArgs e)
     {
         if (_engine == null) { KbStatus.Text = "Modo demonstração: nada foi gravado."; return; }
-        var want = new KbLightState((string[])_zoneHex.Clone(), _kbMode, (int)KbSpeedSlider.Value, _kbDir, (int)KbBrightSlider.Value);
+        var want = new LightConfig
+        {
+            Kind = _kbMode == AcerWmi.KbMode.Static ? "static" : "builtin", Id = _kbMode.ToString(), Zones = (string[])_zoneHex.Clone(),
+            Color1 = _zoneHex[0], KbSpeed = (int)KbSpeedSlider.Value, Direction = _kbDir, Brightness = (int)KbBrightSlider.Value,
+        };
         KbApplyBtn.IsEnabled = false;
         KbStatus.Text = "Gravando no teclado...";
-        var problem = await Task.Run(() => _engine.ApplyKeyboard(want));
+        var problem = await Task.Run(() => _engine.ApplyLight(want));
         KbApplyBtn.IsEnabled = true;
         KbStatus.Text = problem == null
-            ? "Aplicado. A leitura do firmware confirmou cores, brilho" + (want.Mode == AcerWmi.KbMode.Static ? "." : ", velocidade e direção. O efeito em si o firmware não informa: confira no teclado.")
+            ? "Aplicado. A leitura do firmware confirmou cores, brilho" + (want.Kind == "static" ? "." : ", velocidade e direção. O efeito em si o firmware não informa: confira no teclado.")
             : "Não confirmado pela leitura: " + problem + ".";
     }
 

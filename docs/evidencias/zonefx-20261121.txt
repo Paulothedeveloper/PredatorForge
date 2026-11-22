@@ -1,0 +1,31 @@
+ZoneFxCheck 2026-11-21T22:18:08.6516912-04:00
+ANTES: zonas=FF0000 FF0000 FF0000 FF0000 bruto=00 00 00 00 00 00 00 00 01 00 00 00 00 00 00
+PASS  nitro-drift          enviado=FFFF00 FF6A00 FF002B FF00BF lido=FFFF00 FF6A00 FF002B FF00BF 14 ms
+PASS  nitro-sweep          enviado=F2542D F2542D F2542D F2552F lido=F2542D F2542D F2542D F2552F 13 ms
+PASS  nitro-scanner        enviado=A2381E 0A0302 0A0302 0A0302 lido=A2381E 0A0302 0A0302 0A0302 20 ms
+PASS  nitro-fill           enviado=F2542D F2542D F2542D F2542D lido=F2542D F2542D F2542D F2542D 14 ms
+PASS  nitro-lava           enviado=E59F88 95503D AA513A AE6652 lido=E59F88 95503D AA513A AE6652 14 ms
+PASS  nitro-party          enviado=520900 288500 FF0019 003D1E lido=520900 288500 FF0019 003D1E 14 ms
+PASS  nitro-siren          enviado=0F0000 0F0000 0028FF 0028FF lido=0F0000 0F0000 0028FF 0028FF 13 ms
+PASS  nitro-ocean          enviado=0082A9 007CA5 0078A3 0095B3 lido=0082A9 007CA5 0078A3 0095B3 13 ms
+PASS  nitro-embers         enviado=FF7804 FF8F0C FF7201 FF6E00 lido=FF7804 FF8F0C FF7201 FF6E00 26 ms
+PASS  nitro-day            enviado=0F083A 0A0834 0C0837 130940 lido=0F083A 0A0834 0C0837 130940 13 ms
+PASS  nitro-music-zones    enviado=D7C3B7 966D5E 6C4033 C1A495 lido=D7C3B7 966D5E 6C4033 C1A495 15 ms
+PASS  nitro-beat           enviado=24110C 24110C 24110C 24110C lido=24110C 24110C 24110C 24110C 14 ms
+PASS  nitro-type-flash     enviado=4F4D49 76736D 9D9991 C5C0B6 lido=4F4D49 76736D 9D9991 C5C0B6 15 ms
+PASS  nitro-type-ripple    enviado=403F3B 282725 97938C ECE6DA lido=403F3B 282725 97938C ECE6DA 20 ms
+PASS  nitro-type-heat      enviado=0D0100 130100 1A0100 210200 lido=0D0100 130100 1A0100 210200 14 ms
+PASS  nitro-type-speed     enviado=5B2618 5B2618 5B2618 5B2618 lido=5B2618 5B2618 5B2618 5B2618 42 ms
+efeitos do app: 16 de 16 confirmados pela leitura; pior atualizacao 42 ms; brilho lido=100
+PASS  teclado:Breath    vel 5 dir 1: confirmado bruto=05 64 00 01 F2 54 2D 00 01 00 00 00 00 00 00
+PASS  teclado:Neon      vel 5 dir 1: confirmado bruto=05 64 00 01 F2 54 2D 00 01 00 00 00 00 00 00
+PASS  teclado:Wave      vel 1 dir 1: confirmado bruto=01 64 08 01 F2 54 2D 00 01 00 00 00 00 00 00
+PASS  teclado:Wave      vel 1 dir 2: confirmado bruto=01 64 08 02 F2 54 2D 00 01 00 00 00 00 00 00
+PASS  teclado:Wave      vel 9 dir 1: confirmado bruto=09 64 08 01 F2 54 2D 00 01 00 00 00 00 00 00
+PASS  teclado:Wave      vel 9 dir 2: confirmado bruto=09 64 08 02 F2 54 2D 00 01 00 00 00 00 00 00
+PASS  teclado:Shifting  vel 5 dir 1: confirmado bruto=05 64 00 01 F2 54 2D 00 01 00 00 00 00 00 00
+PASS  teclado:Zoom      vel 5 dir 1: confirmado bruto=05 64 00 01 F2 54 2D 00 01 00 00 00 00 00 00
+efeitos do proprio teclado: 8 de 8 combinacoes confirmadas (o efeito em si o firmware nao informa)
+PASS  fixo brilho 30: confirmado
+PASS  fixo brilho 100: confirmado
+DEPOIS: zonas=FF0000 FF0000 FF0000 FF0000 bruto=00 64 00 00 00 00 00 00 01 00 00 00 00 00 00 (cores fixas, brilho 100)

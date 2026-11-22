@@ -147,3 +147,74 @@ passa pelo **`AcerAgentService` em `127.0.0.1:46933`**.
 Consequencia: overclock e carga USB desligado saem da matriz deste notebook. `src/AcerAgent.cs`
 implementa leitura e gravacao dos seis ajustes liga/desliga com lista fechada e leitura de
 confirmacao. So `BACKLIGHT_30S` teve a gravacao exercitada.
+
+## Iluminação do teclado de 4 zonas: RaptorSense × PredatorForge (21/11/2026, noite)
+
+Fonte do lado RaptorSense: código em `D:\_ref\RaptorSense` (release 1.8.9), arquivos
+`src/RaptorSense.Core/Lighting/Effects.cs` (lista `Nitro`), `NitroEffects.cs`,
+`Hardware/FourZoneKeyboard.cs`, `App/ZoneStreamer.cs` e `docs/protocol.md`.
+Prova do lado PredatorForge: `docs/evidencias/zonefx-20261121.txt` (gravação + leitura de volta
+no PHN16-72, um por um). "Provado" = o firmware devolveu na leitura o que foi gravado; a
+aparência de cada efeito só o olho confirma.
+
+| Item | RaptorSense (4 zonas) | PredatorForge hoje | Prova no PHN16-72 |
+|---|---|---|---|
+| Cor fixa por zona | sim | sim | provado (leitura das 4 zonas) |
+| Brilho 0-100 | sim | sim | provado (30 e 100 lidos de volta) |
+| Efeito do teclado: Respirar | sim | sim | aceito, parâmetros lidos de volta |
+| Efeito do teclado: Neon | sim | sim | aceito, parâmetros lidos de volta |
+| Efeito do teclado: Onda | sim | sim | aceito; velocidade 1 e 9, direção 1 e 2 lidas de volta |
+| Efeito do teclado: Shifting | sim | sim | aceito, parâmetros lidos de volta |
+| Efeito do teclado: Zoom | sim | sim | aceito, parâmetros lidos de volta |
+| Velocidade dos efeitos do teclado (1-9) | sim | sim | provado na Onda (1 e 9) |
+| Direção (1 = direita para a esquerda, 2 = esquerda para a direita) | sim | sim | provado na leitura; sentido visual a olho |
+| Deriva de cores | sim | sim | provado |
+| Varredura de duas cores | sim | sim | provado |
+| Scanner | sim | sim | provado |
+| Encher e esvaziar | sim | sim | provado |
+| Lâmpada de lava | sim | sim | provado |
+| Festa | sim | sim | provado |
+| Sirene | sim | sim | provado |
+| Mar | sim | sim | provado |
+| Brasas | sim | sim | provado |
+| Dia e noite | sim | sim | provado |
+| Zonas da música | sim | sim | gravação provada com nível sintético; com som real, a olho |
+| Cor na batida | sim | sim | gravação provada com nível sintético; com som real, a olho |
+| Clarão na zona (digitação) | sim | sim | gravação provada com tecla simulada |
+| Onda da tecla (digitação) | sim | sim | gravação provada com tecla simulada |
+| Calor da zona (digitação) | sim | sim | gravação provada com tecla simulada |
+| Velocidade da digitação | sim | sim | gravação provada com tecla simulada |
+| Cor 1, cor 2 e cor automática (arco-íris) | sim | sim | parâmetros do efeito (sem gravação própria) |
+| Velocidade dos efeitos do app | sim (multiplicador) | sim (0,25 a 3) | parâmetro do efeito |
+| Efeito de digitação por cima de outro efeito | sim | sim | mesma gravação dos efeitos |
+| Perfis de luz salvos com nome | sim | sim (até 24) | só arquivo de preferências |
+| Animação feita pelo usuário | editor quadro a quadro | sequência dos presets de cor fixa salvos, com transição | gravação igual à dos efeitos |
+| Pintar tecla por tecla | vira média por zona | não se aplica: o teclado tem 4 zonas, a cor é por zona | - |
+| Barra de luz traseira | só no Helios PH16-71 | não: o PHN16-72 informa `lightbar_type = 1`, ainda não mapeado | não testado |
+
+Resumo: 5 efeitos do teclado + 16 efeitos tocados pelo app no RaptorSense; os 21 entraram e
+nenhum foi recusado pelo firmware. Cada atualização das 4 zonas levou de 13 a 42 ms
+(o RaptorSense manda 10 por segundo; aqui também).
+
+Rótulos pendentes:
+- **Direção:** os fontes do RaptorSense (que vêm do módulo Linux) dizem 1 = direita para a
+  esquerda e 2 = esquerda para a direita; é o que a tela usa. No Nitro deles a direção ainda
+  consta como "a conferir". Falta confirmar a olho neste teclado.
+- **Velocidade 1-9:** os fontes não dizem qual ponta é a rápida no teclado de 4 zonas (no
+  teclado por tecla do Helios, outro protocolo, 0 é o mais rápido; na Onda do Helios por WMI,
+  10 pareceu mais rápido que 0). Só a olho.
+
+## Ajustes do serviço da Acer: gravação (21/11/2026, noite)
+
+`docs/evidencias/syscheck-20261121.txt`: cada ajuste foi lido, gravado com o valor oposto,
+lido, devolvido ao original e lido de novo.
+
+| Ajuste | Resultado |
+|---|---|
+| LCD Overdrive | gravação confirmada e restaurada |
+| Som e animação de boot | gravação confirmada e restaurada |
+| Teclas de aderência | gravação confirmada e restaurada |
+| Tecla Windows e menu | gravação confirmada e restaurada |
+| Apagar a luz do teclado após 30 s | gravação confirmada e restaurada |
+| Battery Boost | o serviço respondeu, mas o valor não mudou (testado na tomada): tratado como só leitura |
+| Modo de GPU, logo de boot | nunca gravados (risco de ficar sem vídeo) |

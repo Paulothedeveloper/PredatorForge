@@ -1,0 +1,21 @@
+PASS  antes do primeiro ponto vale o primeiro
+PASS  depois do ultimo ponto vale 100
+PASS  a curva nunca desce com a temperatura
+PASS  69 C interpola entre 40 e 55
+PASS  curva vazia = 100 % (lado seguro)
+PASS  ponto nao desce abaixo do piso
+PASS  ponto nao desce abaixo do anterior
+PASS  ponto nao sobe acima do seguinte
+PASS  temperatura nao passa do ponto seguinte
+PASS  temperatura nao recua alem do ponto anterior
+PASS  ultimo ponto fica em 100 %
+PASS  ultimo ponto nao passa de 100 C
+PASS  primeiro ponto nao fica abaixo de 35 C
+PASS  indice invalido nao altera nada
+PASS  curva estragada do disco e consertada (ordem, piso, 100 % no fim)
+PASS  curva nula vira a de fabrica
+PASS  perfis de fabrica respeitam o piso
+PASS  16 efeitos de 4 zonas
+PASS  tecla Q cai na zona 1 e a tecla P na zona 3
+PASS  teclado numerico e setas caem na zona 4
+TODOS OS TESTES PASSARAM
