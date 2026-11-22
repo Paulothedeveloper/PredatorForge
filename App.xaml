@@ -4,14 +4,14 @@
              xmlns:local="clr-namespace:PredatorForge"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <!-- paleta + fontes (identidade BLADE) para estilizar controles app-wide e matar a cara de Windows -->
-        <SolidColorBrush x:Key="A.Fg" Color="#F2F3F5"/>
-        <SolidColorBrush x:Key="A.Muted" Color="#8A8F99"/>
-        <SolidColorBrush x:Key="A.Card" Color="#14161C"/>
-        <SolidColorBrush x:Key="A.Stroke" Color="#242933"/>
-        <SolidColorBrush x:Key="A.Track" Color="#23262E"/>
-        <SolidColorBrush x:Key="A.Accent" Color="#FF5C00"/>
-        <FontFamily x:Key="A.Body">/PredatorForge;component/Fonts/#Inter</FontFamily>
+        <!-- paleta + fonte aprovadas (carvao, papel, cinza quente, Brasa; Chakra Petch) para os controles do app inteiro -->
+        <SolidColorBrush x:Key="A.Fg" Color="#ECE6DA"/>
+        <SolidColorBrush x:Key="A.Muted" Color="#9C9588"/>
+        <SolidColorBrush x:Key="A.Card" Color="#1C1A17"/>
+        <SolidColorBrush x:Key="A.Stroke" Color="#716A5E"/>
+        <SolidColorBrush x:Key="A.Track" Color="#514B42"/>
+        <SolidColorBrush x:Key="A.Accent" Color="#F2542D"/>
+        <FontFamily x:Key="A.Body">/PredatorForge;component/Fonts/#Chakra Petch</FontFamily>
 
         <!-- CHECKBOX custom (default WPF = cara de Windows) -->
         <Style TargetType="CheckBox">
@@ -24,9 +24,9 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
-                            <Border x:Name="box" Width="19" Height="19" CornerRadius="5"
+                            <Border x:Name="box" Width="22" Height="22" CornerRadius="4"
                                     Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Stroke}" BorderThickness="1" VerticalAlignment="Center">
-                                <Path x:Name="chk" Data="M3,7 L7.5,11.5 L15,3" Stroke="White" StrokeThickness="2"
+                                <Path x:Name="chk" Data="M3,7 L7.5,11.5 L15,3" Stroke="#121110" StrokeThickness="2.4"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0"/>
@@ -48,11 +48,11 @@
 
         <!-- SLIDER custom (thumb laranja, trilha fina) -->
         <Style TargetType="Thumb" x:Key="FanThumb">
-            <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="18"/><Setter Property="Height" Value="18"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
-                        <Ellipse Fill="{StaticResource A.Accent}" Stroke="#1A1C22" StrokeThickness="2"/>
+                        <Ellipse Fill="{StaticResource A.Accent}" Stroke="#121110" StrokeThickness="2"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -63,7 +63,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid VerticalAlignment="Center" Height="20">
-                            <Border Height="5" CornerRadius="3" Background="{StaticResource A.Track}"/>
+                            <Border Height="6" CornerRadius="3" Background="{StaticResource A.Track}"/>
                             <Track x:Name="PART_Track">
                                 <Track.Thumb>
                                     <Thumb Style="{StaticResource FanThumb}"/>
@@ -78,7 +78,7 @@
         <!-- SCROLLBAR custom (default = cinza chunky do Windows) -->
         <Style x:Key="SbThumb" TargetType="Thumb">
             <Setter Property="Template">
-                <Setter.Value><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#39404D" Margin="2,0"/></ControlTemplate></Setter.Value>
+                <Setter.Value><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#514B42" Margin="2,0"/></ControlTemplate></Setter.Value>
             </Setter>
         </Style>
         <Style x:Key="SbHidden" TargetType="RepeatButton">
@@ -142,7 +142,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToolTip">
-                        <Border Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Accent}" BorderThickness="1" CornerRadius="7" Padding="10,6">
+                        <Border Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Accent}" BorderThickness="1" CornerRadius="8" Padding="10,6">
                             <ContentPresenter/>
                         </Border>
                     </ControlTemplate>

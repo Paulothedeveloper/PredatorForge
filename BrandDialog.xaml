@@ -3,20 +3,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         WindowStartupLocation="CenterScreen" SizeToContent="Height" Width="440" ShowInTaskbar="False"
-        FontFamily="/PredatorForge;component/Fonts/#Inter">
-    <Border Background="#14161C" CornerRadius="14" BorderBrush="#242933" BorderThickness="1" Padding="24,22">
+        FontFamily="/PredatorForge;component/Fonts/#Chakra Petch">
+    <Border Background="#171513" CornerRadius="14" BorderBrush="#514B42" BorderThickness="1" Padding="24,22">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
-                <Border Width="10" Height="10" CornerRadius="5" Background="#FF5C00" VerticalAlignment="Center"/>
-                <TextBlock x:Name="TitleTxt" Text="PredatorForge" Foreground="#F2F3F5"
-                           FontFamily="/PredatorForge;component/Fonts/#Bebas Neue" FontSize="22" Margin="10,0,0,-2" VerticalAlignment="Center"/>
+                <Border Width="10" Height="10" CornerRadius="5" Background="#F2542D" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TitleTxt" Text="PredatorForge" Foreground="#ECE6DA"
+                           FontFamily="/PredatorForge;component/Fonts/#Chakra Petch" FontWeight="Bold" FontSize="22" Margin="10,0,0,-2" VerticalAlignment="Center"/>
             </StackPanel>
-            <TextBlock x:Name="MsgTxt" Foreground="#8A8F99" FontSize="13" TextWrapping="Wrap" Margin="0,14,0,0"/>
+            <TextBlock x:Name="MsgTxt" Foreground="#9C9588" FontSize="13" TextWrapping="Wrap" Margin="0,14,0,0"/>
             <Button x:Name="OkBtn" Content="OK" HorizontalAlignment="Right" Margin="0,20,0,0" Cursor="Hand"
-                    Foreground="#F2F3F5" Click="Ok_Click">
+                    Foreground="#ECE6DA" Click="Ok_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" CornerRadius="9" Background="#FF5C00" Padding="22,9">
+                        <Border x:Name="b" CornerRadius="9" Background="#F2542D" Padding="22,9">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>

@@ -199,6 +199,13 @@ public sealed class Engine : IDisposable
         _battery.SetLimiter(on); _settings.BatteryLimiter = on; _settings.Save(); Refresh();
     }
 
+    /// <summary>Close PredatorSense's windows while this app is in control (its services always stay).</summary>
+    public bool ClosePredatorSenseOn
+    {
+        get => _settings.ClosePredatorSense;
+        set { _settings.ClosePredatorSense = value; _settings.Save(); }
+    }
+
     // ---- keyboard light (4 zones). Not a fan write, so it does not go through the guard. ----
     public KbLightState? ReadKeyboard()
     {

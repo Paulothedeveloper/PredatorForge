@@ -2,10 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="PredatorForge" Icon="/predatorforge.ico" Height="680" Width="1000"
-        WindowStartupLocation="CenterScreen" MinHeight="620" MinWidth="880"
+        xmlns:local="clr-namespace:PredatorForge"
+        Title="PredatorForge" Icon="/predatorforge.ico" Height="760" Width="1080"
+        WindowStartupLocation="CenterScreen" MinHeight="620" MinWidth="1000"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
-        Background="#0B0C10" FontFamily="/PredatorForge;component/Fonts/#Inter"
+        Background="#121110" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch" FontWeight="Medium"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType">
 
@@ -14,22 +15,29 @@
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <SolidColorBrush x:Key="Fg" Color="#F2F3F5"/>
-        <SolidColorBrush x:Key="Muted" Color="#8A8F99"/>
-        <SolidColorBrush x:Key="Card" Color="#14161C"/>
-        <SolidColorBrush x:Key="Side" Color="#101217"/>
-        <SolidColorBrush x:Key="Stroke" Color="#242933"/>
-        <SolidColorBrush x:Key="Track" Color="#23262E"/>
-        <SolidColorBrush x:Key="Accent" Color="#FF5C00"/>
-        <SolidColorBrush x:Key="Cool" Color="#3B82F6"/>
-        <FontFamily x:Key="Display">/PredatorForge;component/Fonts/#Bebas Neue</FontFamily>
+        <!-- Direcao aprovada (docs/ui-codex): carvao, papel, cinza quente e uma cor forte (Brasa).
+             Raios: 8 nos controles, 16 nos paineis. Acao ativa/primaria = cantos chanfrados. -->
+        <SolidColorBrush x:Key="Fg" Color="#ECE6DA"/>
+        <SolidColorBrush x:Key="Muted" Color="#9C9588"/>
+        <SolidColorBrush x:Key="Ink" Color="#121110"/>
+        <SolidColorBrush x:Key="Card" Color="#171513"/>
+        <SolidColorBrush x:Key="Control" Color="#1C1A17"/>
+        <SolidColorBrush x:Key="Side" Color="#121110"/>
+        <SolidColorBrush x:Key="Stroke" Color="#514B42"/>
+        <SolidColorBrush x:Key="Line" Color="#38332C"/>
+        <SolidColorBrush x:Key="ControlStroke" Color="#716A5E"/>
+        <SolidColorBrush x:Key="Track" Color="#514B42"/>
+        <SolidColorBrush x:Key="Accent" Color="#F2542D"/>
+        <!-- segunda serie dos graficos: papel, para a Brasa continuar sendo a unica cor forte -->
+        <SolidColorBrush x:Key="Cool" Color="#ECE6DA"/>
+        <FontFamily x:Key="Display">/PredatorForge;component/Fonts/#Chakra Petch</FontFamily>
 
         <Style x:Key="Tile" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Card}"/>
             <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/>
-            <Setter Property="Padding" Value="20,18"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="24,22"/>
         </Style>
         <Style x:Key="Lbl" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Muted}"/>
@@ -38,33 +46,51 @@
         <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource Lbl}">
             <Setter Property="Margin" Value="2,0,0,9"/>
         </Style>
+        <!-- titulo de painel (h2 do mock): caixa alta, peso 600 -->
+        <Style x:Key="TileTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="Eyebrow" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
         <Style x:Key="PageTitle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="FontFamily" Value="{StaticResource Display}"/>
-            <Setter Property="FontSize" Value="30"/>
-            <Setter Property="Margin" Value="0,0,0,14"/>
+            <Setter Property="FontSize" Value="32"/><Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,0,0,18"/>
+        </Style>
+        <Style x:Key="Num" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
-        <!-- ghost action button (no Aero) -->
+        <!-- botao secundario -->
         <Style x:Key="Ghost" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="Background" Value="{StaticResource Card}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
-            <Setter Property="Padding" Value="14,8"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{StaticResource Control}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlStroke}"/>
+            <Setter Property="Padding" Value="14,8"/><Setter Property="MinHeight" Value="36"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" CornerRadius="9" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <local:Chamfer x:Name="b" Fill="{TemplateBinding Background}" Stroke="{TemplateBinding BorderBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </local:Chamfer>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Fill" Value="{StaticResource Line}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -72,33 +98,33 @@
             </Setter>
         </Style>
 
-        <!-- segmented buttons (profile/fan/preset) -->
+        <!-- botoes de escolha (perfil/ventoinha/efeito): o escolhido vira Brasa com cantos chanfrados -->
         <Style x:Key="Seg" TargetType="ToggleButton">
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="Background" Value="{StaticResource Card}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
-            <Setter Property="Padding" Value="16,9"/><Setter Property="Margin" Value="0,0,8,8"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{StaticResource Control}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlStroke}"/>
+            <Setter Property="Padding" Value="16,8"/><Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Margin" Value="0,0,8,8"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="b" CornerRadius="9" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <local:Chamfer x:Name="b" Fill="{TemplateBinding Background}" Stroke="{TemplateBinding BorderBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </local:Chamfer>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/>
-                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
-                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="b" Property="RenderTransform">
-                                    <Setter.Value><ScaleTransform ScaleX="0.96" ScaleY="0.96"/></Setter.Value>
-                                </Setter>
-                                <Setter TargetName="b" Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Fill" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Cut" Value="11"/>
+                                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -106,27 +132,34 @@
             </Setter>
         </Style>
 
-        <!-- sidebar nav item -->
+        <!-- item da navegacao lateral -->
         <Style x:Key="Nav" TargetType="ToggleButton">
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Padding" Value="16,11"/><Setter Property="Margin" Value="10,2"/><Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="14,0"/><Setter Property="MinHeight" Value="44"/>
+            <Setter Property="Margin" Value="18,0,18,8"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="b" CornerRadius="10" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter VerticalAlignment="Center"/>
-                        </Border>
+                        <local:Chamfer x:Name="b" Fill="{TemplateBinding Background}">
+                            <ContentPresenter VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </local:Chamfer>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="{StaticResource Card}"/>
-                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Fill" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Cut" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -147,7 +180,7 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -155,7 +188,7 @@
                         <Border x:Name="o" BorderThickness="1" BorderBrush="{StaticResource Stroke}" Background="#201D19">
                             <DockPanel>
                                 <Border DockPanel.Dock="Bottom" Height="5" Background="{TemplateBinding BorderBrush}"/>
-                                <ContentPresenter Margin="14,12,14,12"/>
+                                <ContentPresenter Margin="16,14,16,14"/>
                             </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -185,7 +218,7 @@
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#1E222B"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Line}"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -206,19 +239,23 @@
             </Setter>
         </Style>
 
+        <!-- acao principal: sempre Brasa com cantos chanfrados -->
         <Style x:Key="PrimaryBtn" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
             <Setter Property="Background" Value="{StaticResource Accent}"/>
-            <Setter Property="Padding" Value="16,9"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="20,9"/><Setter Property="MinHeight" Value="38"/><Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" CornerRadius="9" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <local:Chamfer x:Name="b" Fill="{TemplateBinding Background}" Cut="12">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </local:Chamfer>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Fill" Value="{StaticResource Stroke}"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -228,124 +265,126 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="212"/>
+            <ColumnDefinition Width="232"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- fundo: blobs sutis (ref Ludex desktop) -->
-        <Grid Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
-            <Ellipse Width="460" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="40,-160,0,0" Opacity="0.10">
-                <Ellipse.Fill><SolidColorBrush Color="#FF5C00"/></Ellipse.Fill>
-                <Ellipse.Effect><BlurEffect Radius="170"/></Ellipse.Effect>
-            </Ellipse>
-            <Ellipse Width="400" Height="400" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-60,-140" Opacity="0.07">
-                <Ellipse.Fill><SolidColorBrush Color="#3B82F6"/></Ellipse.Fill>
-                <Ellipse.Effect><BlurEffect Radius="170"/></Ellipse.Effect>
-            </Ellipse>
-        </Grid>
-
         <!-- SIDEBAR -->
-        <Border Grid.Column="0" Background="{StaticResource Side}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="False">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,0,24">
-                    <Border Width="11" Height="11" CornerRadius="6" Background="{StaticResource Accent}" VerticalAlignment="Center"/>
-                    <TextBlock Text="PREDATORFORGE" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="10,0,0,-2" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,30,0,30">
+                    <Path Width="30" Height="30" Stretch="Uniform" Fill="{StaticResource Accent}" VerticalAlignment="Center"
+                          Data="F0 M128.0 24.0 L218.1 76.0 L218.1 180.0 L128.0 232.0 L37.9 180.0 L37.9 76.0 Z M147.1 117.0 A60 60 0 0 1 193.4 118.8 A66 66 0 0 1 168.6 180.0 A44 44 0 0 0 147.1 139.0 A22 22 0 0 0 147.1 117.0 Z M128.0 150.0 A60 60 0 0 1 103.3 189.2 A66 66 0 0 1 62.6 137.2 A44 44 0 0 0 108.9 139.0 A22 22 0 0 0 128.0 150.0 Z M108.9 117.0 A60 60 0 0 1 87.4 76.0 A66 66 0 0 1 152.7 66.8 A44 44 0 0 0 128.0 106.0 A22 22 0 0 0 108.9 117.0 Z"/>
+                    <TextBlock Text="PREDATORFORGE" Foreground="{StaticResource Fg}" FontSize="15" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Top">
-                    <ToggleButton x:Name="NavDash" Style="{StaticResource Nav}" Content="Painel" Tag="Dash" Click="Nav_Click" IsChecked="True"/>
-                    <ToggleButton x:Name="NavSensors" Style="{StaticResource Nav}" Content="Sensores" Tag="Sensors" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavFans" Style="{StaticResource Nav}" Content="Ventoinhas" Tag="Fans" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavBattery" Style="{StaticResource Nav}" Content="Bateria" Tag="Battery" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavLight" Style="{StaticResource Nav}" Content="Iluminação" Tag="Light" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavSystem" Style="{StaticResource Nav}" Content="Sistema" Tag="System" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavSettings" Style="{StaticResource Nav}" Content="Ajustes" Tag="Settings" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavDash" Style="{StaticResource Nav}" Content="PAINEL" Tag="Dash" Click="Nav_Click" IsChecked="True"/>
+                    <ToggleButton x:Name="NavSensors" Style="{StaticResource Nav}" Content="SENSORES" Tag="Sensors" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavFans" Style="{StaticResource Nav}" Content="VENTOINHAS" Tag="Fans" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavBattery" Style="{StaticResource Nav}" Content="BATERIA" Tag="Battery" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavLight" Style="{StaticResource Nav}" Content="ILUMINAÇÃO" Tag="Light" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavSystem" Style="{StaticResource Nav}" Content="SISTEMA" Tag="System" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavSettings" Style="{StaticResource Nav}" Content="AJUSTES" Tag="Settings" Click="Nav_Click"/>
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom" Margin="22,0,0,18">
-                    <TextBlock x:Name="SideStatus" Text="pronto" Foreground="{StaticResource Muted}" FontSize="11"/>
-                    <TextBlock Text="Helios Neo 16 · PHN16-72" Foreground="{StaticResource Muted}" FontSize="10" Margin="0,4,0,0"/>
+                <StackPanel DockPanel.Dock="Bottom" Margin="22,0,14,20">
+                    <TextBlock x:Name="SideStatus" Text="pronto" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                    <TextBlock Text="Helios Neo 16 · PHN16-72" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- CONTENT -->
-        <Grid Grid.Column="1" Margin="26,24,26,22">
+        <Grid Grid.Column="1" Margin="32,34,18,22">
 
             <!-- PAINEL -->
-            <StackPanel x:Name="PanelDash">
-                <TextBlock Text="Painel" Style="{StaticResource PageTitle}"/>
-                <Grid Margin="0,0,0,18">
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <ScrollViewer x:Name="PanelDash" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,16,0">
+                <StackPanel><TextBlock Text="PREDATORFORGE / VISÃO GERAL" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="PAINEL"/></TextBlock></StackPanel>
+                <Grid Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource Tile}">
+                    <local:TileBorder Grid.Column="0" Style="{StaticResource Tile}">
                         <StackPanel>
-                            <TextBlock Text="CPU · i9-14900HX" Style="{StaticResource Lbl}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock x:Name="CpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="54"/>
-                                <TextBlock Text="°C" Foreground="{StaticResource Muted}" FontSize="16" VerticalAlignment="Bottom" Margin="3,0,0,9"/>
+                            <TextBlock Text="CPU · i9-14900HX" Style="{StaticResource TileTitle}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,16">
+                                <Grid Width="156" Height="156">
+                                    <Ellipse Stroke="{StaticResource Stroke}" StrokeThickness="2" StrokeDashArray="3 3"/>
+                                    <Ellipse Margin="10" Stroke="{StaticResource Stroke}" StrokeThickness="12"/>
+                                    <Path x:Name="CpuDial" Margin="10" Width="136" Height="136" Stroke="{StaticResource Accent}" StrokeThickness="12"/>
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock x:Name="CpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="44" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,-6,0,-8"/>
+                                        <TextBlock Text="°C" Foreground="{StaticResource Muted}" FontSize="14" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Carga" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock x:Name="CpuLoadTxt" Text="-- %" Style="{StaticResource Num}" Margin="0,0,0,12"/>
+                                    <TextBlock Text="Ventoinha CPU" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock x:Name="CpuFanTxt" Text="-- rpm" Style="{StaticResource Num}"/>
+                                </StackPanel>
                             </StackPanel>
-                            <Border Background="{StaticResource Track}" CornerRadius="4" Height="8" Margin="0,4,0,12">
-                                <Grid x:Name="CpuTempBar"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Border x:Name="CpuTempFill" Grid.Column="0" CornerRadius="4" Background="{StaticResource Accent}"/></Grid>
-                            </Border>
-                            <TextBlock Text="CARGA" Style="{StaticResource Lbl}"/>
-                            <Border Background="{StaticResource Track}" CornerRadius="4" Height="8" Margin="0,4,0,8">
+                            <Border Background="{StaticResource Track}" Height="10" Margin="4,0,4,10" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><SkewTransform AngleX="-25"/></Border.RenderTransform>
                                 <Grid x:Name="CpuLoadBar"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" CornerRadius="4" Background="{StaticResource Cool}"/></Grid>
+                                    <Border Grid.Column="0" Background="{StaticResource Accent}"/></Grid>
                             </Border>
-                            <TextBlock x:Name="CpuSubTxt" Text="carga -- %   ·   fan -- rpm" Foreground="{StaticResource Muted}" FontSize="12"/>
-                            <Border Height="34" Margin="0,10,0,0" ClipToBounds="True">
-                                <Polyline x:Name="CpuSpark" Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeLineJoin="Round"/>
-                            </Border>
+                            <TextBlock x:Name="CpuSubTxt" Text=" " Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
-                    </Border>
+                    </local:TileBorder>
 
-                    <Border Grid.Column="2" Style="{StaticResource Tile}">
+                    <local:TileBorder Grid.Column="2" Style="{StaticResource Tile}">
                         <StackPanel>
-                            <TextBlock Text="GPU · RTX 4070" Style="{StaticResource Lbl}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock x:Name="GpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="54"/>
-                                <TextBlock Text="°C" Foreground="{StaticResource Muted}" FontSize="16" VerticalAlignment="Bottom" Margin="3,0,0,9"/>
+                            <TextBlock Text="GPU · RTX 4070" Style="{StaticResource TileTitle}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,16">
+                                <Grid Width="156" Height="156">
+                                    <Ellipse Stroke="{StaticResource Stroke}" StrokeThickness="2" StrokeDashArray="3 3"/>
+                                    <Ellipse Margin="10" Stroke="{StaticResource Stroke}" StrokeThickness="12"/>
+                                    <Path x:Name="GpuDial" Margin="10" Width="136" Height="136" Stroke="{StaticResource Accent}" StrokeThickness="12"/>
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock x:Name="GpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="44" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,-6,0,-8"/>
+                                        <TextBlock Text="°C" Foreground="{StaticResource Muted}" FontSize="14" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Carga" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock x:Name="GpuLoadTxt" Text="-- %" Style="{StaticResource Num}" Margin="0,0,0,12"/>
+                                    <TextBlock Text="Ventoinha GPU" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock x:Name="GpuFanTxt" Text="-- rpm" Style="{StaticResource Num}"/>
+                                </StackPanel>
                             </StackPanel>
-                            <Border Background="{StaticResource Track}" CornerRadius="4" Height="8" Margin="0,4,0,12">
-                                <Grid x:Name="GpuTempBar"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Border x:Name="GpuTempFill" Grid.Column="0" CornerRadius="4" Background="{StaticResource Accent}"/></Grid>
-                            </Border>
-                            <TextBlock Text="CARGA" Style="{StaticResource Lbl}"/>
-                            <Border Background="{StaticResource Track}" CornerRadius="4" Height="8" Margin="0,4,0,8">
+                            <Border Background="{StaticResource Track}" Height="10" Margin="4,0,4,10" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><SkewTransform AngleX="-25"/></Border.RenderTransform>
                                 <Grid x:Name="GpuLoadBar"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" CornerRadius="4" Background="{StaticResource Cool}"/></Grid>
+                                    <Border Grid.Column="0" Background="{StaticResource Accent}"/></Grid>
                             </Border>
-                            <TextBlock x:Name="GpuSubTxt" Text="carga -- %   ·   fan -- rpm   ·   -- MHz" Foreground="{StaticResource Muted}" FontSize="12"/>
-                            <Border Height="34" Margin="0,10,0,0" ClipToBounds="True">
-                                <Polyline x:Name="GpuSpark" Stroke="{StaticResource Cool}" StrokeThickness="2" StrokeLineJoin="Round"/>
-                            </Border>
+                            <TextBlock x:Name="GpuSubTxt" Text=" " Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
-                    </Border>
+                    </local:TileBorder>
                 </Grid>
 
-                <Border Style="{StaticResource Tile}">
+                <local:TileBorder Style="{StaticResource Tile}">
                     <StackPanel Orientation="Horizontal">
                         <StackPanel Margin="0,0,40,0">
                             <TextBlock Text="PERFIL ATIVO" Style="{StaticResource Lbl}"/>
-                            <TextBlock x:Name="DashProfileTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="DashProfileTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,40,0">
                             <TextBlock Text="VENTOINHA" Style="{StaticResource Lbl}"/>
-                            <TextBlock x:Name="DashFanTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="DashFanTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="BATERIA" Style="{StaticResource Lbl}"/>
-                            <TextBlock x:Name="DashBatteryTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="22" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="DashBatteryTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Tile}" Margin="0,14,0,0">
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,14,0,0">
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                <TextBlock x:Name="GraphTitle" Text="HISTORICO" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBlock x:Name="GraphTitle" Text="HISTÓRICO" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <ToggleButton x:Name="GraphTempBtn" Content="Temperatura" Style="{StaticResource Seg}" IsChecked="True" Click="GraphMode_Click" Tag="temp" FontSize="11" Padding="10,5"/>
                                 <ToggleButton x:Name="GraphLoadBtn" Content="Carga" Style="{StaticResource Seg}" Click="GraphMode_Click" Tag="load" FontSize="11" Padding="10,5"/>
                             </StackPanel>
@@ -358,35 +397,37 @@
                         </Grid>
                         <Canvas x:Name="GraphCanvas" Height="170" Background="Transparent" ClipToBounds="True" SizeChanged="Graph_SizeChanged"/>
                     </StackPanel>
-                </Border>
+                </local:TileBorder>
             </StackPanel>
+            </ScrollViewer>
 
             <!-- VENTOINHAS -->
-            <StackPanel x:Name="PanelFans" Visibility="Collapsed">
-                <TextBlock Text="Ventoinhas" Style="{StaticResource PageTitle}"/>
+            <ScrollViewer x:Name="PanelFans" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,16,0">
+                <StackPanel><TextBlock Text="PREDATORFORGE / PERFIL E REFRIGERAÇÃO" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="VENTOINHAS"/></TextBlock></StackPanel>
                 <TextBlock Text="PERFIL TÉRMICO" Style="{StaticResource SectionTitle}"/>
                 <WrapPanel x:Name="ProfilePanel" Margin="0,0,0,16"/>
                 <TextBlock Text="MODO DA VENTOINHA" Style="{StaticResource SectionTitle}"/>
                 <WrapPanel x:Name="FanPanel"/>
-                <Border x:Name="AutoNotePanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
+                <local:TileBorder x:Name="AutoNotePanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
                     <StackPanel>
-                        <TextBlock Text="COMO O RUIDO FUNCIONA" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <TextBlock Text="COMO O RUÍDO FUNCIONA" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
-                                   Text="Automatico segue o PERFIL TERMICO acima. Para mais silencio, escolha Silencioso ou Eco no perfil. O firmware da Acer impoe um piso de rotacao (~4100 rpm neste modelo) e NENHUM app baixa alem disso. Use Personalizado so para FORCAR mais resfriamento (acima do piso)."/>
+                                   Text="Automático segue o perfil térmico acima. Para mais silêncio, escolha Silencioso ou Eco no perfil. O firmware da Acer impõe um piso de rotação (cerca de 4100 rpm neste modelo) e nenhum app baixa além disso. Use Personalizado só para forçar mais resfriamento, acima do piso."/>
                     </StackPanel>
-                </Border>
+                </local:TileBorder>
                 <StackPanel x:Name="CurvePresetPanel" Margin="0,8,0,0" Visibility="Collapsed">
                     <TextBlock Text="CURVA (silencioso ← → resfriamento)" Style="{StaticResource SectionTitle}"/>
                     <WrapPanel x:Name="PresetPanel"/>
-                    <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                    <local:TileBorder Style="{StaticResource Tile}" Margin="0,10,0,0">
                         <StackPanel>
                             <TextBlock Text="EDITOR DA CURVA (arraste os pontos · temperatura → rotação %)" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                             <Canvas x:Name="CurveCanvas" Height="180" Background="Transparent" ClipToBounds="True"
                                     MouseLeftButtonDown="Curve_Down" MouseMove="Curve_Move" MouseLeftButtonUp="Curve_Up" SizeChanged="Curve_SizeChanged"/>
                         </StackPanel>
-                    </Border>
+                    </local:TileBorder>
                 </StackPanel>
-                <Border x:Name="CustomFanPanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
+                <local:TileBorder x:Name="CustomFanPanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
@@ -399,26 +440,27 @@
                         </StackPanel>
                         <Button Grid.Column="4" Style="{StaticResource PrimaryBtn}" Content="Aplicar" VerticalAlignment="Bottom" Click="ApplyCustomFan"/>
                     </Grid>
-                </Border>
+                </local:TileBorder>
             </StackPanel>
+            </ScrollViewer>
 
             <!-- BATERIA -->
-            <StackPanel x:Name="PanelBattery" Visibility="Collapsed">
-                <TextBlock Text="Bateria" Style="{StaticResource PageTitle}"/>
-                <Border Style="{StaticResource Tile}">
+            <StackPanel x:Name="PanelBattery" Visibility="Collapsed" Margin="0,0,14,0">
+                <StackPanel><TextBlock Text="PREDATORFORGE / CARGA E SAÚDE" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="BATERIA"/></TextBlock></StackPanel>
+                <local:TileBorder Style="{StaticResource Tile}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="CARGA" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="BatteryBigTxt" Text="--" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="28" Margin="14,0,0,0"/>
+                            <TextBlock x:Name="BatteryBigTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="26" FontWeight="Bold" Margin="14,0,0,0"/>
                         </StackPanel>
-                        <Border Height="1" Background="{StaticResource Stroke}" Margin="0,14,0,12"/>
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,12"/>
                         <CheckBox x:Name="BatteryChk" Content="Limitar carga a 80% (preserva a saúde da bateria)" Foreground="{StaticResource Fg}"
                                   Checked="Battery_Toggle" Unchecked="Battery_Toggle"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Text="Mantém a carga em ~80% para prolongar a vida útil quando o notebook fica muito tempo na tomada."/>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Tile}" Margin="0,14,0,0">
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,14,0,0">
                     <StackPanel>
                         <TextBlock Text="SAÚDE DA BATERIA" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                         <ItemsControl x:Name="BatteryStatsList">
@@ -432,20 +474,20 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
+                </local:TileBorder>
             </StackPanel>
 
             <!-- ILUMINACAO -->
             <ScrollViewer x:Name="PanelLight" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel>
-                    <TextBlock Text="Iluminação" Style="{StaticResource PageTitle}"/>
+                <StackPanel Margin="0,0,16,0">
+                    <StackPanel><TextBlock Text="PREDATORFORGE / QUATRO ZONAS" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="ILUMINAÇÃO"/></TextBlock></StackPanel>
 
                     <!-- teclado de 4 zonas pelo firmware Acer (provado no PHN16-72) -->
                     <StackPanel x:Name="LightZones" Visibility="Collapsed">
                         <TextBlock Text="ZONAS DO TECLADO · CLIQUE PARA ESCOLHER QUAIS RECEBEM A COR" Style="{StaticResource SectionTitle}"/>
-                        <UniformGrid x:Name="ZonePanel" Rows="1" Columns="4" Margin="0,0,-10,14"/>
+                        <UniformGrid x:Name="ZonePanel" Rows="1" Columns="4" Margin="0,0,-12,14"/>
 
-                        <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                        <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="COR" Style="{StaticResource Lbl}" Margin="0,0,0,10"/>
                                 <WrapPanel x:Name="KbSwatchPanel"/>
@@ -456,9 +498,9 @@
                                     <TextBlock x:Name="KbHexNote" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                 </StackPanel>
                             </StackPanel>
-                        </Border>
+                        </local:TileBorder>
 
-                        <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                        <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="EFEITO" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                                 <WrapPanel x:Name="KbEffectPanel"/>
@@ -479,7 +521,7 @@
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
-                        </Border>
+                        </local:TileBorder>
 
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                             <Button x:Name="KbApplyBtn" Content="Aplicar no teclado" Style="{StaticResource PrimaryBtn}" Click="KbApply_Click"/>
@@ -489,23 +531,23 @@
                             <TextBlock x:Name="KbStatus" Text="Lendo o teclado..." Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
                         </Border>
 
-                        <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                        <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                             <StackPanel>
                                 <CheckBox x:Name="Backlight30Chk" Content="Apagar a luz do teclado após 30 s sem uso" IsEnabled="False"/>
                                 <TextBlock x:Name="Backlight30Note" Text="Lendo..." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
-                        </Border>
+                        </local:TileBorder>
                     </StackPanel>
 
                     <!-- outros modelos: LampArray do Windows, quando o teclado expoe o padrao -->
-                    <Border x:Name="LightSwatches" Style="{StaticResource Tile}" Margin="0,0,0,14" Visibility="Collapsed">
+                    <local:TileBorder x:Name="LightSwatches" Style="{StaticResource Tile}" Margin="0,0,0,14" Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock Text="COR DO TECLADO" Style="{StaticResource Lbl}" Margin="0,0,0,10"/>
                             <WrapPanel x:Name="SwatchPanel"/>
                             <TextBlock x:Name="LightStatus" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,10,0,0"/>
                         </StackPanel>
-                    </Border>
-                    <Border x:Name="LightFallback" Style="{StaticResource Tile}" Margin="0,0,0,14" Visibility="Collapsed">
+                    </local:TileBorder>
+                    <local:TileBorder x:Name="LightFallback" Style="{StaticResource Tile}" Margin="0,0,0,14" Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock Text="SEM CONTROLE DE LUZ NESTE PC" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                             <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
@@ -513,14 +555,14 @@
                             <Button x:Name="OpenPredatorBtn" Content="Abrir PredatorSense" Style="{StaticResource Ghost}" Click="OpenPredator_Click"
                                     HorizontalAlignment="Left" Margin="0,14,0,0" FontSize="12"/>
                         </StackPanel>
-                    </Border>
+                    </local:TileBorder>
                 </StackPanel>
             </ScrollViewer>
 
             <!-- AJUSTES -->
-            <StackPanel x:Name="PanelSettings" Visibility="Collapsed">
-                <TextBlock Text="Ajustes" Style="{StaticResource PageTitle}"/>
-                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+            <StackPanel x:Name="PanelSettings" Visibility="Collapsed" Margin="0,0,14,0">
+                <StackPanel><TextBlock Text="PREDATORFORGE / PREFERÊNCIAS" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="AJUSTES"/></TextBlock></StackPanel>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="CÉREBRO AUTO" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
@@ -530,30 +572,35 @@
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Text="App pesado no foco (DaVinci, Code, ffmpeg) ou carga alta → perfil sobe sozinho; ocioso → volta ao silencioso. Watchdog de segurança sempre ativo: temp crítica força ventoinhas em Turbo."/>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="INICIALIZACAO" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <TextBlock Text="INICIALIZAÇÃO" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                         <CheckBox x:Name="AutostartChk" Content="Iniciar com o Windows (na bandeja)" Foreground="{StaticResource Fg}"
                                   Checked="Autostart_Toggle" Unchecked="Autostart_Toggle"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Abre junto com o Windows ja minimizado na bandeja, aplicando teu perfil e curva salvos. Sem UAC no login (tarefa agendada)."/>
+                                   Text="Abre junto com o Windows já minimizado na bandeja, aplicando o perfil e a curva salvos. Sem pedido de administrador no login (tarefa agendada)."/>
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,16"/>
+                        <CheckBox x:Name="ClosePsChk" Content="Fechar as janelas do PredatorSense enquanto este app controla" Foreground="{StaticResource Fg}"
+                                  Checked="ClosePs_Toggle" Unchecked="ClosePs_Toggle"/>
+                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Os dois gravam perfil e ventoinha; com os dois abertos, vale o último que gravou. Os serviços da Acer continuam ligados: sensores e teclado dependem deles."/>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Tile}">
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}">
                     <StackPanel>
                         <TextBlock Text="SOBRE" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
-                        <TextBlock x:Name="AboutVersionTxt" Text="PredatorForge" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="18"/>
+                        <TextBlock x:Name="AboutVersionTxt" Text="PredatorForge" Foreground="{StaticResource Fg}" FontSize="17" FontWeight="Bold"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="Software livre e gratuito para notebooks Acer Predator e Nitro. Controle termico, ventoinhas, bateria e telemetria completa, sem o peso do PredatorSense."/>
+                                   Text="Software livre (GPL-3.0-or-later) para notebooks Acer Predator e Nitro: perfil térmico, ventoinhas, teclado, bateria e sensores."/>
                     </StackPanel>
-                </Border>
+                </local:TileBorder>
             </StackPanel>
 
             <!-- SENSORES (HWMonitor) -->
-            <StackPanel x:Name="PanelSensors" Visibility="Collapsed">
+            <StackPanel x:Name="PanelSensors" Visibility="Collapsed" Margin="0,0,14,0">
                 <Grid Margin="0,0,0,14">
-                    <TextBlock Text="Sensores" Style="{StaticResource PageTitle}" Margin="0"/>
+                    <StackPanel><TextBlock Text="PREDATORFORGE / TODOS OS SENSORES" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="SENSORES"/></TextBlock></StackPanel>
                     <Button Content="Salvar log CSV" Style="{StaticResource Ghost}" Click="SaveLog_Click"
                             HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
                 </Grid>
@@ -561,11 +608,11 @@
                     <ItemsControl x:Name="SensorsList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Tile}" Margin="0,0,0,12">
+                                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,12">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="18"/>
-                                            <Border Background="#23262E" CornerRadius="5" Padding="7,1" Margin="10,2,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontSize="17" FontWeight="Bold"/>
+                                            <Border Background="{StaticResource Line}" CornerRadius="4" Padding="7,1" Margin="10,2,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Type}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold"/>
                                             </Border>
                                         </StackPanel>
@@ -577,7 +624,7 @@
                                             <TextBlock Grid.Column="2" Text="MÍN" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
                                             <TextBlock Grid.Column="3" Text="MÁX" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
                                         </Grid>
-                                        <Border Height="1" Background="{StaticResource Stroke}" Margin="0,0,0,4"/>
+                                        <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,4"/>
                                         <ItemsControl ItemsSource="{Binding Rows}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -594,7 +641,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                </Border>
+                                </local:TileBorder>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -603,29 +650,29 @@
 
             <!-- SISTEMA: recursos do notebook (servico da Acer) + ficha do hardware -->
             <ScrollViewer x:Name="PanelSystem" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel>
-                    <TextBlock Text="Sistema" Style="{StaticResource PageTitle}"/>
+                <StackPanel Margin="0,0,16,0">
+                    <StackPanel><TextBlock Text="PREDATORFORGE / RECURSOS DO NOTEBOOK" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="SISTEMA"/></TextBlock></StackPanel>
                     <Border Style="{StaticResource Notice}" Margin="0,0,0,14">
                         <TextBlock x:Name="AgentStatus" Text="Consultando o serviço de controle da Acer..." Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
                     </Border>
-                    <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                    <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="RECURSOS DO NOTEBOOK" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
                             <StackPanel x:Name="AgentList"/>
                         </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                    </local:TileBorder>
+                    <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="SOMENTE LEITURA · GRAVAÇÃO BLOQUEADA" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
                             <StackPanel x:Name="AgentReadOnlyList"/>
                         </StackPanel>
-                    </Border>
+                    </local:TileBorder>
                     <ItemsControl x:Name="SystemList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Tile}" Margin="0,0,0,12">
+                                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,12">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontFamily="{StaticResource Display}" FontSize="18" Margin="0,0,0,8"/>
+                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontSize="17" FontWeight="Bold" Margin="0,0,0,8"/>
                                         <ItemsControl ItemsSource="{Binding Rows}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -637,13 +684,15 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                </Border>
+                                </local:TileBorder>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
+
+        <Border Grid.ColumnSpan="2" Height="3" VerticalAlignment="Top" Background="{StaticResource Accent}" IsHitTestVisible="False"/>
 
         <!-- titlebar propria: controles de janela (norma Nunca-Cara-de-Windows) -->
         <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"

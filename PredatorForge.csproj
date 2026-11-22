@@ -17,8 +17,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Fonts\BebasNeue.ttf" />
-    <Resource Include="Fonts\Inter.ttf" />
+    <Resource Include="Fonts\ChakraPetch-Regular.ttf" />
+    <Resource Include="Fonts\ChakraPetch-Medium.ttf" />
+    <Resource Include="Fonts\ChakraPetch-SemiBold.ttf" />
+    <Resource Include="Fonts\ChakraPetch-Bold.ttf" />
     <Resource Include="predatorforge.ico" />
   </ItemGroup>
 

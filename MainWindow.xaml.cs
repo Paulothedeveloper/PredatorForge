@@ -25,19 +25,17 @@ public partial class MainWindow : Window
     private string _graphMode = "temp";
     private bool _applying; // true while Apply() sets control states, so handlers don't fire writes
 
-    private static readonly Brush Green = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
-    private static readonly Brush Amber = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
-    private static readonly Brush Red = new SolidColorBrush(Color.FromRgb(0xE2, 0x23, 0x1A));
-    private static readonly Brush AccentB = new SolidColorBrush(Color.FromRgb(0xFF, 0x5C, 0x00));
-    private static readonly Brush CoolB = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
-    private static readonly Brush MutedB = new SolidColorBrush(Color.FromRgb(0x8A, 0x8F, 0x99));
+    // Paleta aprovada: Brasa e a unica cor forte; a segunda serie dos graficos usa o papel.
+    private static readonly Brush AccentB = new SolidColorBrush(Color.FromRgb(0xF2, 0x54, 0x2D));
+    private static readonly Brush CoolB = new SolidColorBrush(Color.FromRgb(0xEC, 0xE6, 0xDA));
+    private static readonly Brush MutedB = new SolidColorBrush(Color.FromRgb(0x9C, 0x95, 0x88));
     private static readonly Brush GridB = new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
 
     private static readonly Dictionary<AcerWmi.Profile, string> ProfileLabels = new()
     {
         [AcerWmi.Profile.Quiet] = "Silencioso",
         [AcerWmi.Profile.Balanced] = "Equilibrado",
-        [AcerWmi.Profile.Performance] = "Desempenho",
+        [AcerWmi.Profile.Performance] = "Performance",
         [AcerWmi.Profile.Turbo] = "Turbo",
         [AcerWmi.Profile.Eco] = "Eco",
     };
@@ -128,21 +126,19 @@ public partial class MainWindow : Window
         _applying = true;
         CpuTempTxt.Text = s.CpuTemp.ToString();
         GpuTempTxt.Text = s.GpuTemp.ToString();
-        CpuTempFill.Background = TempBrush(s.CpuTemp);
-        GpuTempFill.Background = TempBrush(s.GpuTemp);
-        SetBar(CpuTempBar, s.CpuTemp);
-        SetBar(GpuTempBar, s.GpuTemp);
+        SetDial(CpuDial, s.CpuTemp);
+        SetDial(GpuDial, s.GpuTemp);
         SetBar(CpuLoadBar, s.CpuLoad);
         SetBar(GpuLoadBar, s.GpuLoad);
-        CpuSubTxt.Text = $"carga {s.CpuLoad}%   ·   fan {s.CpuFan} rpm";
-        GpuSubTxt.Text = s.GpuHotspot > 0
-            ? $"carga {s.GpuLoad}%   ·   fan {s.GpuFan} rpm   ·   {s.GpuClock} MHz   ·   hotspot {s.GpuHotspot}°C"
-            : $"carga {s.GpuLoad}%   ·   fan {s.GpuFan} rpm   ·   {s.GpuClock} MHz";
+        CpuLoadTxt.Text = $"{s.CpuLoad} %";
+        GpuLoadTxt.Text = $"{s.GpuLoad} %";
+        CpuFanTxt.Text = $"{s.CpuFan:N0} rpm";
+        GpuFanTxt.Text = $"{s.GpuFan:N0} rpm";
+        CpuSubTxt.Text = "Barra: carga do processador.";
+        GpuSubTxt.Text = s.GpuHotspot > 0 ? $"{s.GpuClock} MHz   ·   ponto mais quente {s.GpuHotspot} °C" : $"{s.GpuClock} MHz";
 
         Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
         Push(_cpuLoadHist, s.CpuLoad); Push(_gpuLoadHist, s.GpuLoad);
-        UpdateSpark(CpuSpark, _cpuHist);
-        UpdateSpark(GpuSpark, _gpuHist);
         DrawGraph();
 
         foreach (var (btn, p) in _profileBtns) btn.IsChecked = p == s.Profile;
@@ -232,18 +228,16 @@ public partial class MainWindow : Window
         cv.Children.Add(new Polyline { Points = pts, Stroke = stroke, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round });
     }
 
-    private static void UpdateSpark(Polyline pl, Queue<int> hist)
+    /// <summary>Mostrador redondo: arco de Brasa a partir do topo, proporcional a 0-100.</summary>
+    private static void SetDial(System.Windows.Shapes.Path arc, int pct)
     {
-        const double w = 360, h = 32;
-        var arr = hist.ToArray();
-        var pts = new PointCollection();
-        for (int i = 0; i < arr.Length; i++)
-        {
-            double x = arr.Length == 1 ? 0 : (double)i / (arr.Length - 1) * w;
-            double y = h - Math.Clamp(arr[i], 0, 100) / 100.0 * h;
-            pts.Add(new Point(x, y));
-        }
-        pl.Points = pts;
+        const double c = 68, r = 62;   // o Path tem 136 px; o traco de 12 px fica centrado no raio 62
+        pct = Math.Clamp(pct, 0, 100);
+        if (pct == 0) { arc.Data = null; return; }
+        double a = Math.Min(pct, 99.9) / 100.0 * 2 * Math.PI;
+        var fig = new PathFigure { StartPoint = new Point(c, c - r), IsClosed = false };
+        fig.Segments.Add(new ArcSegment(new Point(c + r * Math.Sin(a), c - r * Math.Cos(a)), new System.Windows.Size(r, r), 0, a > Math.PI, SweepDirection.Clockwise, true));
+        arc.Data = new PathGeometry(new[] { fig });
     }
 
     /// <summary>Fill a two-column bar grid to pct (0-100); col 0 holds the coloured fill.</summary>
@@ -253,8 +247,6 @@ public partial class MainWindow : Window
         bar.ColumnDefinitions[0].Width = new GridLength(pct, GridUnitType.Star);
         bar.ColumnDefinitions[1].Width = new GridLength(100 - pct, GridUnitType.Star);
     }
-
-    private static Brush TempBrush(int t) => t >= 85 ? Red : t >= 70 ? Amber : Green;
 
     private static void CheckOnly<T>(List<(ToggleButton btn, T val)> group, ToggleButton on)
     {
@@ -269,6 +261,12 @@ public partial class MainWindow : Window
     {
         if (_settingsInit) return;
         try { if (AutostartChk.IsChecked == true) Autostart.Enable(); else Autostart.Disable(); } catch { }
+    }
+
+    private void ClosePs_Toggle(object sender, RoutedEventArgs e)
+    {
+        if (_settingsInit || _engine == null) return;
+        _engine.ClosePredatorSenseOn = ClosePsChk.IsChecked == true;
     }
 
     private void Brain_Toggle(object sender, RoutedEventArgs e)
@@ -298,6 +296,8 @@ public partial class MainWindow : Window
         {
             _settingsInit = true;
             try { AutostartChk.IsChecked = Autostart.IsEnabled(); } catch { }
+            ClosePsChk.IsChecked = _engine?.ClosePredatorSenseOn ?? true;
+            ClosePsChk.IsEnabled = _engine != null;
             try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = $"PredatorForge v{v?.Major}.{v?.Minor}.{v?.Build}"; } catch { }
             _settingsInit = false;
         }
@@ -318,7 +318,7 @@ public partial class MainWindow : Window
     private bool _lightBuilt;
     private static readonly (string name, byte r, byte g, byte b)[] _swatches =
     {
-        ("Branco", 255, 255, 255), ("Vermelho", 255, 0, 0), ("Laranja", 255, 92, 0), ("Amarelo", 255, 200, 0),
+        ("Brasa", 242, 84, 45), ("Branco", 255, 255, 255), ("Vermelho", 255, 0, 0), ("Amarelo", 255, 200, 0),
         ("Verde", 0, 255, 0), ("Ciano", 0, 255, 255), ("Azul", 0, 80, 255), ("Roxo", 160, 0, 255),
         ("Rosa", 255, 0, 160), ("Apagar", 0, 0, 0),
     };
@@ -407,9 +407,9 @@ public partial class MainWindow : Window
         double PX(double t) => padL + (t - tMin) / (double)(tMax - tMin) * (w - padL - padR);
         double PY(double d) => padT + (1 - d / 100.0) * (h - padT - padB);
 
-        Brush grid = new SolidColorBrush(Color.FromRgb(0x23, 0x26, 0x2E));
-        Brush muted = new SolidColorBrush(Color.FromRgb(0x8A, 0x8F, 0x99));
-        Brush accent = new SolidColorBrush(Color.FromRgb(0xFF, 0x5C, 0x00));
+        Brush grid = new SolidColorBrush(Color.FromRgb(0x38, 0x33, 0x2C));
+        Brush muted = MutedB;
+        Brush accent = AccentB;
 
         foreach (int d in new[] { 0, 25, 50, 75, 100 })
         {
@@ -428,7 +428,7 @@ public partial class MainWindow : Window
         for (int i = 0; i < pts.Length; i++)
         {
             double x = PX(pts[i].t), y = PY(pts[i].pct);
-            var e = new Ellipse { Width = 13, Height = 13, Fill = accent, Stroke = new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x10)), StrokeThickness = 2 };
+            var e = new Ellipse { Width = 13, Height = 13, Fill = accent, Stroke = new SolidColorBrush(Color.FromRgb(0x12, 0x11, 0x10)), StrokeThickness = 2 };
             Canvas.SetLeft(e, x - 6.5); Canvas.SetTop(e, y - 6.5);
             cv.Children.Add(e);
             _handles.Add((new Point(x, y), i));

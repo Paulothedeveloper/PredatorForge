@@ -726,7 +726,9 @@ public partial class App : Application
         };
         // Uma imagem por tela, em %TEMP%\predatorforge-render. Iluminacao e Sistema leem o
         // servico da Acer em segundo plano, por isso a espera antes da captura.
-        var outDir = Path.Combine(Path.GetTempPath(), "predatorforge-render");
+        // --render LARGURAxALTURA confere o desenho em outro tamanho de janela (ex.: 880x620, o minimo).
+        var sizeArg = Environment.GetCommandLineArgs().FirstOrDefault(a => System.Text.RegularExpressions.Regex.IsMatch(a, @"^\d+x\d+$"));
+        var outDir = Path.Combine(Path.GetTempPath(), "predatorforge-render" + (sizeArg == null ? "" : "-" + sizeArg));
         Directory.CreateDirectory(outDir);
         foreach (var panel in new[] { "Dash", "Sensors", "Fans", "Battery", "Light", "System", "Settings" })
         {
@@ -737,6 +739,7 @@ public partial class App : Application
                 Top = -4000,
                 ShowInTaskbar = false
             };
+            if (sizeArg != null) { var wh = sizeArg.Split('x'); w.Width = int.Parse(wh[0]); w.Height = int.Parse(wh[1]); }
             w.Show();
             var until = DateTime.UtcNow.AddMilliseconds(panel is "Light" or "System" ? 3500 : 600);
             while (DateTime.UtcNow < until)
