@@ -111,38 +111,99 @@ public sealed class KeyboardLayout
 }
 
 /// <summary>
-/// The keyboard drawn to scale, every key lit with its zone's colour. Frame = the four zone colours (the same frames that go to the
-/// keyboard); Brightness scales them like the firmware does. Redraws only when a colour changed. Click a key to pick its zone.
+/// The keyboard drawn to scale, every key lit with its zone's colour. The engine sends a new frame (four zone colours) about ten times a
+/// second; this control shows them at the display's rate: each new frame is reached by a linear colour blend over the frame interval
+/// (so the colours glide instead of stepping), and a change of effect crossfades. Nothing is allocated per frame: the drawing is made
+/// once (on a size or layout change) with one brush per key, and a frame only changes the brushes' colours; a colour that did not
+/// change costs nothing. Rendering follows CompositionTarget.Rendering and only while the control is on screen.
+/// With "reduce motion" on, frames are shown as they come.
 /// </summary>
 public sealed class KeyboardView : FrameworkElement
 {
-    private Rgb[] _frame = new Rgb[4];
-    private int _brightness = 100;
-    private readonly bool[] _selected = new bool[4];
-    private int _hover = -1;
-    private Typeface? _face;
-    private KeyboardLayout _layout = KeyboardLayout.Named(null);
+    private const double FrameMs = 100, CrossfadeMs = 320;
 
-    /// <summary>"ABNT2" (default) or "ANSI".</summary>
-    public string LayoutName { get => _layout.Name; set { var l = KeyboardLayout.Named(value); if (l != _layout) { _layout = l; InvalidateMeasure(); InvalidateVisual(); } } }
+    private KeyboardLayout _layout = KeyboardLayout.Named(null);
+    private readonly bool[] _selected = new bool[4];
+    private int _brightness = 100;
+    private Typeface? _face;
+
+    // colour state, all per zone
+    private readonly Rgb[] _target = new Rgb[4];
+    private readonly float[] _from = new float[12], _shown = new float[12];   // r,g,b per zone, 0..255
+    private double _blendStart = double.NegativeInfinity, _blendMs = FrameMs;
+    private bool _crossfadeNext;
+    private bool _haveFrame;
+
+    // drawing state
+    // One fill brush and one ink brush per ZONE, shared by all its keys: a frame changes four brushes, not a hundred.
+    private readonly SolidColorBrush[] _zoneFill = new SolidColorBrush[4], _zoneInk = new SolidColorBrush[4], _barBrush = new SolidColorBrush[4];
+    private bool _drawn;
+    private readonly int[] _lastZone = new int[4];   // last colour applied to each zone (packed), to skip identical writes
+    private double _lastApplyMs;
+    private bool _subscribed;
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private TimeSpan _lastRenderingTime;
 
     /// <summary>Raised with the zone (0-3) of the key clicked and whether Ctrl was held (add to the selection).</summary>
     public event Action<int, bool>? ZoneClicked;
 
-    public Rgb[] Frame
+    /// <summary>Frame-rate statistics of the render callback (for the proof tool): intervals in ms between colour updates.</summary>
+    public readonly List<double> RenderIntervals = new();
+    public bool RecordIntervals;
+    /// <summary>The largest change of any colour channel between two consecutive rendered frames (smoothness check).</summary>
+    public double MaxStep { get; private set; }
+
+    public KeyboardView()
     {
-        get => _frame;
-        set { if (value.Length == 4 && !value.SequenceEqual(_frame)) { _frame = value; InvalidateVisual(); } }
+        SnapsToDevicePixels = true;
+        Loaded += (_, _) => Subscribe(true);
+        Unloaded += (_, _) => Subscribe(false);
+        IsVisibleChanged += (_, _) => Subscribe(IsVisible);
     }
 
-    public int Brightness { get => _brightness; set { value = Math.Clamp(value, 0, 100); if (value != _brightness) { _brightness = value; InvalidateVisual(); } } }
+    /// <summary>"ABNT2" (default) or "ANSI".</summary>
+    public string LayoutName { get => _layout.Name; set { var l = KeyboardLayout.Named(value); if (l != _layout) { _layout = l; _drawn = false; InvalidateMeasure(); InvalidateVisual(); } } }
+
+    public int Brightness { get => _brightness; set { value = Math.Clamp(value, 0, 100); if (value != _brightness) { _brightness = value; Array.Clear(_lastZone); Apply(); } } }
+
+    /// <summary>The newest frame from the engine (four zone colours). Called about ten times a second.</summary>
+    public Rgb[] Frame { get => (Rgb[])_target.Clone(); set => Feed(value); }
+
+    /// <summary>Called on every rendered frame, while the control is on screen, to fill the four zone colours (no allocation). Replaces polling by a timer.</summary>
+    public Action<Rgb[]>? Pull;
+    private readonly Rgb[] _pullBuf = new Rgb[4];
+
+    private void Feed(Rgb[] value)
+    {
+        if (value.Length != 4) return;
+        if (!_haveFrame || !Motion)
+        {
+            for (int z = 0; z < 4; z++) { _target[z] = value[z]; Set(_from, z, value[z]); Set(_shown, z, value[z]); }
+            _haveFrame = true; _blendStart = double.NegativeInfinity; Apply();
+            return;
+        }
+        bool same = true;
+        for (int z = 0; z < 4; z++) if (value[z] != _target[z]) { same = false; break; }
+        if (same) return;
+        Array.Copy(_shown, _from, 12);   // glide from what is on screen now, not from the previous target
+        for (int z = 0; z < 4; z++) _target[z] = value[z];
+        _blendStart = _clock.Elapsed.TotalMilliseconds;
+        _blendMs = _crossfadeNext ? CrossfadeMs : FrameMs;
+        _crossfadeNext = false;
+    }
+
+    /// <summary>The next frame is a different effect, not the next step of the same one: blend to it slowly.</summary>
+    public void Crossfade() => _crossfadeNext = true;
+
+    private static bool Motion => System.Windows.SystemParameters.ClientAreaAnimation;
+    private static void Set(float[] a, int z, Rgb c) { a[z * 3] = c.R; a[z * 3 + 1] = c.G; a[z * 3 + 2] = c.B; }
 
     public bool IsZoneSelected(int zone) => _selected[zone];
-    public void SetSelection(IEnumerable<int> zones) { Array.Clear(_selected); foreach (var z in zones) if (z is >= 0 and < 4) _selected[z] = true; InvalidateVisual(); }
+    public void SetSelection(IEnumerable<int> zones) { Array.Clear(_selected); foreach (var z in zones) if (z is >= 0 and < 4) _selected[z] = true; _drawn = false; InvalidateVisual(); }
     public IReadOnlyList<int> Selection => Enumerable.Range(0, 4).Where(z => _selected[z]).ToList();
 
-    private double Scale(Size s) => Math.Min(s.Width / _layout.Width, (s.Height - Strip) / _layout.Height);
     private const double Strip = 22;   // the zone numbers under the keys
+    private double Scale(Size s) => Math.Min(s.Width / _layout.Width, (s.Height - Strip) / _layout.Height);
 
     protected override Size MeasureOverride(Size a)
     {
@@ -150,31 +211,92 @@ public sealed class KeyboardView : FrameworkElement
         return new Size(w, w * _layout.Height / _layout.Width + Strip);
     }
 
+    // ---- rendering: one drawing, then only brush colours change ----
+
+    private void Subscribe(bool on)
+    {
+        if (on == _subscribed) return;
+        _subscribed = on;
+        if (on) { _lastRenderingTime = TimeSpan.MinValue; System.Windows.Media.CompositionTarget.Rendering += OnFrame; }
+        else System.Windows.Media.CompositionTarget.Rendering -= OnFrame;
+    }
+
+    private double _lastCallbackMs;
+
+    private void OnFrame(object? sender, EventArgs e)
+    {
+        // WPF can raise Rendering twice for one frame: only the first counts.
+        if (e is System.Windows.Media.RenderingEventArgs r)
+        {
+            if (r.RenderingTime == _lastRenderingTime) return;
+            _lastRenderingTime = r.RenderingTime;
+        }
+        double now = _clock.Elapsed.TotalMilliseconds;
+        if (RecordIntervals) { if (_lastCallbackMs > 0 && RenderIntervals.Count < 100000) RenderIntervals.Add(now - _lastCallbackMs); }
+        _lastCallbackMs = now;
+
+        if (Pull != null) { try { Pull(_pullBuf); Feed(_pullBuf); } catch { } }
+        if (!_haveFrame) return;
+        double t = _blendMs <= 0 ? 1 : Math.Clamp((now - _blendStart) / _blendMs, 0, 1);
+        if (double.IsNegativeInfinity(_blendStart)) t = 1;
+        double e2 = t < 1 ? t * t * (3 - 2 * t) : 1;   // eases the ends of a crossfade; the 100 ms steps stay close to linear
+        double ease = _blendMs > FrameMs ? e2 : t;
+        double step = 0;
+        for (int i = 0; i < 12; i++)
+        {
+            float target = i % 3 == 0 ? _target[i / 3].R : i % 3 == 1 ? _target[i / 3].G : _target[i / 3].B;
+            float next = (float)(_from[i] + (target - _from[i]) * ease);
+            step = Math.Max(step, Math.Abs(next - _shown[i]));
+            _shown[i] = next;
+        }
+        MaxStep = Math.Max(MaxStep, step);
+        // At most 60 visual updates a second: more would only cost (the engine's frames come at 10 a second).
+        if ((step > 0.01 || t >= 1) && now - _lastApplyMs >= 15.5) { _lastApplyMs = now; Apply(); }
+    }
+
+    /// <summary>Writes the colours being shown into the four zone brushes (identical colours are skipped).</summary>
+    private void Apply()
+    {
+        if (!_drawn) { InvalidateVisual(); return; }
+        double level = _brightness / 100.0;
+        for (int z = 0; z < 4; z++)
+        {
+            double r = _shown[z * 3] * level, g = _shown[z * 3 + 1] * level, b = _shown[z * 3 + 2] * level;
+            int packed = ((int)r << 16) | ((int)g << 8) | (int)b | 0x1000000;
+            if (_lastZone[z] == packed) continue;
+            _lastZone[z] = packed;
+            _zoneFill[z].Color = Color.FromRgb((byte)(18 + r * 0.87), (byte)(17 + g * 0.87), (byte)(16 + b * 0.87));
+            double lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            _zoneInk[z].Color = lum > 150 ? InkDark : lum > 40 ? InkLight : InkMuted;
+            _barBrush[z].Color = Color.FromRgb((byte)r, (byte)g, (byte)b);
+        }
+    }
+
+    private static Color InkDark = Colors.Black, InkLight = Colors.White, InkMuted = Colors.Gray;
+
     protected override void OnRender(DrawingContext dc)
     {
         var size = RenderSize;
         double k = Scale(size);
         if (k <= 0) return;
+        InkDark = ((SolidColorBrush)Tok.B("ink")).Color; InkLight = ((SolidColorBrush)Tok.B("paper")).Color; InkMuted = ((SolidColorBrush)Tok.B("muted")).Color;
         double ox = (size.Width - _layout.Width * k) / 2;
-        var pit = Tok.B("pit"); var line = Tok.B("line"); var paper = Tok.B("paper"); var accent = Tok.B("accent");
+        var line = Tok.B("line"); var accent = Tok.B("accent");
         dc.DrawRectangle(Tok.B("panel"), null, new Rect(0, 0, size.Width, size.Height));
         _face ??= new Typeface(Tok.Font, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal);
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        double level = _brightness / 100.0;
 
-        foreach (var cap in _layout.Caps)
+        var caps = _layout.Caps;
+        for (int z = 0; z < 4; z++) { _zoneFill[z] = new SolidColorBrush(Colors.Black); _zoneInk[z] = new SolidColorBrush(Colors.White); _barBrush[z] = new SolidColorBrush(Colors.Black); }
+        var linePen = new Pen(line, 1); var selPen = new Pen(accent, 1.5);
+        for (int i = 0; i < caps.Count; i++)
         {
-            var c = _frame[cap.Zone].Scale(level);
-            // A key off the light still shows as a key: a dark cap, never a hole.
-            var fill = new SolidColorBrush(Color.FromRgb((byte)(18 + c.R * 0.87), (byte)(17 + c.G * 0.87), (byte)(16 + c.B * 0.87)));
+            var cap = caps[i];
             var rect = new Rect(ox + cap.X * k, cap.Y * k, cap.W * k, cap.H * k);
-            bool sel = _selected[cap.Zone];
-            dc.DrawRoundedRectangle(fill, sel ? new Pen(accent, 1.5) : new Pen(line, 1), rect, 3, 3);
+            dc.DrawRoundedRectangle(_zoneFill[cap.Zone], _selected[cap.Zone] ? selPen : linePen, rect, 3, 3);
             if (cap.Label.Length == 0) continue;
-            double lum = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
-            var ink = lum > 150 ? Tok.B("ink") : (lum > 40 ? paper : Tok.B("muted"));
             double fs = Math.Clamp(Math.Min(rect.Height * 0.42, (rect.Width - 6) / Math.Max(1, cap.Label.Length * 0.6)), 6, 14);
-            var ft = new FormattedText(cap.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, _face, fs, ink, dpi);
+            var ft = new FormattedText(cap.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, _face, fs, _zoneInk[cap.Zone], dpi);
             dc.DrawText(ft, new Point(rect.X + (rect.Width - ft.Width) / 2, rect.Y + (rect.Height - ft.Height) / 2));
         }
 
@@ -183,12 +305,14 @@ public sealed class KeyboardView : FrameworkElement
         for (int z = 0; z < 4; z++)
         {
             double x0 = z == 0 ? 0 : KeyboardLayout.ZoneStarts[z - 1], x1 = z == 3 ? _layout.Width : KeyboardLayout.ZoneStarts[z];
-            var c = _frame[z].Scale(level);
             var bar = new Rect(ox + x0 * k + 2, top, (x1 - x0) * k - 4, 6);
-            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)), null, bar);
+            dc.DrawRectangle(_barBrush[z], null, bar);
             var ft = new FormattedText($"ZONA {z + 1}", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, _face, 11, _selected[z] ? accent : Tok.B("muted"), dpi);
             dc.DrawText(ft, new Point(bar.X + (bar.Width - ft.Width) / 2, top + 8));
         }
+        _drawn = true;
+        Array.Clear(_lastZone);
+        Apply();
     }
 
     private int ZoneAtPoint(Point p)
@@ -196,7 +320,6 @@ public sealed class KeyboardView : FrameworkElement
         double k = Scale(RenderSize), ox = (RenderSize.Width - _layout.Width * k) / 2;
         foreach (var cap in _layout.Caps)
             if (new Rect(ox + cap.X * k, cap.Y * k, cap.W * k, cap.H * k).Contains(p)) return cap.Zone;
-        // The strip under the keys also picks a zone.
         if (p.Y >= _layout.Height * k && p.Y <= RenderSize.Height) return KeyboardLayout.ZoneAt((p.X - ox) / k);
         return -1;
     }
@@ -208,6 +331,7 @@ public sealed class KeyboardView : FrameworkElement
         if (z >= 0) { ZoneClicked?.Invoke(z, Keyboard.Modifiers.HasFlag(ModifierKeys.Control)); e.Handled = true; }
     }
 
+    private int _hover = -1;
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);

@@ -1,0 +1,5 @@
+FpsCheck 2026-11-22T08:47:44.7667209-04:00  reduzir movimento do Windows = False
+quadros desenhados em 6 s: 587  media 97,4 fps  intervalo medio 10,27 ms  desvio (jitter) 7,20 ms  p95 23,6 ms  p99 29,9 ms  maior 32,4 ms
+maior salto de cor entre dois quadros seguidos: 8,8 de 255 (o efeito usa o mesmo motor que vai ao teclado, 10 atualizacoes por segundo)
+alocacao na thread da interface: 2421 bytes por quadro; coletas de GC gen0 no periodo: 0
+troca de efeito (Crossfade 320 ms) executada sem excecao

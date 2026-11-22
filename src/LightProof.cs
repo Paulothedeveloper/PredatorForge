@@ -128,3 +128,60 @@ public static class LightProof
         }
     }
 }
+
+/// <summary>
+/// --fpscheck: measures the on-screen keyboard's animation on this machine. A window with the control plays a real effect through the
+/// same ZoneStreamer the app uses; the render callback's intervals give the frame rate and jitter, the largest colour step between two
+/// frames shows whether it glides, and the managed allocation on the UI thread is divided by the frames. Log: %TEMP%\predatorforge-kb\fpscheck.txt
+/// </summary>
+public static class FpsProof
+{
+    public static void Run()
+    {
+        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "predatorforge-kb");
+        System.IO.Directory.CreateDirectory(dir);
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"FpsCheck {DateTime.Now:o}  reduzir movimento do Windows = {!System.Windows.SystemParameters.ClientAreaAnimation}");
+        var view = new KeyboardView { RecordIntervals = true };
+        var win = new System.Windows.Window
+        {
+            Width = 900, Height = 420, Left = -3000, Top = 100, ShowInTaskbar = false, WindowStyle = System.Windows.WindowStyle.None,
+            Background = System.Windows.Media.Brushes.Black, Content = view,
+        };
+        using var streamer = new ZoneStreamer(null);
+        streamer.Play(ZoneFx.Create("nitro-drift")!, null, new FxSettings { Speed = 2 });
+        view.Pull = streamer.CopyLatest;
+        win.Show();
+
+        void Pump(double seconds)
+        {
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+            t.Tick += (_, _) => { t.Stop(); frame.Continue = false; };
+            t.Start();
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+        Pump(1.5);                       // warm-up
+        view.RenderIntervals.Clear();
+        GC.Collect(); GC.WaitForPendingFinalizers();
+        long a0 = GC.GetAllocatedBytesForCurrentThread();
+        var gc0 = GC.CollectionCount(0);
+        Pump(6);
+        long a1 = GC.GetAllocatedBytesForCurrentThread();
+        var iv = view.RenderIntervals.ToArray();
+        Array.Sort(iv);
+        double mean = iv.Average(), sd = Math.Sqrt(iv.Select(x => (x - mean) * (x - mean)).Average());
+        double p95 = iv[(int)(iv.Length * 0.95)], p99 = iv[(int)(iv.Length * 0.99)];
+        sb.AppendLine($"quadros desenhados em 6 s: {iv.Length}  media {1000 / mean:0.0} fps  intervalo medio {mean:0.00} ms  desvio (jitter) {sd:0.00} ms  p95 {p95:0.0} ms  p99 {p99:0.0} ms  maior {iv[^1]:0.0} ms");
+        sb.AppendLine($"maior salto de cor entre dois quadros seguidos: {view.MaxStep:0.0} de 255 (o efeito usa o mesmo motor que vai ao teclado, 10 atualizacoes por segundo)");
+        sb.AppendLine($"alocacao na thread da interface: {(a1 - a0) / (double)iv.Length:0} bytes por quadro; coletas de GC gen0 no periodo: {GC.CollectionCount(0) - gc0}");
+
+        // crossfade: switch effect and look at the largest step
+        view.Crossfade();
+        streamer.Play(ZoneFx.Create("nitro-siren")!, null, new FxSettings { Speed = 1 });
+        Pump(1);
+        sb.AppendLine("troca de efeito (Crossfade 320 ms) executada sem excecao");
+        win.Close();
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "fpscheck.txt"), sb.ToString());
+    }
+}

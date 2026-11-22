@@ -46,7 +46,6 @@ public sealed class LightingPanel : StackPanel
     private readonly FrameworkElement _res;
     private LightConfig _draft;
     private readonly KeyboardView _view = new() { MinHeight = 150 };
-    private readonly DispatcherTimer _frames = new() { Interval = TimeSpan.FromMilliseconds(100 ) };
     private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private readonly ComboBox _effect = new() { MinWidth = 260, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
     private readonly TextBlock _effectNote = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 6, 0, 10) };
@@ -82,7 +81,7 @@ public sealed class LightingPanel : StackPanel
         var notice = new Border { Style = (Style)_res.FindResource("Notice"), Margin = new Thickness(0, 0, 0, 14), Child = _status };
         Children.Add(notice);
 
-        _frames.Tick += (_, _) => Tick();
+        _view.Pull = buf => { if (_engine != null) _engine.CopyLightFrame(_draft, buf); else for (int z = 0; z < 4; z++) buf[z] = Rgb.Parse(_draft.Zones[z]); };
         _debounce.Tick += (_, _) => { _debounce.Stop(); _ = ApplyAsync(); };
         IsVisibleChanged += (_, _) => Visibility_Changed();
         Loaded += (_, _) =>
@@ -167,6 +166,7 @@ public sealed class LightingPanel : StackPanel
         _effect.SelectionChanged += (_, _) =>
         {
             if (_loading || _effect.SelectedItem is not EffectItem it) return;
+            _view.Crossfade();   // a different effect: blend to it instead of jumping
             _draft.Kind = it.Kind; _draft.Id = it.Id;
             if (it.Kind == "fx" && it.Id.StartsWith("nitro-type") ) _draft.Overlay = "";
             Changed();
@@ -402,7 +402,6 @@ public sealed class LightingPanel : StackPanel
         _loading = false;
         Reveal();
         _engine?.SetLightPreview(_draft);
-        _view.Frame = _engine?.LightFrame(_draft) ?? _draft.Zones.Select(Rgb.Parse).ToArray();
     }
 
     /// <summary>Shows only the controls the chosen effect uses.</summary>
@@ -451,7 +450,6 @@ public sealed class LightingPanel : StackPanel
     {
         if (_loading) return;
         _engine?.SetLightPreview(_draft);
-        if (_engine == null) _view.Frame = _draft.Zones.Select(Rgb.Parse).ToArray();
         _debounce.Stop(); _debounce.Start();   // writes to the keyboard once the user stops moving things
     }
 
@@ -507,24 +505,17 @@ public sealed class LightingPanel : StackPanel
 
     // ---- live frames: only while the screen is actually visible ----
 
-    private void Tick()
-    {
-        var frame = _engine?.LightFrame(_draft);
-        if (frame != null) _view.Frame = frame;
-    }
-
     private void Visibility_Changed()
     {
         bool show = IsVisible && Window.GetWindow(this) is { WindowState: not WindowState.Minimized, IsVisible: true };
         if (show == !_hidden) return;
         _hidden = !show;
-        if (show) { _engine?.SetLightPreview(_draft); Tick(); _frames.Start(); }
+        if (show) { _engine?.SetLightPreview(_draft); }
         else Halt();
     }
 
     private void Halt()
     {
-        _frames.Stop();
         _engine?.PausePreview();
         _hidden = true;
     }

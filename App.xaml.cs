@@ -41,6 +41,7 @@ public partial class App : Application
         if (e.Args.Contains("--lightcheck")) { LightCheck(); Shutdown(); return; }
         // --zonefx: cada efeito de teclado (os do app e os do proprio teclado) gravado e lido de volta; termina em cores fixas.
         // --lightproof: prova no hardware o caminho real do Engine usado pela tela de Iluminacao (prefs temporario, ventoinha intocada).
+        if (e.Args.Contains("--fpscheck")) { FpsProof.Run(); Shutdown(); return; }
         if (e.Args.Contains("--lightproof")) { LightProof.Run(); Shutdown(); return; }
         if (e.Args.Contains("--zonefx")) { ZoneFxCheck(); Shutdown(); return; }
         // --syscheck: cada ajuste liga/desliga do servico da Acer gravado, lido e devolvido ao valor original.

@@ -49,8 +49,11 @@ public sealed class Engine : IDisposable
 
     public Engine(Settings? settings = null)
     {
+        StartupTrace.Mark("Engine: Sensors begin");
         _sensors = new Sensors();
+        StartupTrace.Mark("Engine: Sensors done");
         _settings = settings ?? Settings.Load();
+        StartupTrace.Mark("Engine: settings loaded");
 
         try
         {
@@ -62,11 +65,15 @@ public sealed class Engine : IDisposable
         }
         catch { ControlAvailable = false; }   // sem firmware Acer → modo monitor
 
+        StartupTrace.Mark("Engine: Acer WMI + guard done");
         try { _battery = new BatteryHealth(); } catch { _battery = null; }
+        StartupTrace.Mark("Engine: battery done");
         _light = new ZoneStreamer(_wmi == null ? null : WriteZones);
         RepairFanProfiles();
 
+        StartupTrace.Mark("Engine: first Read begin");
         Latest = Read();
+        StartupTrace.Mark("Engine: first Read done");
         _poll = new System.Timers.Timer(1500) { AutoReset = true };
         _poll.Elapsed += (_, _) =>
         {
@@ -78,17 +85,22 @@ public sealed class Engine : IDisposable
 
     public void Start()
     {
+        StartupTrace.Mark("Engine.Start begin");
         if (ControlAvailable)
         {
             ClosePredatorSense();
+            StartupTrace.Mark("Start: ClosePredatorSense done");
             try { _guard!.RecoverOnStart(); } catch { }
+            StartupTrace.Mark("Start: RecoverOnStart done");
             // Killed last time with the app driving the fans? Don't put that back unattended.
             if (!_settings.CleanExit && _settings.FanMode is "Custom" or "Curve") _settings.FanMode = "Auto";
             _settings.CleanExit = false; _settings.Save();
             ApplySaved();
+            StartupTrace.Mark("Start: ApplySaved done");
             _guard!.Start();
         }
         _poll.Start();
+        StartupTrace.Mark("Engine.Start done");
     }
 
     /// <summary>
@@ -412,6 +424,17 @@ public sealed class Engine : IDisposable
             if (_preview.Playing && _previewConfig != null && Same(draft, _previewConfig)) return _preview.Latest();
         }
         return draft.Zones.Select(Rgb.Parse).ToArray();
+    }
+
+    /// <summary>Same as <see cref="LightFrame"/> but into a buffer of four, with no allocation (called on every rendered frame).</summary>
+    public void CopyLightFrame(LightConfig draft, Rgb[] dest)
+    {
+        if (draft.Kind == "fx" && _light.Playing && Same(draft, _settings.Light) && _light.Current?.Id == draft.Id) { _light.CopyLatest(dest); return; }
+        lock (_lightLock)
+        {
+            if (_preview.Playing && _previewConfig != null && Same(draft, _previewConfig)) { _preview.CopyLatest(dest); return; }
+        }
+        for (int z = 0; z < 4 && z < dest.Length; z++) dest[z] = Rgb.Parse(draft.Zones[z]);
     }
 
     /// <summary>Starts (or changes) the screen's preview of a draft. Does not touch the keyboard.</summary>

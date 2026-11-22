@@ -88,6 +88,8 @@ public sealed class ZoneStreamer : IDisposable
 
     /// <summary>The colours of the newest frame (what the keyboard shows while playing).</summary>
     public Rgb[] Latest() { lock (_gate) return (Rgb[])_latest.Clone(); }
+    /// <summary>Same, into a buffer of four (no allocation): the screen asks for it on every rendered frame.</summary>
+    public void CopyLatest(Rgb[] dest) { lock (_gate) Array.Copy(_latest, dest, Math.Min(dest.Length, _latest.Length)); }
 
     /// <summary>Test hook: runs between Play's two lock blocks, where a Stop used to slip in.</summary>
     internal Action? BetweenPlayBlocks { get; set; }
