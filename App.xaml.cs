@@ -960,16 +960,28 @@ public partial class App : Application
                 w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 System.Threading.Thread.Sleep(30);
             }
-            w.UpdateLayout();
-
-            int width = (int)w.ActualWidth, height = (int)w.ActualHeight;
-            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
-                width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            rtb.Render(w);
-            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
-            using (var fs = File.Create(Path.Combine(outDir, panel + ".png")))
+            void Shot(string name)
+            {
+                w.UpdateLayout();
+                int width = (int)w.ActualWidth, height = (int)w.ActualHeight;
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                rtb.Render(w);
+                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                using var fs = File.Create(Path.Combine(outDir, name + ".png"));
                 enc.Save(fs);
+            }
+            Shot(panel);
+            // --resize LARGURAxALTURA: the same window is resized and shot again ("depois de redimensionar").
+            var resizeArg = Environment.GetCommandLineArgs().SkipWhile(a => a != "--resize").Skip(1).FirstOrDefault();
+            if (resizeArg != null && System.Text.RegularExpressions.Regex.IsMatch(resizeArg, @"^\d+x\d+$"))
+            {
+                var rs = resizeArg.Split('x'); w.Width = int.Parse(rs[0]); w.Height = int.Parse(rs[1]);
+                var settle = DateTime.UtcNow.AddMilliseconds(500);
+                while (DateTime.UtcNow < settle) { w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle); System.Threading.Thread.Sleep(30); }
+                Shot(panel + "-depois-" + resizeArg);
+            }
             w.Close();
         }
     }
