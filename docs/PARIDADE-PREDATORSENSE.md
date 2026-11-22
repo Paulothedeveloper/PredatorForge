@@ -247,3 +247,13 @@ Prova no hardware: `docs/evidencias/lightproof-20261122.txt` (`--lightproof`, 36
 | Tecla Predator / tecla de modo | não: precisa do dono apertando a tecla | não testado |
 
 Limites: o layout desenhado do teclado vem do PH16-71 (teclas e limites das zonas 315/630/950); neste PC isso só se confere a olho (zonas 1 a 3 no bloco principal, zona 4 = setas + bloco numérico). A direção (1 = direita para a esquerda) e qual ponta da velocidade é rápida seguem pendentes a olho.
+
+### Teclado desenhado: ABNT2 e pendência das zonas (22/11/2026)
+
+O desenho agora é ABNT2 por padrão (tecla `\ |` ao lado do Shift esquerdo, `/ ?` ao lado do Shift direito, `Ç`, `´`, `~`, `[`, `]`, Enter em L, Alt Gr, vírgula no bloco numérico), com ANSI como alternativa (seletor "Layout desenhado" na tela; `KeyboardLayoutName` em `prefs.json`).
+Só o desenho muda; as 4 zonas do hardware são as mesmas.
+
+**Pendente para o Paulo conferir:**
+1. Fronteira das zonas: o firmware não informa quais teclas cada zona acende, então não dá para confirmar sem olhar. Rode como administrador
+   `PredatorForge.exe --kbzones FF0000,00FF00,0000FF,FFFFFF 100` e veja onde termina o vermelho, o verde, o azul e onde começa o branco; depois `--kbzones restore`. O desenho assume zonas 1 a 3 no bloco principal (cortes em 315, 630 e 950 unidades do layout) e zona 4 nas setas e no bloco numérico (`KeyboardLayout.ZoneStarts`). Se divergir, informe as teclas-limite e o valor é ajustado.
+2. Bloco numérico: a vírgula está no lugar do ponto; a tecla extra de ponto do ABNT2 numérico não foi desenhada (posição não confirmada). A largura das teclas da fileira Z é um pouco menor para caber as 12 teclas entre os Shifts.
