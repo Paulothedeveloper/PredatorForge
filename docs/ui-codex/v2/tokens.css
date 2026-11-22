@@ -1,0 +1,143 @@
+/* Forge UI v2 - tokens compartilhados por PredatorForge e FrameForge.
+   Arquivo ASCII. Nao editar fora da direcao de design. Fonte: DESIGN-SYSTEM.md.
+   Nomes --ink/--paper/--muted/--panel/--control/--raised/--stroke/--line/--control-stroke/--accent
+   sao os mesmos que o FrameForge ja usa; no WPF correspondem a A.Bg/A.Fg/A.Muted/A.Card/A.Stroke/A.Track/A.Accent. */
+
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-Medium.ttf") format("truetype"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/ChakraPetch-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
+
+:root {
+  /* ---------- cor: aprovada, nao muda ---------- */
+  --ink: #121110;            /* fundo da janela (carvao) */
+  --paper: #ECE6DA;          /* texto principal (papel) */
+  --muted: #9C9588;          /* texto secundario, 6.4:1 sobre --ink */
+  --brasa: #F2542D;          /* cor forte do PredatorForge */
+  --latao: #E8B931;          /* cor forte do FrameForge */
+  --accent: var(--brasa);    /* cada produto redefine: [data-produto="frameforge"] */
+
+  /* ---------- superficies (so tons do carvao, sem transparencia) ---------- */
+  --pit: #0B0A09;            /* rebaixo: fundo de trilho, poco do interruptor, area de grafico */
+  --panel: #171513;          /* painel */
+  --control: #1C1A17;        /* controle em repouso */
+  --raised: #24211D;         /* controle sob o cursor, face elevada do interruptor */
+  --line: #38332C;           /* divisoria interna, grade de grafico */
+  --stroke: #514B42;         /* contorno de painel, trilho */
+  --control-stroke: #716A5E; /* contorno de controle, 3.6:1 sobre --ink */
+
+  /* ---------- derivados da cor forte (hex fixo, nada de alpha) ---------- */
+  --accent-press: #C8401F;   /* pressionado */
+  --accent-dim: #5A2414;     /* cor forte apagada: trilho preenchido desabilitado, LED desligado quente */
+  --accent-ink: #121110;     /* texto sobre a cor forte, 5.6:1 */
+
+  /* ---------- semantica (so para estado, nunca decoracao) ---------- */
+  --ok: #8FB573;             /* confirmado por leitura */
+  --warn: #E8B931;           /* atencao, aguardando */
+  --danger: #FF6B5A;         /* recusado, protecao termica ativa */
+  --info: #B9C4CC;           /* neutro informativo */
+  --hazard-a: #2A2622;       /* listra da zona bloqueada (par) */
+  --hazard-b: #171513;       /* listra da zona bloqueada (impar) */
+  --stage: #000000;          /* palco de captura da entrada/splash e fundo de prova de icone escuro */
+  --proof-mid: #2B2B2B;      /* fundo de prova: barra de tarefas escura (so em folha de icone) */
+  --proof-light: #F3F3F3;    /* fundo de prova: superficie clara (so em folha de icone) */
+
+  /* ---------- tipo: Chakra Petch em tudo; numeros com tabular-nums ---------- */
+  --font: "Chakra Petch", Bahnschrift, sans-serif;
+  --t-display: 700 40px/1.05 var(--font);   /* numero-heroi de telemetria */
+  --t-title: 700 28px/1.15 var(--font);     /* titulo de tela, caixa alta, 0.04em */
+  --t-head: 600 18px/1.25 var(--font);      /* titulo de painel */
+  --t-body: 500 15px/1.5 var(--font);
+  --t-small: 500 13px/1.4 var(--font);
+  --t-label: 600 12px/1.2 var(--font);      /* rotulo tecnico, caixa alta, 0.08em. Uso contado, ver DESIGN-SYSTEM */
+  --t-num: 600 15px/1 var(--font);
+  --track-title: 0.04em;
+  --track-label: 0.08em;
+
+  /* ---------- espaco: base 4 ---------- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* ---------- forma: raio pequeno + chanfro. Chanfro = canto cortado a 45 graus ---------- */
+  --r-control: 4px;          /* cantos nao chanfrados de controle */
+  --r-panel: 10px;           /* cantos nao chanfrados de painel */
+  --r-window: 14px;
+  --cut-s: 6px;              /* chanfro de controle (botao, aba, campo) */
+  --cut-m: 12px;             /* chanfro de painel e de peca de perfil */
+  --cut-l: 22px;             /* chanfro de peca grande (perfil ativo, splash) */
+  /* poligonos prontos: canto superior esquerdo e inferior direito cortados (assinatura da marca) */
+  --clip-s: polygon(var(--cut-s) 0, 100% 0, 100% calc(100% - var(--cut-s)), calc(100% - var(--cut-s)) 100%, 0 100%, 0 var(--cut-s));
+  --clip-m: polygon(var(--cut-m) 0, 100% 0, 100% calc(100% - var(--cut-m)), calc(100% - var(--cut-m)) 100%, 0 100%, 0 var(--cut-m));
+  --clip-l: polygon(var(--cut-l) 0, 100% 0, 100% calc(100% - var(--cut-l)), calc(100% - var(--cut-l)) 100%, 0 100%, 0 var(--cut-l));
+
+  /* ---------- traco ---------- */
+  --w-hair: 1px;             /* divisoria, grade */
+  --w-line: 1.5px;           /* contorno de controle, icone */
+  --w-bold: 3px;             /* curva de ventoinha, arco de mostrador, foco */
+  --w-gauge: 10px;           /* espessura do arco segmentado */
+
+  /* ---------- sombra e brilho ---------- */
+  --shadow-rest: none;                              /* nada flutua em repouso */
+  --shadow-float: 0 12px 0 -6px #0B0A09, 0 0 0 1px #514B42;  /* so menu, tooltip, dialogo: degrau duro, sem difusao */
+  --glow-live: 0 0 0 1px var(--accent), 0 0 10px 0 var(--accent); /* UNICO brilho permitido: LED/indicador de coisa viva e ligada */
+  --bevel-up: inset 0 1px 0 0 #3A352E, inset 0 -2px 0 0 #0B0A09;  /* face elevada (tecla solta) */
+  --bevel-down: inset 0 2px 0 0 #0B0A09, inset 0 -1px 0 0 #2A2622; /* face afundada (tecla pressionada) */
+
+  /* ---------- foco ---------- */
+  --focus: 0 0 0 2px var(--ink), 0 0 0 4px var(--paper);  /* anel duplo, visivel sobre carvao e sobre a cor forte */
+
+  /* ---------- movimento ---------- */
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1);     /* saida padrao (expo out): aparece, expande, marca */
+  --e-in: cubic-bezier(0.7, 0, 0.84, 0);      /* some, recolhe */
+  --e-snap: cubic-bezier(0.3, 1.4, 0.5, 1);   /* so a chave: passa 4% do ponto e assenta (mola dura, sem quique) */
+  --e-std: cubic-bezier(0.4, 0, 0.2, 1);      /* mudanca de valor em mostrador */
+  --d-press: 70ms;           /* afundar ao pressionar */
+  --d-fast: 90ms;            /* hover, foco */
+  --d-snap: 160ms;           /* troca da chave */
+  --d-base: 200ms;           /* troca de aba, painel */
+  --d-data: 400ms;           /* arco e marcador indo ao valor novo */
+  --d-slow: 700ms;           /* entrada do splash */
+  --d-wait: 900ms;           /* ciclo de "Conferindo..." e espera de leitura de volta */
+  --d-sim: 1200ms;           /* intervalo de atualizacao de leitura ao vivo nas pecas de demonstracao */
+  --spin-min: 250ms;         /* periodo minimo de giro da ventoinha da marca (rpm alto) */
+  --spin-max: 2000ms;        /* periodo maximo de giro (rpm baixo) */
+  --w-mark: 2px;             /* traco da marca I/O e do octogono da chave */
+  --w-hatch: 4px;            /* espessura da listra da hachura de zona bloqueada */
+  --fan-k: 1800000;          /* ventoinha da marca: periodo de 1 volta em ms = --fan-k / rpm (4200 rpm = 429 ms; 0 rpm = parada). Limites 250 ms a 2000 ms. Giro linear. */
+
+  /* ---------- medidas de componente (unidades do viewBox, sem unidade) ---------- */
+  --sw-vb-w: 64;             /* interruptor: largura do viewBox */
+  --sw-vb-h: 32;             /* interruptor: altura do viewBox */
+  --sw-live-x: 33;           /* luz do interruptor ligado: x, y, largura, altura no viewBox (face direita afundada) */
+  --sw-live-y: 5;
+  --sw-live-w: 27;
+  --sw-live-h: 22;
+  --dash: 6 5;               /* tracejado de curva tentada/recusada (stroke-dasharray) */
+  --ico-16: 16px; --ico-24: 24px; --ico-32: 32px; --ico-48: 48px; --ico-128: 128px; --ico-256: 256px;  /* tamanhos de prova do icone */
+}
+
+[data-produto="frameforge"] {
+  --accent: var(--latao);
+  --accent-press: #C29A22;
+  --accent-dim: #54441A;
+  --accent-ink: #121110;     /* 10.4:1 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d-press: 0ms; --d-fast: 0ms; --d-snap: 0ms; --d-base: 0ms; --d-data: 0ms; --d-slow: 0ms; }
+}
+
+/* ---------- base comum a toda peca ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ink); color: var(--paper); font: var(--t-body); -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+.num, [data-num] { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus { outline: none; }
+:focus-visible { box-shadow: var(--focus); }
+/* barra de rolagem propria: trilho no rebaixo, pegador chanfrado, cor forte so ao arrastar */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--pit); }
+::-webkit-scrollbar-thumb { background: var(--stroke); border: 3px solid var(--pit); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--control-stroke); }
+::-webkit-scrollbar-thumb:active { background: var(--accent); }
+::-webkit-scrollbar-corner { background: var(--pit); }
