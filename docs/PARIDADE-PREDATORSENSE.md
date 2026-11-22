@@ -26,24 +26,24 @@ do app neste PC (pendente).
 |---|---|---|---|---|---|
 | Perfis (Silencioso, Equilibrado, Performance, Turbo, Eco) | sim | sim (PH16-71) | sim, provado | misc 0x0B | baixo |
 | Ventoinha Auto / Max / Personalizada | sim | sim | sim, provado | SetGamingFanBehavior / FanSpeed | baixo |
-| Voltar a Auto ao sair, recuperar apos crash | sim (servico) | sim (servico) | sim ao sair; **morte forcada so na proxima abertura** | guarda externo | baixo |
+| Voltar a Auto ao sair, recuperar apos crash | sim (servico) | sim (servico) | sim; morte forcada coberta pelo guarda externo (provado 21/11); arvore inteira morta so na proxima abertura | guarda externo | baixo |
 | Monitor de temperatura, carga, rpm | sim | sim | sim | GetGamingSysInfo + LHM | nenhum |
-| Teclado 4 zonas, cor fixa | sim | sim (Nitro AN515-57) | **nao** | SetGamingLED -> SetGamingKBBacklight -> SetGamingRgbKb por zona | baixo (so cor) |
-| Teclado, efeitos (respirar, onda, neon, zoom) e brilho | sim | sim (Nitro) | **nao** | SetGamingKBBacklight no mesmo ciclo | baixo |
+| Teclado 4 zonas, cor fixa | sim | sim (Nitro AN515-57) | sim, provado (leitura das 4 zonas e a olho pelo dono) | SetGamingLED -> SetGamingKBBacklight -> SetGamingRgbKb por zona | baixo (so cor) |
+| Teclado, efeitos (respirar, onda, neon, zoom) e brilho | sim | sim (Nitro) | sim: os 5 do teclado, provados por leitura; dono confirmou a olho que funciona | SetGamingKBBacklight no mesmo ciclo | baixo |
 | Teclado por tecla | nao neste modelo | sim (PH16-71, HID Chicony) | nao se aplica | este PC nao tem o teclado 04F2 | - |
-| Barra de luz / logo | a conferir neste modelo | sim (PH16-71) | nao | SetGamingLED* | baixo |
-| Tecla Predator (abrir o app) e tecla de modo | sim | sim (HID 0x88, PH16-71) | **nao** | sondar HID e AcerGenericEvent | nenhum na leitura |
+| Barra de luz / logo | a conferir neste modelo | sim (PH16-71) | nao: o servico informa lightbar_type 1, sem mapa de gravacao; fica para sondagem com o dono olhando | SetGamingLED* | baixo |
+| Tecla Predator (abrir o app) e tecla de modo | sim | sim (HID 0x88, PH16-71) | nao: precisa de sondagem HID com o dono apertando a tecla | sondar HID e AcerGenericEvent | nenhum na leitura |
 | Limite de carga 80 % | sim | nao | sim | BatteryControl | baixo |
-| Calibracao de bateria | sim | nao | codigo existe, sem tela | SetBatteryFunctionData | medio (ciclo completo) |
-| LCD Overdrive | sim | nao | **nao** | um dos misc 0x01-0x10 | baixo (reversivel) |
-| Som e animacao de boot | sim | nao | **nao** | misc | baixo |
-| Carga USB com o PC desligado | sim | nao | **nao** | misc | baixo |
-| Trava da tecla Windows / teclas de aderencia | sim | nao | **nao** | misc ou AcerGenericMethod | baixo |
-| Modo de GPU (Optimus / so dedicada) | sim, pede reinicio | nao | **nao** | AcerBiosConfigurationTool ou NVAPI | **alto**: erro pode deixar sem video |
-| Overclock de CPU / GPU | sim (Turbo) | marcado "nao tocar" | nao | SetCPUOverclockingProfile / NVAPI | **alto**, e este PC ja reinicia sozinho |
-| Perfil por aplicativo | sim | sim (automacoes) | parcial ("Brain") | proprio | nenhum |
-| Bluelight Shield | sim | nao | nao | fora do firmware (cor do Windows) | nenhum |
-| Efeitos de teclado por audio / digitacao | parcial | sim | nao | proprio, sobre o caminho de zonas | baixo |
+| Calibracao de bateria | sim | nao | codigo existe, sem tela: leva um ciclo completo de carga, nao foi exercitada | SetBatteryFunctionData | medio (ciclo completo) |
+| LCD Overdrive | sim | nao | sim, gravacao provada e restaurada (servico da Acer) | um dos misc 0x01-0x10 | baixo (reversivel) |
+| Som e animacao de boot | sim | nao | sim, gravacao provada e restaurada | misc | baixo |
+| Carga USB com o PC desligado | sim | nao | nao existe neste modelo (o servico responde result 3) | misc | baixo |
+| Trava da tecla Windows / teclas de aderencia | sim | nao | sim, as duas, gravacao provada e restaurada | misc ou AcerGenericMethod | baixo |
+| Modo de GPU (Optimus / so dedicada) | sim, pede reinicio | nao | so leitura (valor atual 1); gravar exige OK do dono | AcerBiosConfigurationTool ou NVAPI | **alto**: erro pode deixar sem video |
+| Overclock de CPU / GPU | sim (Turbo) | marcado "nao tocar" | nao existe neste modelo (result 3) | SetCPUOverclockingProfile / NVAPI | **alto**, e este PC ja reinicia sozinho |
+| Perfil por aplicativo | sim | sim (automacoes) | parcial ("Cerebro auto" sobe o perfil com app pesado); regra por aplicativo escolhida pelo dono ainda nao existe | proprio | nenhum |
+| Bluelight Shield | sim | nao | nao: e ajuste de cor do Windows (Luz noturna), fora do firmware | fora do firmware (cor do Windows) | nenhum |
+| Efeitos de teclado por audio / digitacao | parcial | sim | sim: 2 de musica e 4 de digitacao, gravacao provada | proprio, sobre o caminho de zonas | baixo |
 
 ## Ordem proposta
 
