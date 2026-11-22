@@ -1,5 +1,6 @@
-FpsCheck 2026-11-22T08:47:44.7667209-04:00  reduzir movimento do Windows = False
-quadros desenhados em 6 s: 587  media 97,4 fps  intervalo medio 10,27 ms  desvio (jitter) 7,20 ms  p95 23,6 ms  p99 29,9 ms  maior 32,4 ms
-maior salto de cor entre dois quadros seguidos: 8,8 de 255 (o efeito usa o mesmo motor que vai ao teclado, 10 atualizacoes por segundo)
-alocacao na thread da interface: 2421 bytes por quadro; coletas de GC gen0 no periodo: 0
+FpsCheck 2026-11-22T08:50:35.8031789-04:00  reduzir movimento do Windows = False
+quadros desenhados em 6 s: 606  media 100,5 fps  intervalo medio 9,95 ms  desvio (jitter) 6,69 ms  p95 22,2 ms  p99 27,2 ms  maior 30,0 ms
+maior salto de cor entre dois quadros seguidos: 8,1 de 255 (o efeito usa o mesmo motor que vai ao teclado, 10 atualizacoes por segundo)
+alocacao na thread da interface: 2446 bytes por quadro; coletas de GC gen0 no periodo: 0
 troca de efeito (Crossfade 320 ms) executada sem excecao
+tween do numero (40 -> 80, 250 ms): 28 valores intermediarios, primeiro 40,0, ultimo 80,0, ultimo passo as 259 ms, monotono=True

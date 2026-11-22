@@ -181,6 +181,12 @@ public static class FpsProof
         streamer.Play(ZoneFx.Create("nitro-siren")!, null, new FxSettings { Speed = 1 });
         Pump(1);
         sb.AppendLine("troca de efeito (Crossfade 320 ms) executada sem excecao");
+        // live-reading tweens: the number rolls through intermediate values and ends exactly on the target
+        var seen = new List<double>(); var stamps = new List<double>(); var sw = System.Diagnostics.Stopwatch.StartNew();
+        var tw = new LiveMotion.Tween(v => { seen.Add(v); stamps.Add(sw.Elapsed.TotalMilliseconds); }, LiveMotion.NumberMs);
+        tw.To(40); Pump(0.2); sw.Restart(); seen.Clear(); stamps.Clear();
+        tw.To(80); Pump(0.6);
+        sb.AppendLine($"tween do numero (40 -> 80, 250 ms): {seen.Count} valores intermediarios, primeiro {seen.FirstOrDefault():0.0}, ultimo {seen.LastOrDefault():0.0}, ultimo passo as {stamps.LastOrDefault():0} ms, monotono={seen.Zip(seen.Skip(1), (x, y) => y >= x).All(b => b)}");
         win.Close();
         System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "fpscheck.txt"), sb.ToString());
     }

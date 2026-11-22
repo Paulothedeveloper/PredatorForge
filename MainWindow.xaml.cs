@@ -101,6 +101,8 @@ public partial class MainWindow : Window
         }
 
         StartupTrace.Mark("MainWindow: controls built");
+        IsVisibleChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
+        StateChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
         if (engine != null)
         {
             Apply(engine.Latest);
@@ -136,22 +138,21 @@ public partial class MainWindow : Window
     private void Apply(Snapshot s)
     {
         _applying = true;
-        CpuTempTxt.Text = s.CpuTemp.ToString();
-        GpuTempTxt.Text = s.GpuTemp.ToString();
-        SetDial(CpuDial, s.CpuTemp);
-        SetDial(GpuDial, s.GpuTemp);
-        SetBar(CpuLoadBar, s.CpuLoad);
-        SetBar(GpuLoadBar, s.GpuLoad);
-        CpuLoadTxt.Text = $"{s.CpuLoad} %";
-        GpuLoadTxt.Text = $"{s.GpuLoad} %";
-        CpuFanTxt.Text = $"{s.CpuFan:N0} rpm";
-        GpuFanTxt.Text = $"{s.GpuFan:N0} rpm";
+        EnsureMotion();
+        _live = s.Control && _engine != null;
+        _cpuTempTw!.To(s.CpuTemp); _gpuTempTw!.To(s.GpuTemp);
+        _cpuDialTw!.To(s.CpuTemp); _gpuDialTw!.To(s.GpuTemp);
+        _cpuBarTw!.To(s.CpuLoad); _gpuBarTw!.To(s.GpuLoad);
+        _cpuLoadTw!.To(s.CpuLoad); _gpuLoadTw!.To(s.GpuLoad);
+        _cpuFanTw!.To(s.CpuFan); _gpuFanTw!.To(s.GpuFan);
+        LiveMotion.ColorTo(_cpuHeat!, LiveMotion.HeatColor(s.CpuTemp));   // the band of the heat ruler, 250 ms between bands
+        LiveMotion.ColorTo(_gpuHeat!, LiveMotion.HeatColor(s.GpuTemp));
         CpuSubTxt.Text = "Barra: carga do processador.";
         GpuSubTxt.Text = s.GpuHotspot > 0 ? $"{s.GpuClock} MHz   ·   ponto mais quente {s.GpuHotspot} °C" : $"{s.GpuClock} MHz";
 
         Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
         Push(_cpuLoadHist, s.CpuLoad); Push(_gpuLoadHist, s.GpuLoad);
-        DrawGraph();
+        DrawGraph(slide: true);
 
         foreach (var (btn, p) in _profileBtns) btn.IsChecked = p == s.Profile;
         foreach (var (btn, m) in _fanBtns) btn.IsChecked = m == s.CpuFanMode;
@@ -174,6 +175,29 @@ public partial class MainWindow : Window
         // HWMonitor ao vivo: atualiza a árvore só quando a aba Sensores está visível (lazy)
         if (PanelSensors.Visibility == Visibility.Visible && _engine != null)
             try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { }
+    }
+
+    // ---- live motion (see LiveMotion): numbers roll, bars and arcs slide, colours pass between heat bands ----
+    private LiveMotion.Tween? _cpuTempTw, _gpuTempTw, _cpuDialTw, _gpuDialTw, _cpuBarTw, _gpuBarTw, _cpuLoadTw, _gpuLoadTw, _cpuFanTw, _gpuFanTw;
+    private SolidColorBrush? _cpuHeat, _gpuHeat;
+    private bool _live;
+
+    private void EnsureMotion()
+    {
+        if (_cpuTempTw != null) return;
+        _cpuHeat = new SolidColorBrush(LiveMotion.HeatColor(0)); _gpuHeat = new SolidColorBrush(LiveMotion.HeatColor(0));
+        CpuDial.Stroke = _cpuHeat; GpuDial.Stroke = _gpuHeat;
+        CpuTempTxt.Foreground = _cpuHeat; GpuTempTxt.Foreground = _gpuHeat;
+        _cpuTempTw = new(v => CpuTempTxt.Text = ((int)Math.Round(v)).ToString(), LiveMotion.NumberMs);
+        _gpuTempTw = new(v => GpuTempTxt.Text = ((int)Math.Round(v)).ToString(), LiveMotion.NumberMs);
+        _cpuDialTw = new(v => SetDial(CpuDial, v), LiveMotion.SlideMs);
+        _gpuDialTw = new(v => SetDial(GpuDial, v), LiveMotion.SlideMs);
+        _cpuBarTw = new(v => SetBar(CpuLoadBar, v), LiveMotion.SlideMs);
+        _gpuBarTw = new(v => SetBar(GpuLoadBar, v), LiveMotion.SlideMs);
+        _cpuLoadTw = new(v => CpuLoadTxt.Text = $"{(int)Math.Round(v)} %", LiveMotion.NumberMs);
+        _gpuLoadTw = new(v => GpuLoadTxt.Text = $"{(int)Math.Round(v)} %", LiveMotion.NumberMs);
+        _cpuFanTw = new(v => CpuFanTxt.Text = $"{Math.Round(v):N0} rpm", LiveMotion.NumberMs);
+        _gpuFanTw = new(v => GpuFanTxt.Text = $"{Math.Round(v):N0} rpm", LiveMotion.NumberMs);
     }
 
     private static void Push(Queue<int> q, int v) { q.Enqueue(v); while (q.Count > HistLen) q.Dequeue(); }
@@ -204,11 +228,20 @@ public partial class MainWindow : Window
         DrawGraph();
     }
 
-    /// <summary>Live history graph (CPU+GPU), alterna Temperatura (°C 30-100) / Carga (% 0-100) — "melhor que HWMonitor".</summary>
-    private void DrawGraph()
+    private bool _graphDirty;
+    private bool GraphOnScreen => IsVisible && WindowState != WindowState.Minimized && PanelDash.Visibility == Visibility.Visible;
+
+    /// <summary>
+    /// Live history graph (CPU + GPU), temperature or load. Smooth (monotone) curve, the last 60 s fading in four steps,
+    /// the newest point sliding in (400 ms, --e-std) and pulsing (1.0 to 1.15, 1200 ms) only while the readings are live.
+    /// Nothing is drawn while the window is hidden or minimised, or the Dash screen is not the one shown.
+    /// </summary>
+    private void DrawGraph(bool slide = false)
     {
         var cv = GraphCanvas;
         if (cv == null || cv.ActualWidth < 20 || cv.ActualHeight < 20) return;
+        if (!GraphOnScreen) { _graphDirty = true; return; }
+        _graphDirty = false;
         cv.Children.Clear();
         bool load = _graphMode == "load";
         double W = cv.ActualWidth, H = cv.ActualHeight;
@@ -216,7 +249,7 @@ public partial class MainWindow : Window
         double gw = W - padL, gh = H - padV * 2;
         int vMin = load ? 0 : 30, vMax = 100, step = load ? 20 : 10;
         string unit = load ? "%" : "°";
-        double Y(int t) => padV + (vMax - Math.Clamp(t, vMin, vMax)) / (double)(vMax - vMin) * gh;
+        double Y(double t) => padV + (vMax - Math.Clamp(t, vMin, vMax)) / (double)(vMax - vMin) * gh;
 
         for (int t = vMin; t <= vMax; t += step)
         {
@@ -226,22 +259,78 @@ public partial class MainWindow : Window
             Canvas.SetLeft(lbl, 2); Canvas.SetTop(lbl, y - 7);
             cv.Children.Add(lbl);
         }
-        DrawTrace(cv, load ? _gpuLoadHist : _gpuHist, CoolB, padL, gw, Y);
-        DrawTrace(cv, load ? _cpuLoadHist : _cpuHist, AccentB, padL, gw, Y);
+
+        // the traces live in one canvas, so a single transform slides them
+        var traces = new Canvas { Width = W, Height = H, RenderTransform = new TranslateTransform() };
+        DrawTrace(traces, load ? _gpuLoadHist : _gpuHist, CoolB, padL, gw, Y, pulse: false);
+        DrawTrace(traces, load ? _cpuLoadHist : _cpuHist, AccentB, padL, gw, Y, pulse: _live && LiveMotion.Motion);
+        cv.Children.Add(traces);
+        if (slide && LiveMotion.Motion && _cpuHist.Count > 1)
+        {
+            double stepPx = gw / (HistLen - 1);
+            var tt = (TranslateTransform)traces.RenderTransform;
+            tt.X = stepPx;
+            tt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimationUsingKeyFrames
+            {
+                KeyFrames = { new SplineDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(LiveMotion.SlideMs)), new KeySpline(0.4, 0, 0.2, 1)) },
+            });
+        }
     }
 
-    private static void DrawTrace(Canvas cv, Queue<int> hist, Brush stroke, double padL, double gw, Func<int, double> Y)
+    /// <summary>Fritsch-Carlson tangents: a curve through the samples that never overshoots them.</summary>
+    private static double[] MonotoneTangents(double[] x, double[] y)
+    {
+        int n = x.Length;
+        var d = new double[n - 1]; var m = new double[n];
+        for (int i = 0; i < n - 1; i++) d[i] = (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
+        m[0] = d[0]; m[n - 1] = d[n - 2];
+        for (int i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+        for (int i = 0; i < n - 1; i++)
+        {
+            if (d[i] == 0) { m[i] = m[i + 1] = 0; continue; }
+            double a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+            if (h > 9) { double t = 3 / Math.Sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+        }
+        return m;
+    }
+
+    private static void DrawTrace(Canvas cv, Queue<int> hist, Brush stroke, double padL, double gw, Func<double, double> Y, bool pulse)
     {
         var arr = hist.ToArray();
-        if (arr.Length < 2) return;
-        var pts = new PointCollection();
-        for (int i = 0; i < arr.Length; i++)
-            pts.Add(new Point(padL + (double)i / (arr.Length - 1) * gw, Y(arr[i])));
-        cv.Children.Add(new Polyline { Points = pts, Stroke = stroke, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round });
+        int n = arr.Length;
+        if (n < 2) return;
+        // samples are right-aligned: the newest is at the right edge, a short history starts part way in
+        var xs = new double[n]; var ys = new double[n];
+        for (int i = 0; i < n; i++) { xs[i] = padL + (HistLen - n + i) / (double)(HistLen - 1) * gw; ys[i] = Y(arr[i]); }
+        var m = MonotoneTangents(xs, ys);
+        // four steps of age: the oldest quarter is the faintest
+        double[] fade = { 0.25, 0.45, 0.7, 1.0 };
+        for (int q = 0; q < 4; q++)
+        {
+            int from = (int)Math.Floor((n - 1) * q / 4.0), to = (int)Math.Ceiling((n - 1) * (q + 1) / 4.0);
+            if (to <= from) continue;
+            var fig = new PathFigure { StartPoint = new Point(xs[from], ys[from]) };
+            for (int i = from; i < to; i++)
+            {
+                double dx = (xs[i + 1] - xs[i]) / 3;
+                fig.Segments.Add(new BezierSegment(new Point(xs[i] + dx, ys[i] + m[i] * dx), new Point(xs[i + 1] - dx, ys[i + 1] - m[i + 1] * dx), new Point(xs[i + 1], ys[i + 1]), true));
+            }
+            cv.Children.Add(new System.Windows.Shapes.Path { Data = new PathGeometry(new[] { fig }), Stroke = stroke, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round, Opacity = fade[q] });
+        }
+        // the current point
+        var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = stroke, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(1, 1) };
+        Canvas.SetLeft(dot, xs[n - 1] - 4); Canvas.SetTop(dot, ys[n - 1] - 4);
+        cv.Children.Add(dot);
+        if (pulse)
+        {
+            var anim = new DoubleAnimation(1, 1.15, TimeSpan.FromMilliseconds(600)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+            ((ScaleTransform)dot.RenderTransform).BeginAnimation(ScaleTransform.ScaleXProperty, anim);
+            ((ScaleTransform)dot.RenderTransform).BeginAnimation(ScaleTransform.ScaleYProperty, anim);
+        }
     }
 
     /// <summary>Mostrador redondo: arco de Brasa a partir do topo, proporcional a 0-100.</summary>
-    private static void SetDial(System.Windows.Shapes.Path arc, int pct)
+    private static void SetDial(System.Windows.Shapes.Path arc, double pct)
     {
         const double c = 68, r = 62;   // o Path tem 136 px; o traco de 12 px fica centrado no raio 62
         pct = Math.Clamp(pct, 0, 100);
@@ -253,7 +342,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Fill a two-column bar grid to pct (0-100); col 0 holds the coloured fill.</summary>
-    private static void SetBar(Grid bar, int pct)
+    private static void SetBar(Grid bar, double pct)
     {
         pct = Math.Clamp(pct, 0, 100);
         bar.ColumnDefinitions[0].Width = new GridLength(pct, GridUnitType.Star);
@@ -299,6 +388,7 @@ public partial class MainWindow : Window
         PanelSystem.Visibility = tag == "System" ? Visibility.Visible : Visibility.Collapsed;
         PanelSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
+        if (tag == "Dash" && _graphDirty) Dispatcher.BeginInvoke(new Action(() => DrawGraph()), System.Windows.Threading.DispatcherPriority.Loaded);
         if (tag == "Sensors" && _engine != null) { try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { } }
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
         if (tag == "System") BuildSystemPanel();

@@ -23,6 +23,7 @@ public static class SelfChecks
         PreviewAndHardwareShareTheFrames(chk);
         LightRulesDecide(chk);
         StartupShowEnds(chk);
+        LiveMotionRules(chk);
         AudioFormatMustBeFloat(chk);
     }
 
@@ -273,6 +274,19 @@ public static class SelfChecks
         chk("o show de abertura acende e termina em 6,6 s", lit && !show.Finished);
         show.Render(z, new FxContext(7, 107, 0.1, new FxSettings(), null, 0, Array.Empty<int>()));
         chk("depois de 6,6 s o show esta terminado e apagado", show.Finished && z.All(c => c == Rgb.Black));
+    }
+
+    private static void LiveMotionRules(Action<string, bool> chk)
+    {
+        bool mono = true; double prev = -1;
+        for (int i = 0; i <= 100; i++) { double v = LiveMotion.EaseStd(i / 100.0); if (v < prev - 1e-9) mono = false; prev = v; }
+        chk("a curva --e-std comeca em 0, termina em 1 e nunca recua", LiveMotion.EaseStd(0) == 0 && LiveMotion.EaseStd(1) == 1 && mono);
+        chk("--e-std e ease-in-out: no meio do tempo ja passou da metade do caminho", LiveMotion.EaseStd(0.5) is > 0.55 and < 0.95);
+        chk("faixas de calor: 54 frio, 55 morno, 70 quente, 85 limite", LiveMotion.HeatBand(54) == 0 && LiveMotion.HeatBand(55) == 1 && LiveMotion.HeatBand(70) == 2 && LiveMotion.HeatBand(85) == 3);
+        var shown = new List<double>();
+        var tw = new LiveMotion.Tween(shown.Add, 250);
+        tw.To(40); tw.To(40);
+        chk("o primeiro valor aparece direto e valor igual nao reanima", shown.Count == 1 && shown[0] == 40);
     }
 
     private static void AudioFormatMustBeFloat(Action<string, bool> chk)
