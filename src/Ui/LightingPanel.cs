@@ -73,6 +73,7 @@ public sealed class LightingPanel : StackPanel
         _status.Foreground = Fg();
 
         BuildEffectList();
+        foreach (var cb in new[] { _effect, _paintTarget, _direction, _overlay, _presets }) LiveMotion.AnimateDropdown(cb);
         Children.Add(Tile(PreviewTile()));
         Children.Add(Tile(EffectTile()));
         Children.Add(Tile(ProfilesTile()));

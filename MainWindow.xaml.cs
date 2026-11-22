@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         StartupTrace.Mark("MainWindow: InitializeComponent begin");
         InitializeComponent();
         StartupTrace.Mark("MainWindow: InitializeComponent done");
+        _shownPanel = PanelDash;
         _engine = engine;
         if (demoSensors != null) SensorsList.ItemsSource = demoSensors;
 
@@ -86,7 +87,7 @@ public partial class MainWindow : Window
         {
             var b = new ToggleButton { Content = name, Style = seg };
             var n = name;
-            b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SelectFanProfile(n); DrawCurve(); };
+            b.Click += (_, _) => { CheckOnly(_presetBtns, b); var before = ActiveCurve(); _engine?.SelectFanProfile(n); MorphCurve(before, ActiveCurve()); };
             _presetBtns.Add((b, name));
             PresetPanel.Children.Add(b);
         }
@@ -130,6 +131,10 @@ public partial class MainWindow : Window
             Nav_Click(nav, new RoutedEventArgs());
         }
     }
+
+    /// <summary>For the measuring tools: shows a screen by its tag (with the usual transition) and feeds a snapshot.</summary>
+    internal void GoToForTest(string tag) { var nb = tag switch { "Sensors" => NavSensors, "Fans" => NavFans, "Battery" => NavBattery, "Light" => NavLight, "System" => NavSystem, "Settings" => NavSettings, _ => NavDash }; Nav_Click(nb, new RoutedEventArgs()); }
+    internal void ApplyForTest(Snapshot s) => Apply(s);
 
     private bool _starting;
     /// <summary>While the engine does its start-up firmware work the sidebar says so (the window is already usable).</summary>
@@ -380,13 +385,15 @@ public partial class MainWindow : Window
     {
         var tag = (string)((ToggleButton)sender).Tag;
         foreach (var nb in new[] { NavDash, NavSensors, NavFans, NavBattery, NavLight, NavSystem, NavSettings }) nb.IsChecked = nb == sender;
-        PanelDash.Visibility = tag == "Dash" ? Visibility.Visible : Visibility.Collapsed;
-        PanelSensors.Visibility = tag == "Sensors" ? Visibility.Visible : Visibility.Collapsed;
-        PanelFans.Visibility = tag == "Fans" ? Visibility.Visible : Visibility.Collapsed;
-        PanelBattery.Visibility = tag == "Battery" ? Visibility.Visible : Visibility.Collapsed;
-        PanelLight.Visibility = tag == "Light" ? Visibility.Visible : Visibility.Collapsed;
-        PanelSystem.Visibility = tag == "System" ? Visibility.Visible : Visibility.Collapsed;
-        PanelSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+        FrameworkElement target = tag switch
+        {
+            "Sensors" => PanelSensors, "Fans" => PanelFans, "Battery" => PanelBattery,
+            "Light" => PanelLight, "System" => PanelSystem, "Settings" => PanelSettings, _ => PanelDash
+        };
+        var leaving = _shownPanel;
+        _shownPanel = target;
+        foreach (var panel in new FrameworkElement[] { PanelDash, PanelSensors, PanelFans, PanelBattery, PanelLight, PanelSystem, PanelSettings })
+            panel.Visibility = panel == target || (panel == leaving && LiveMotion.Motion) ? Visibility.Visible : Visibility.Collapsed;
 
         if (tag == "Dash" && _graphDirty) Dispatcher.BeginInvoke(new Action(() => DrawGraph()), System.Windows.Threading.DispatcherPriority.Loaded);
         if (tag == "Sensors" && _engine != null) { try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { } }
@@ -404,16 +411,41 @@ public partial class MainWindow : Window
             _settingsInit = false;
         }
 
-        FrameworkElement shown = tag switch
+        SwitchScreens(leaving, target);
+    }
+
+    private FrameworkElement? _shownPanel;
+    private readonly Dictionary<FrameworkElement, LiveMotion.Tween> _screenTw = new();
+
+    /// <summary>
+    /// The screen that goes fades out in 100 ms (--e-in) while the new one comes in: opacity 0 to 1 and a rise of 8 px in 200 ms (--e-out).
+    /// With "reduce motion" on the swap is immediate. A screen reached again before it finished leaving simply turns around.
+    /// </summary>
+    private void SwitchScreens(FrameworkElement? leaving, FrameworkElement entering)
+    {
+        if (!LiveMotion.Motion)
         {
-            "Sensors" => PanelSensors, "Fans" => PanelFans, "Battery" => PanelBattery,
-            "Light" => PanelLight, "System" => PanelSystem, "Settings" => PanelSettings, _ => PanelDash
-        };
-        if (SystemParameters.ClientAreaAnimation)  // honra "reduzir animações" do Windows (a11y)
-            shown.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-        else
-            shown.Opacity = 1;
+            entering.Opacity = 1; entering.RenderTransform = Transform.Identity;
+            return;
+        }
+        if (leaving != null && leaving != entering)
+        {
+            var old = leaving;
+            var tw = new LiveMotion.Tween(v =>
+            {
+                if (old == _shownPanel) return;   // came back before it finished leaving
+                old.Opacity = 1 - v;
+                if (v >= 1 && old != _shownPanel) { old.Visibility = Visibility.Collapsed; old.Opacity = 1; }
+            }, 100, LiveMotion.EaseIn);
+            _screenTw[old] = tw;
+            tw.To(0); tw.To(1);   // the first call places it, the second runs it
+        }
+        var move = new TranslateTransform(0, 8);
+        entering.RenderTransform = move;
+        entering.Opacity = 0;
+        var inn = new LiveMotion.Tween(v => { entering.Opacity = v; move.Y = 8 * (1 - v); if (v >= 1) entering.RenderTransform = Transform.Identity; }, 200, LiveMotion.EaseOut);
+        _screenTw[entering] = inn;
+        inn.To(0); inn.To(1);
     }
 
     // ---- Iluminacao (RGB via LampArray onde existe; honesto onde nao) ----
@@ -495,6 +527,22 @@ public partial class MainWindow : Window
     private (int t, int pct)[] ActiveCurve()
         => ((_engine?.FindFanProfile(_engine.ActiveFanProfile) ?? FanCurve.DefaultProfiles()[1]).Cpu).Select(p => (p[0], p[1])).ToArray();
 
+    private (int t, int pct)[]? _curveMorph;
+    private LiveMotion.Tween? _curveTw;
+
+    /// <summary>Changing profile: the curve glides from the old one to the new one in 400 ms (--e-std) instead of jumping. Points are matched by index.</summary>
+    private void MorphCurve((int t, int pct)[] from, (int t, int pct)[] to)
+    {
+        if (!LiveMotion.Motion || from.Length != to.Length || from.SequenceEqual(to)) { _curveMorph = null; DrawCurve(); return; }
+        _curveTw = new LiveMotion.Tween(v =>
+        {
+            if (v >= 1) { _curveMorph = null; DrawCurve(); return; }
+            _curveMorph = from.Zip(to, (a, b) => ((int)Math.Round(a.t + (b.t - a.t) * v), (int)Math.Round(a.pct + (b.pct - a.pct) * v))).ToArray();
+            DrawCurve();
+        }, LiveMotion.SlideMs);
+        _curveTw.To(0); _curveTw.To(1);
+    }
+
     private void Curve_SizeChanged(object sender, SizeChangedEventArgs e) => DrawCurve();
 
     private void DrawCurve()
@@ -522,7 +570,7 @@ public partial class MainWindow : Window
         foreach (int t in new[] { 40, 55, 70, 85, 100 })
             cv.Children.Add(Lbl($"{t}°", PX(t) - 8, h - 15, muted));
 
-        var pts = ActiveCurve();
+        var pts = _curveMorph ?? ActiveCurve();
         var poly = new Polyline { Stroke = accent, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
         foreach (var p in pts) poly.Points.Add(new Point(PX(p.t), PY(p.pct)));
         cv.Children.Add(poly);

@@ -194,21 +194,28 @@ public sealed class FanMark : FrameworkElement
     /// </summary>
     public static double TurnMs(double rpm) => rpm <= 0 ? double.PositiveInfinity : Math.Clamp(1_800_000.0 / rpm, 250, 2000);
 
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
-    private double _angle;
-    private DateTime _last = DateTime.UtcNow;
+    private double _angle, _rpmShown, _lastDrawn = -1;
+    private Action? _stopTicker;
 
     public FanMark()
     {
-        _timer.Tick += (_, _) =>
-        {
-            var now = DateTime.UtcNow; double dt = (now - _last).TotalMilliseconds; _last = now;
-            if (!Tok.Motion || Rpm <= 0 || !IsVisible) return;
-            _angle = (_angle + dt / TurnMs(Rpm) * 360) % 360;
-            InvalidateVisual();
-        };
-        Loaded += (_, _) => { _last = DateTime.UtcNow; _timer.Start(); };
-        Unloaded += (_, _) => _timer.Stop();
+        // The shared motion ticker (one time source for the whole app). The shown rpm eases toward the real one (time constant 350 ms),
+        // so the mark speeds up and slows down instead of jumping; it stops being driven when the control is not on screen.
+        void Start() { if (_stopTicker == null && IsVisible) _stopTicker = LiveMotion.OnEveryFrame(Tick); }
+        void Stop() { _stopTicker?.Invoke(); _stopTicker = null; }
+        Loaded += (_, _) => Start();
+        Unloaded += (_, _) => Stop();
+        IsVisibleChanged += (_, _) => { if (IsVisible) Start(); else Stop(); };
+    }
+
+    private void Tick(double now, double dt)
+    {
+        if (!Tok.Motion) { _rpmShown = Rpm; if (_lastDrawn != 0) { _lastDrawn = 0; InvalidateVisual(); } return; }
+        dt = Math.Min(dt, 100);
+        _rpmShown += (Rpm - _rpmShown) * (1 - Math.Exp(-dt / 350.0));
+        if (_rpmShown < 1) { if (_rpmShown < 1 && Rpm <= 0) _rpmShown = 0; return; }
+        _angle = (_angle + dt / TurnMs(_rpmShown) * 360) % 360;
+        if (Math.Abs(_angle - _lastDrawn) >= 0.4) { _lastDrawn = _angle; InvalidateVisual(); }
     }
 
     protected override void OnRender(DrawingContext dc)

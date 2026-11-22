@@ -188,6 +188,51 @@ public static class FpsProof
         tw.To(80); Pump(0.6);
         sb.AppendLine($"tween do numero (40 -> 80, 250 ms): {seen.Count} valores intermediarios, primeiro {seen.FirstOrDefault():0.0}, ultimo {seen.LastOrDefault():0.0}, ultimo passo as {stamps.LastOrDefault():0} ms, monotono={seen.Zip(seen.Skip(1), (x, y) => y >= x).All(b => b)}");
         win.Close();
+        ScreensFps(sb);
         System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "fpscheck.txt"), sb.ToString());
+    }
+
+    /// <summary>Each screen in turn: reached with its transition, then 3 s with the live readings changing; the frame intervals of the render callback are recorded.</summary>
+    private static void ScreensFps(System.Text.StringBuilder sb)
+    {
+        var supported = new[] { AcerWmi.Profile.Quiet, AcerWmi.Profile.Balanced, AcerWmi.Profile.Performance, AcerWmi.Profile.Turbo, AcerWmi.Profile.Eco };
+        Snapshot Snap(int k) => new(60 + k % 25, 55 + k % 17, 3000 + k * 130 % 2500, 2800 + k * 90 % 2500, 20 + k * 7 % 70, 30 + k * 11 % 60, 2000, 70, 87,
+            AcerWmi.Profile.Performance, AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto, supported, false, true, "Equilibrado", "Manual") { Control = true };
+        var win = new MainWindow(null, Snap(0), "Dash") { WindowStartupLocation = System.Windows.WindowStartupLocation.Manual, Left = -3000, Top = 100, ShowInTaskbar = false };
+        win.Show();
+        var recorded = new List<double>(); double last = 0; var clock = System.Diagnostics.Stopwatch.StartNew(); TimeSpan lastT = TimeSpan.MinValue;
+        void OnRender(object? s, EventArgs e)
+        {
+            if (e is System.Windows.Media.RenderingEventArgs r) { if (r.RenderingTime == lastT) return; lastT = r.RenderingTime; }
+            double now = clock.Elapsed.TotalMilliseconds; if (last > 0) recorded.Add(now - last); last = now;
+        }
+        void Pump(double seconds, Action<int>? tick = null)
+        {
+            var frame = new System.Windows.Threading.DispatcherFrame(); int n = 0;
+            var t = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(700) };
+            var stop = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+            t.Tick += (_, _) => tick?.Invoke(++n);
+            stop.Tick += (_, _) => { t.Stop(); stop.Stop(); frame.Continue = false; };
+            t.Start(); stop.Start();
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+        Pump(1.5);
+        System.Windows.Media.CompositionTarget.Rendering += OnRender;
+        sb.AppendLine("--- por tela (3 s cada, entrando com a transicao e com as leituras mudando a cada 0,7 s); quadros acima de 16,7 ms contam como atraso");
+        string prev = "Dash"; int k = 1;
+        foreach (var tag in new[] { "Dash", "Sensors", "Fans", "Battery", "Light", "System", "Settings", "Dash" })
+        {
+            recorded.Clear(); last = 0;
+            win.GoToForTest(tag);
+            Pump(3, i => win.ApplyForTest(Snap(k++ * 5)));
+            var iv = recorded.ToArray(); Array.Sort(iv);
+            if (iv.Length < 10) { sb.AppendLine($"{tag,-9} poucos quadros ({iv.Length})"); continue; }
+            double mean = iv.Average(), sd = Math.Sqrt(iv.Select(x => (x - mean) * (x - mean)).Average());
+            int late = iv.Count(x => x > 16.7);
+            sb.AppendLine($"{tag,-9} {iv.Length,4} quadros  {1000 / mean,6:0.0} fps  intervalo medio {mean,5:0.0} ms  jitter {sd,5:0.0} ms  p95 {iv[(int)(iv.Length * 0.95)],5:0.0} ms  maior {iv[^1],5:0.0} ms  acima de 16,7 ms: {100.0 * late / iv.Length:0}%");
+            prev = tag;
+        }
+        System.Windows.Media.CompositionTarget.Rendering -= OnRender;
+        win.Close();
     }
 }
