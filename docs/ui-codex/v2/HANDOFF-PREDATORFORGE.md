@@ -14,8 +14,8 @@ APROVADA COM RESSALVAS = 5 rodadas esgotadas, ressalvas listadas. Em revisao / E
 | 1 | Tokens | `tokens.css` | pronto (acrescentados --d-wait, --d-sim, --spin-min/max, --w-mark, --w-hatch, --stage, --proof-mid, --proof-light) | - |
 | 1 | Interruptor (tecla basculante) | `rascunhos/interruptor.html` | **APROVADA** (22/11, revisor Codex separado + segundo filtro). Pode implementar. | 3 (2 reprovadas, 3a aprovada) |
 | 2 | Perfis de ventoinha | `rascunhos/pf-ventoinhas.html` | em revisao (rodada 2 em desenho) | 1 reprovada |
-| 3 | Icone (SVG mestre, 16/32/48/256) | `assets/pf-icone-*.svg`, `rascunhos/pf-icone.html` | em revisao (rodada 2 em desenho) | 1 reprovada |
-| 3 | Entrada (splash) | `rascunhos/pf-entrada.html` | em revisao (rodada 2 em desenho) | 1 reprovada |
+| 3 | Icone (SVG mestre, 16/32/48/256) | `assets/pf-icone-*.svg`, `rascunhos/pf-icone.html` | **APROVADA** (22/11). Gerar .ico com `--makeicon assets/pf-icone-mestre.svg assets/pf-icone-pequeno.svg saida.ico`; SVGs gerados por `gerar-icones.mjs` a partir de tokens.css | 3 |
+| 3 | Entrada (splash) | `rascunhos/pf-entrada.html` | **APROVADA** (22/11). Eventos reais entram por `aoEvento(etapa, resultado)`; DADOS_EXEMPLO e so exemplo | 3 |
 | 4 | Componentes (botao, slider, seletor, abas, campo, tooltip, janela, rolagem, mostrador, aviso, vazio) | `rascunhos/c-*.html` | em desenho (rodada 1) | 0 |
 | 4 | Painel | `rascunhos/pf-painel.html` | a desenhar | 0 |
 | 4 | Iluminacao | `rascunhos/pf-iluminacao.html` | a desenhar | 0 |
