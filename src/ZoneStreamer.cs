@@ -71,6 +71,9 @@ public sealed class ZoneStreamer : IDisposable
     /// <summary>Human-readable state for the screen ("" while idle).</summary>
     public string Status { get; private set; } = "";
     public long FramesSent { get; private set; }
+    private Rgb[] _lastSent = new Rgb[ZoneFx.Zones];
+    /// <summary>The colours of the frame most recently accepted by the keyboard (what the firmware should read back).</summary>
+    public Rgb[] LastWritten() { lock (_gate) return (Rgb[])_lastSent.Clone(); }
     public long LastWriteMs { get; private set; }
     public bool Playing { get { lock (_gate) return _fx != null; } }
 
@@ -189,6 +192,7 @@ public sealed class ZoneStreamer : IDisposable
                 {
                     lock (_gate) { if (_fx != fx) continue; }   // stopped or replaced while this frame was being drawn
                     try { ok = _write((Rgb[])frame.Clone()); } catch { ok = false; }
+                    if (ok) lock (_gate) Array.Copy(frame, _lastSent, frame.Length);   // inside the write lock: Stop() returning means this is final
                 }
                 if (ok)
                 {

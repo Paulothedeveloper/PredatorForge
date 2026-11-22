@@ -47,10 +47,10 @@ public sealed class Engine : IDisposable
     public Snapshot Latest { get; private set; }
     public event Action<Snapshot>? Updated;
 
-    public Engine()
+    public Engine(Settings? settings = null)
     {
         _sensors = new Sensors();
-        _settings = Settings.Load();
+        _settings = settings ?? Settings.Load();
 
         try
         {
@@ -344,6 +344,9 @@ public sealed class Engine : IDisposable
     public bool StartupShowEnabled { get => _settings.StartupShow; set { _settings.StartupShow = value; _settings.Save(); } }
     public bool LightOnStart { get => _settings.LightOnStart; set { _settings.LightOnStart = value; _settings.Save(); } }
     public bool LightOutput => _settings.LightOutput;
+    /// <summary>For the proof tool: the colours of the last frame the keyboard accepted.</summary>
+    public Rgb[] LightLastWritten() => _light.LastWritten();
+    internal void EvaluateLightRulesNow() => EvaluateLightRules();
     /// <summary>The automation's choice while a rule is active ("" = none), for the screen to say so.</summary>
     public string LightAutomationNow { get; private set; } = "";
 
@@ -515,8 +518,7 @@ public sealed class Engine : IDisposable
     public void SetLightRules(IEnumerable<LightRule> rules)
     {
         _settings.Edit(x => x.LightRules = rules.Where(r => LightAutomation.Triggers.Contains(r.Trigger)).Take(12).ToList());
-        _settings.Save();
-        _ruleOutcome = Unset;   // forces a new decision on the next poll
+        _settings.Save();   // the next poll decides again; _ruleOutcome keeps what is applied now, so removing the active rule gives the keyboard back
     }
 
     private const string Unset = "@unset";

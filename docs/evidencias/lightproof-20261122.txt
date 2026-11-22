@@ -1,0 +1,58 @@
+LightProof 2026-11-22T08:22:57.6396438-04:00
+ventoinhas ANTES: cpu=Auto gpu=Auto
+teclado ANTES: zonas=FF0000 FF0000 FF0000 FF0000 brilho=30
+PASS  cor fixa por zona (4 cores) confirmada pela leitura 
+PASS  brilho 60 lido de volta 
+PASS  efeito do teclado Breath aceito e parametros lidos de volta 
+PASS  efeito do teclado Neon aceito e parametros lidos de volta 
+PASS  efeito do teclado Wave aceito e parametros lidos de volta 
+PASS  efeito do teclado Shifting aceito e parametros lidos de volta 
+PASS  efeito do teclado Zoom aceito e parametros lidos de volta 
+PASS  efeito nitro-drift: a leitura do firmware e o ultimo quadro enviado coincidem enviado=F3FF00 FF7600 FF001F FF00B3 lido=F3FF00 FF7600 FF001F FF00B3
+      tela == quadro enviado em 10 de 12 amostras
+PASS  efeito nitro-sweep: a leitura do firmware e o ultimo quadro enviado coincidem enviado=ECE6DA ECE6DA ECE6DA ECE6DA lido=ECE6DA ECE6DA ECE6DA ECE6DA
+      tela == quadro enviado em 11 de 12 amostras
+PASS  efeito nitro-scanner: a leitura do firmware e o ultimo quadro enviado coincidem enviado=0A0302 2D0F08 DD4D29 0A0302 lido=0A0302 2D0F08 DD4D29 0A0302
+      tela == quadro enviado em 10 de 12 amostras
+PASS  efeito nitro-fill: a leitura do firmware e o ultimo quadro enviado coincidem enviado=F2542D 000000 000000 000000 lido=F2542D 000000 000000 000000
+      tela == quadro enviado em 8 de 12 amostras
+PASS  efeito nitro-lava: a leitura do firmware e o ultimo quadro enviado coincidem enviado=C2674E DDD2C7 D2CDC2 BE9382 lido=C2674E DDD2C7 D2CDC2 BE9382
+      tela == quadro enviado em 11 de 12 amostras
+PASS  efeito nitro-party: a leitura do firmware e o ultimo quadro enviado coincidem enviado=8FFF00 8A0046 0B0030 374700 lido=8FFF00 8A0046 0B0030 374700
+      tela == quadro enviado em 10 de 12 amostras
+PASS  efeito nitro-siren: a leitura do firmware e o ultimo quadro enviado coincidem enviado=0F0000 0F0000 00020F 00020F lido=0F0000 0F0000 00020F 00020F
+      tela == quadro enviado em 11 de 12 amostras
+PASS  efeito nitro-ocean: a leitura do firmware e o ultimo quadro enviado coincidem enviado=0077A3 0085AA 008EAF 006E9E lido=0077A3 0085AA 008EAF 006E9E
+      tela == quadro enviado em 10 de 12 amostras
+PASS  efeito nitro-embers: a leitura do firmware e o ultimo quadro enviado coincidem enviado=FF7F06 FFC41F FFC01E FFAB16 lido=FF7F06 FFC41F FFC01E FFAB16
+      tela == quadro enviado em 10 de 12 amostras
+PASS  efeito nitro-day: a leitura do firmware e o ultimo quadro enviado coincidem enviado=DBC186 F6BF65 FFA84C FF8737 lido=DBC186 F6BF65 FFA84C FF8737
+      tela == quadro enviado em 10 de 12 amostras
+PASS  efeito nitro-music-zones: a leitura do firmware e o ultimo quadro enviado coincidem enviado=130704 130704 130704 130704 lido=130704 130704 130704 130704
+      tela == quadro enviado em 12 de 12 amostras
+PASS  efeito nitro-beat: a leitura do firmware e o ultimo quadro enviado coincidem enviado=240D07 240D07 240D07 240D07 lido=240D07 240D07 240D07 240D07
+      tela == quadro enviado em 12 de 12 amostras
+PASS  efeito nitro-type-flash: a leitura do firmware e o ultimo quadro enviado coincidem enviado=000000 000000 000000 000000 lido=000000 000000 000000 000000
+      tela == quadro enviado em 12 de 12 amostras
+PASS  efeito nitro-type-ripple: a leitura do firmware e o ultimo quadro enviado coincidem enviado=000000 000000 000000 000000 lido=000000 000000 000000 000000
+      tela == quadro enviado em 12 de 12 amostras
+PASS  efeito nitro-type-heat: a leitura do firmware e o ultimo quadro enviado coincidem enviado=000000 000000 000000 000000 lido=000000 000000 000000 000000
+      tela == quadro enviado em 12 de 12 amostras
+PASS  efeito nitro-type-speed: a leitura do firmware e o ultimo quadro enviado coincidem enviado=49190E 49190E 49190E 49190E lido=49190E 49190E 49190E 49190E
+      tela == quadro enviado em 12 de 12 amostras
+PASS  efeito sequence: a leitura do firmware e o ultimo quadro enviado coincidem enviado=FF0000 FF0000 FF0000 FF0000 lido=FF0000 FF0000 FF0000 FF0000
+      tela == quadro enviado em 9 de 12 amostras
+PASS  apagar as luzes: 4 zonas lidas como 000000 
+PASS  devolver ao teclado (onda de fabrica) aceito 
+PASS  so previa: nada e gravado no teclado lido=FF0000 00FF00 0000FF FFFFFF
+PASS  so previa: a escolha fica lembrada 
+PASS  ligar o controle reaplica a escolha salva 
+PASS  show de abertura inicia 
+PASS  durante o show o app toca quadros 
+PASS  depois do show volta a cor salva (leitura de volta) lido=FF0000 00FF00 0000FF FFFFFF
+PASS  regra de energia aplica o perfil escolhido (leitura de volta) lido=0000FF 0000FF 0000FF 0000FF
+PASS  a escolha salva do usuario nao foi trocada pela regra 
+PASS  sem regra a escolha do usuario volta lido=FF0000 00FF00 0000FF FFFFFF
+PASS  ventoinhas iguais antes e depois (nao foram tocadas) Auto/Auto
+restauracao das cores fixas: confirmada pela leitura (FF0000 FF0000 FF0000 FF0000)
+RESULTADO: 36 ok, 0 falha(s)

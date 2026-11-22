@@ -488,61 +488,7 @@
                     <StackPanel><TextBlock Text="PREDATORFORGE / QUATRO ZONAS" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="ILUMINAÇÃO"/></TextBlock></StackPanel>
 
                     <!-- teclado de 4 zonas pelo firmware Acer (provado no PHN16-72) -->
-                    <StackPanel x:Name="LightZones" Visibility="Collapsed">
-                        <TextBlock Text="ZONAS DO TECLADO · CLIQUE PARA ESCOLHER QUAIS RECEBEM A COR" Style="{StaticResource SectionTitle}"/>
-                        <UniformGrid x:Name="ZonePanel" Rows="1" Columns="4" Margin="0,0,-12,14"/>
-
-                        <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="COR" Style="{StaticResource Lbl}" Margin="0,0,0,10"/>
-                                <WrapPanel x:Name="KbSwatchPanel"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                    <TextBlock Text="#" Foreground="{StaticResource Muted}" FontSize="15" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox x:Name="KbHexBox" Width="104" MaxLength="6" CharacterCasing="Upper" VerticalAlignment="Center" KeyDown="KbHex_KeyDown"/>
-                                    <Button Content="Usar esta cor" Style="{StaticResource Ghost}" Click="KbHex_Click" Margin="10,0,0,0" FontSize="12"/>
-                                    <TextBlock x:Name="KbHexNote" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </local:TileBorder>
-
-                        <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="EFEITO" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
-                                <WrapPanel x:Name="KbEffectPanel"/>
-                                <TextBlock x:Name="KbEffectNote" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,14"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock x:Name="KbBrightLbl" Text="BRILHO  100%" Style="{StaticResource Lbl}"/>
-                                        <Slider x:Name="KbBrightSlider" Minimum="0" Maximum="100" Value="100" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" x:Name="KbSpeedBox">
-                                        <TextBlock x:Name="KbSpeedLbl" Text="VELOCIDADE  5" Style="{StaticResource Lbl}"/>
-                                        <Slider x:Name="KbSpeedSlider" Minimum="1" Maximum="9" Value="5" IsSnapToTickEnabled="True" TickFrequency="1" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="4" x:Name="KbDirBox">
-                                        <TextBlock Text="DIREÇÃO DA ONDA" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
-                                        <WrapPanel x:Name="KbDirPanel"/>
-                                    </StackPanel>
-                                </Grid>
-                            </StackPanel>
-                        </local:TileBorder>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                            <Button x:Name="KbApplyBtn" Content="Aplicar no teclado" Style="{StaticResource PrimaryBtn}" Click="KbApply_Click"/>
-                            <Button x:Name="KbReloadBtn" Content="Reler do teclado" Style="{StaticResource Ghost}" Click="KbReload_Click" Margin="10,0,0,0" FontSize="12"/>
-                        </StackPanel>
-                        <Border Style="{StaticResource Notice}" Margin="0,0,0,14">
-                            <TextBlock x:Name="KbStatus" Text="Lendo o teclado..." Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
-                        </Border>
-
-                        <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
-                            <StackPanel>
-                                <CheckBox x:Name="Backlight30Chk" Content="Apagar a luz do teclado após 30 s sem uso" IsEnabled="False"/>
-                                <TextBlock x:Name="Backlight30Note" Text="Lendo..." Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                            </StackPanel>
-                        </local:TileBorder>
-                    </StackPanel>
+                    <StackPanel x:Name="LightZones" Visibility="Collapsed"/>
 
                     <!-- outros modelos: LampArray do Windows, quando o teclado expoe o padrao -->
                     <local:TileBorder x:Name="LightSwatches" Style="{StaticResource Tile}" Margin="0,0,0,14" Visibility="Collapsed">

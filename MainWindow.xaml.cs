@@ -337,7 +337,7 @@ public partial class MainWindow : Window
         if (_engine == null || _engine.ControlAvailable)
         {
             LightZones.Visibility = Visibility.Visible;
-            BuildKbPanel();
+            LightZones.Children.Add(new LightingPanel(_engine, this));
             return;
         }
         Windows.Devices.Lights.LampArray? la = null;
