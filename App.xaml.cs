@@ -34,6 +34,9 @@ public partial class App : Application
         int ki = Array.IndexOf(e.Args, "--kbzones");
         if (ki >= 0 && ki + 1 < e.Args.Length) { KbZonesTest(e.Args[ki + 1], ki + 2 < e.Args.Length ? e.Args[ki + 2] : "100"); Shutdown(); return; }
         // --lightcheck: prova no hardware o caminho das telas de Iluminacao e Sistema sem mudar nada visivel.
+        // --makeicon <mestre.svg> <pequeno.svg> <saida.ico>: gera o .ico de varios tamanhos a partir dos SVG aprovados.
+        int mi = Array.IndexOf(e.Args, "--makeicon");
+        if (mi >= 0 && mi + 3 < e.Args.Length) { MakeIcon(e.Args[mi + 1], e.Args[mi + 2], e.Args[mi + 3]); Shutdown(); return; }
         if (e.Args.Contains("--lightcheck")) { LightCheck(); Shutdown(); return; }
         // --zonefx: cada efeito de teclado (os do app e os do proprio teclado) gravado e lido de volta; termina em cores fixas.
         if (e.Args.Contains("--zonefx")) { ZoneFxCheck(); Shutdown(); return; }
@@ -273,6 +276,51 @@ public partial class App : Application
         }
         catch (Exception ex) { sb.AppendLine("servico FALHOU: " + ex.Message); }
         File.WriteAllText(Path.Combine(dir, "lightcheck.txt"), sb.ToString());
+    }
+
+    /// <summary>
+    /// Builds the application icon from the approved SVG sources: the small drawing for 16, 24 and 32 px
+    /// (fewer, thicker shapes) and the master for 48 px and up. Only what those files use is understood:
+    /// path elements with fill, d, fill-rule and "translate(x y) scale(k)".
+    /// </summary>
+    private static void MakeIcon(string masterSvg, string smallSvg, string outIco)
+    {
+        static (double box, List<(System.Windows.Media.Brush fill, System.Windows.Media.Geometry shape)> paths) Load(string file)
+        {
+            var doc = System.Xml.Linq.XDocument.Load(file);
+            var root = doc.Root!;
+            double box = double.Parse(root.Attribute("viewBox")!.Value.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
+            var list = new List<(System.Windows.Media.Brush, System.Windows.Media.Geometry)>();
+            foreach (var el in root.Elements().Where(x => x.Name.LocalName == "path"))
+            {
+                var geo = System.Windows.Media.Geometry.Parse((el.Attribute("fill-rule")?.Value == "evenodd" ? "F0 " : "F1 ") + el.Attribute("d")!.Value).Clone();
+                var m = System.Text.RegularExpressions.Regex.Match(el.Attribute("transform")?.Value ?? "", @"translate\(([-\d.]+)[ ,]+([-\d.]+)\)\s*scale\(([-\d.]+)\)");
+                if (m.Success)
+                {
+                    double P(int i) => double.Parse(m.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    var t = new System.Windows.Media.TransformGroup();
+                    t.Children.Add(new System.Windows.Media.ScaleTransform(P(3), P(3)));
+                    t.Children.Add(new System.Windows.Media.TranslateTransform(P(1), P(2)));
+                    geo.Transform = t;
+                }
+                geo.Freeze();
+                var brush = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(el.Attribute("fill")!.Value)!;
+                brush.Freeze();
+                list.Add((brush, geo));
+            }
+            return (box, list);
+        }
+        var master = Load(masterSvg); var small = Load(smallSvg);
+        void Draw(System.Windows.Media.DrawingContext dc, int size)
+        {
+            var src = size <= 32 ? small : master;
+            dc.PushTransform(new System.Windows.Media.ScaleTransform(size / src.box, size / src.box));
+            foreach (var (fill, shape) in src.paths) dc.DrawGeometry(fill, null, shape);
+            dc.Pop();
+        }
+        Ui.IconWriter.Save(outIco, Draw);
+        foreach (int size in new[] { 16, 32, 48, 256 })
+            Ui.IconWriter.SavePng(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(outIco))!, $"icone-{size}.png"), Draw, size);
     }
 
     private static void KbDemo()
