@@ -31,29 +31,28 @@ public partial class MainWindow
     /// Liga um CheckBox a um ajuste liga/desliga do servico da Acer: le o estado, e a cada clique
     /// grava e confere por leitura. Se a leitura nao confirmar, a caixa volta ao que o servico diz.
     /// </summary>
-    private async void WireAgentToggle(System.Windows.Controls.CheckBox chk, TextBlock note, string fn)
+    private async void WireAgentToggle(RockerSwitch sw, TextBlock note, string fn)
     {
         string Label(bool on) => on ? "Ligado" : "Desligado";
         bool? now = await Task.Run(() => AcerAgent.GetToggle(fn));
-        chk.IsChecked = now == true;
-        chk.IsEnabled = now != null;
-        note.Text = now == null ? "Sem leitura: o recurso não existe neste modelo ou o serviço da Acer está parado." : Label(now.Value) + " (lido do serviço da Acer).";
-        chk.Click += async (_, _) =>
+        sw.IsOn = now == true;
+        sw.State = now == null ? SwitchState.Locked : SwitchState.Idle;
+        note.Text = now == null ? "Só leitura: o recurso não existe neste modelo ou o serviço da Acer está parado." : Label(now.Value) + " (lido do serviço da Acer).";
+        sw.Requested += async want =>
         {
-            bool want = chk.IsChecked == true;
-            chk.IsEnabled = false;
-            note.Text = "Gravando...";
+            sw.State = SwitchState.Pending;   // the face stays "checking" until the read-back answers
+            note.Text = "conferindo...";
             bool ok = await Task.Run(() => AcerAgent.SetToggle(fn, want));
             bool? after = await Task.Run(() => AcerAgent.GetToggle(fn));
-            chk.IsChecked = after ?? !want;
-            chk.IsEnabled = after != null;
+            if (after != null) sw.IsOn = after.Value;
+            sw.State = ok ? SwitchState.Idle : SwitchState.Refused;
             note.Text = ok ? Label(want) + " · confirmado pela leitura."
-                : after == null ? "Não confirmado: o serviço da Acer parou de responder."
-                : "Não confirmado: o serviço continua informando " + Label(after.Value).ToLowerInvariant() + ".";
+                : after == null ? "Recusado: o serviço da Acer parou de responder."
+                : "Recusado: o serviço continua informando " + Label(after.Value).ToLowerInvariant() + ".";
         };
     }
 
-    private FrameworkElement AgentRow(string title, string desc, out TextBlock note, System.Windows.Controls.CheckBox? chk)
+    private FrameworkElement AgentRow(string title, string desc, out TextBlock note, RockerSwitch? chk)
     {
         var grid = new Grid { Margin = new Thickness(0, 12, 0, 12) };
         grid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -68,7 +67,6 @@ public partial class MainWindow
         {
             chk.VerticalAlignment = VerticalAlignment.Center;
             chk.Margin = new Thickness(18, 0, 0, 0);
-            chk.IsEnabled = false;
             Grid.SetColumn(chk, 1);
             grid.Children.Add(chk);
         }
@@ -82,7 +80,8 @@ public partial class MainWindow
 
         foreach (var (fn, title, desc) in SysToggles)
         {
-            var chk = new System.Windows.Controls.CheckBox { ToolTip = title };
+            var chk = new RockerSwitch { ToolTip = title };
+            System.Windows.Automation.AutomationProperties.SetName(chk, title);
             AgentList.Children.Add(AgentRow(title, desc, out var note, chk));
             WireAgentToggle(chk, note, fn);
         }
