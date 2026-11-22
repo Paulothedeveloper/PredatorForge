@@ -4,6 +4,10 @@
              xmlns:local="clr-namespace:PredatorForge"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Tokens.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
         <!-- paleta + fonte aprovadas (carvao, papel, cinza quente, Brasa; Chakra Petch) para os controles do app inteiro -->
         <SolidColorBrush x:Key="A.Fg" Color="#ECE6DA"/>
         <SolidColorBrush x:Key="A.Muted" Color="#9C9588"/>
@@ -149,5 +153,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>
