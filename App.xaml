@@ -110,6 +110,30 @@
             </Style.Triggers>
         </Style>
 
+        <!-- TEXTBOX custom (default = caixa branca do Windows) -->
+        <Style TargetType="TextBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{StaticResource A.Fg}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource A.Fg}"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource A.Accent}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="b" Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Stroke}" BorderThickness="1" CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource A.Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- TOOLTIP custom (default = balão amarelo do Windows) -->
         <Style TargetType="ToolTip">
             <Setter Property="Foreground" Value="{StaticResource A.Fg}"/>

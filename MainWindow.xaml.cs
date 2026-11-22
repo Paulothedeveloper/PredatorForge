@@ -291,6 +291,7 @@ public partial class MainWindow : Window
 
         if (tag == "Sensors" && _engine != null) { try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { } }
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
+        if (tag == "System") BuildSystemPanel();
         if (tag == "Battery") { try { BatteryStatsList.ItemsSource = BatteryInfo.Read(); } catch { } }
         if (tag == "Light") BuildLightPanel();
         if (tag == "Settings")
@@ -326,6 +327,13 @@ public partial class MainWindow : Window
     {
         if (_lightBuilt) return;
         _lightBuilt = true;
+        // Firmware Acer presente (ou modo demonstracao): teclado de 4 zonas. Senao, LampArray.
+        if (_engine == null || _engine.ControlAvailable)
+        {
+            LightZones.Visibility = Visibility.Visible;
+            BuildKbPanel();
+            return;
+        }
         Windows.Devices.Lights.LampArray? la = null;
         try { la = await KbLamp.GetKeyboardAsync(); } catch { }
         bool has = la != null && la.IsConnected;

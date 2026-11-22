@@ -33,6 +33,8 @@ public partial class App : Application
         if (e.Args.Contains("--kbdemo")) { KbDemo(); Shutdown(); return; }
         int ki = Array.IndexOf(e.Args, "--kbzones");
         if (ki >= 0 && ki + 1 < e.Args.Length) { KbZonesTest(e.Args[ki + 1], ki + 2 < e.Args.Length ? e.Args[ki + 2] : "100"); Shutdown(); return; }
+        // --lightcheck: prova no hardware o caminho das telas de Iluminacao e Sistema sem mudar nada visivel.
+        if (e.Args.Contains("--lightcheck")) { LightCheck(); Shutdown(); return; }
         if (e.Args.Contains("--probe")) { Probe(); Shutdown(); return; }
         if (e.Args.Contains("--discover")) { Discover(); Shutdown(); return; }
         if (e.Args.Contains("--render")) { Render(); Shutdown(); return; }
@@ -212,6 +214,53 @@ public partial class App : Application
         }
         catch (Exception ex) { sb.AppendLine("ERRO: " + ex.Message); }
         finally { File.AppendAllText(Path.Combine(dir, "log.txt"), sb.ToString()); }
+    }
+
+    /// <summary>
+    /// Runs the exact code the Lighting and System screens use, against the hardware, and logs it:
+    /// reads the keyboard, re-applies the SAME state when it is static (no visible change) with
+    /// read-back, then flips "backlight off after 30 s" and puts it back. Ends as it started.
+    /// </summary>
+    private static void LightCheck()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "predatorforge-kb");
+        Directory.CreateDirectory(dir);
+        var sb = new StringBuilder();
+        sb.AppendLine($"LightCheck {DateTime.Now:o}");
+        try
+        {
+            using var w = new AcerWmi();
+            string Hex(byte[] b) => string.Join(" ", b.Select(x => x.ToString("X2")));
+            var raw = w.GetKbBacklightRaw(0);
+            var st = KbZones.Read(w, AcerWmi.KbMode.Static);
+            sb.AppendLine($"lido: zonas={string.Join(" ", st.Zones)} brilho={st.Brightness} bruto={Hex(raw)}");
+            // Static buffers read back with speed 0 and direction 0; an effect has both set.
+            if (raw[0] == 0 && raw[3] == 0)
+            {
+                var problem = KbZones.Apply(w, st with { Mode = AcerWmi.KbMode.Static });
+                sb.AppendLine("reaplicar o mesmo estado fixo: " + (problem ?? "confirmado pela leitura"));
+                var after = KbZones.Read(w, AcerWmi.KbMode.Static);
+                sb.AppendLine($"depois: zonas={string.Join(" ", after.Zones)} brilho={after.Brightness} bruto={Hex(w.GetKbBacklightRaw(0))}");
+            }
+            else sb.AppendLine("um efeito esta rodando: nada foi gravado no teclado (so leitura).");
+        }
+        catch (Exception ex) { sb.AppendLine("teclado FALHOU: " + ex.Message); }
+
+        try
+        {
+            sb.AppendLine($"servico Acer: versao {AcerAgent.Version() ?? "sem resposta"}");
+            foreach (var fn in AcerAgent.Toggles.Keys) sb.AppendLine($"  {fn} = {AcerAgent.GetToggle(fn)?.ToString() ?? "sem leitura"}");
+            sb.AppendLine($"  GPU_MODE (so leitura) = {AcerAgent.ReadData("GPU_MODE")?["mode"]?.ToString() ?? "sem leitura"}");
+            if (AcerAgent.GetToggle("BACKLIGHT_30S") is { } before)
+            {
+                sb.AppendLine($"BACKLIGHT_30S antes={before}");
+                sb.AppendLine($"  gravar {!before}: confirmado={AcerAgent.SetToggle("BACKLIGHT_30S", !before)}");
+                sb.AppendLine($"  restaurar {before}: confirmado={AcerAgent.SetToggle("BACKLIGHT_30S", before)}");
+                sb.AppendLine($"BACKLIGHT_30S depois={AcerAgent.GetToggle("BACKLIGHT_30S")}");
+            }
+        }
+        catch (Exception ex) { sb.AppendLine("servico FALHOU: " + ex.Message); }
+        File.WriteAllText(Path.Combine(dir, "lightcheck.txt"), sb.ToString());
     }
 
     private static void KbDemo()
@@ -675,26 +724,38 @@ public partial class App : Application
                 new("GPU Core Clock", "2355 MHz", "210 MHz", "2580 MHz"),
             }),
         };
-        _ = demoSensors;
-        var w = new MainWindow(null, demo)
+        // Uma imagem por tela, em %TEMP%\predatorforge-render. Iluminacao e Sistema leem o
+        // servico da Acer em segundo plano, por isso a espera antes da captura.
+        var outDir = Path.Combine(Path.GetTempPath(), "predatorforge-render");
+        Directory.CreateDirectory(outDir);
+        foreach (var panel in new[] { "Dash", "Sensors", "Fans", "Battery", "Light", "System", "Settings" })
         {
-            WindowStartupLocation = WindowStartupLocation.Manual,
-            Left = -4000,
-            Top = -4000,
-            ShowInTaskbar = false
-        };
-        w.Show();
-        w.UpdateLayout();
+            var w = new MainWindow(null, demo, panel, demoSensors)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -4000,
+                Top = -4000,
+                ShowInTaskbar = false
+            };
+            w.Show();
+            var until = DateTime.UtcNow.AddMilliseconds(panel is "Light" or "System" ? 3500 : 600);
+            while (DateTime.UtcNow < until)
+            {
+                w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                System.Threading.Thread.Sleep(30);
+            }
+            w.UpdateLayout();
 
-        int width = (int)w.ActualWidth, height = (int)w.ActualHeight;
-        var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
-            width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-        rtb.Render(w);
-        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
-        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
-        using (var fs = File.Create(Path.Combine(Path.GetTempPath(), "predatorforge-ui.png")))
-            enc.Save(fs);
-        w.Close();
+            int width = (int)w.ActualWidth, height = (int)w.ActualHeight;
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            rtb.Render(w);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+            using (var fs = File.Create(Path.Combine(outDir, panel + ".png")))
+                enc.Save(fs);
+            w.Close();
+        }
     }
 
     private static void TryRead(StringBuilder sb, AcerWmi w, string method, uint input, Func<ulong, string> fmt)

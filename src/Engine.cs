@@ -199,6 +199,26 @@ public sealed class Engine : IDisposable
         _battery.SetLimiter(on); _settings.BatteryLimiter = on; _settings.Save(); Refresh();
     }
 
+    // ---- keyboard light (4 zones). Not a fan write, so it does not go through the guard. ----
+    public KbLightState? ReadKeyboard()
+    {
+        if (_wmi == null) return null;
+        try { return KbZones.Read(_wmi, (AcerWmi.KbMode)_settings.KbMode); } catch { return null; }
+    }
+
+    /// <summary>Null = applied and confirmed by read-back; otherwise the reason.</summary>
+    public string? ApplyKeyboard(KbLightState s)
+    {
+        if (_wmi == null) return "controle Acer indisponível neste PC";
+        try
+        {
+            var problem = KbZones.Apply(_wmi, s);
+            if (problem == null) { _settings.KbMode = (int)s.Mode; _settings.Save(); }
+            return problem;
+        }
+        catch (Exception e) { return e.Message; }
+    }
+
     private void Refresh() { try { Latest = Read(); Updated?.Invoke(Latest); } catch { } }
 
     /// <summary>Stops everything and hands the fans back to firmware Auto. Safe to call more than once.</summary>

@@ -53,6 +53,16 @@ public static class AcerAgent
         return r != null && Ok(r) && GetToggle(function) == on;
     }
 
+    /// <summary>
+    /// Read-only "data" of a function; capability = the SUPPORT_* questions. Null when the model
+    /// does not have it or the service is down. Never writes.
+    /// </summary>
+    public static JsonNode? ReadData(string function, bool capability = false)
+    {
+        var r = Call(capability ? Initialization : GetUpdatedData, function, null);
+        return r != null && Ok(r) ? r["data"] : null;
+    }
+
     private static bool Ok(JsonNode r) => r["result"]?.ToString() == "0";
 
     private static JsonNode? Call(uint packetId, string function, JsonObject? parameter)

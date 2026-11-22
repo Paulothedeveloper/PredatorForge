@@ -15,6 +15,7 @@ public sealed class Settings
     public int GpuFanPct { get; set; } = 50;
     public bool BatteryLimiter { get; set; }
     public bool ClosePredatorSense { get; set; } = true;   // two apps writing profile/fans fight each other
+    public int KbMode { get; set; }                         // last keyboard effect applied here (the firmware does not report it)
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
 
     private static string Dir => Path.Combine(
