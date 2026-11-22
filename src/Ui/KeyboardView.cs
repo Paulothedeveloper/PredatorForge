@@ -22,8 +22,13 @@ using PredatorForge.Ui;
 
 namespace PredatorForge;
 
-/// <summary>Where every key sits, in layout units (a key pitch is 64.3), and which of the four lighting zones lies under it.</summary>
-public static class KeyboardLayout
+/// <summary>
+/// Where every key sits, in layout units (a key pitch is 64.3), and which of the four lighting zones lies under it.
+/// ABNT2 (Brazil, the default: it is the layout of the owner's keyboard) and ANSI differ in the keys around Enter and the left/right Shift.
+/// The zone of a key is the zone its CENTRE falls in (x boundaries below, from RaptorSense for the PH16-71): NOT confirmed on the PHN16-72
+/// (the firmware cannot say which keys a zone lights); check with  --kbzones FF0000,00FF00,0000FF,FFFFFF 100  and edit <see cref="ZoneStarts"/>.
+/// </summary>
+public sealed class KeyboardLayout
 {
     public readonly record struct Cap(string Label, double X, double Y, double W, double H, int Zone);
 
@@ -33,13 +38,30 @@ public static class KeyboardLayout
     /// <summary>Left edge of zones 2, 3 and 4 (the main block is about 945 wide; the numpad and arrows are zone 4).</summary>
     public static readonly double[] ZoneStarts = { 315, 630, 950 };
 
-    public static IReadOnlyList<Cap> Caps { get; } = Build();
-    public static double Width { get; } = Caps.Max(c => c.X + c.W);
-    public static double Height { get; } = Caps.Max(c => c.Y + c.H);
+    public string Name { get; }
+    public IReadOnlyList<Cap> Caps { get; }
+    public double Width { get; }
+    public double Height { get; }
+
+    public static readonly string[] Names = { "ABNT2", "ANSI" };
+    private static readonly Dictionary<string, KeyboardLayout> Cache = new();
+    public static KeyboardLayout Named(string? name)
+    {
+        name = string.Equals(name, "ANSI", StringComparison.OrdinalIgnoreCase) ? "ANSI" : "ABNT2";
+        lock (Cache) return Cache.TryGetValue(name, out var l) ? l : Cache[name] = new KeyboardLayout(name);
+    }
 
     public static int ZoneAt(double centerX) { int z = 0; while (z < ZoneStarts.Length && centerX >= ZoneStarts[z]) z++; return z; }
 
-    private static List<Cap> Build()
+    private KeyboardLayout(string name)
+    {
+        Name = name;
+        Caps = Build(name == "ABNT2");
+        Width = Caps.Max(c => c.X + c.W);
+        Height = Caps.Max(c => c.Y + c.H);
+    }
+
+    private static List<Cap> Build(bool abnt2)
     {
         var list = new List<Cap>();
         void Add(string label, double x, double y, double w, double h)
@@ -47,7 +69,7 @@ public static class KeyboardLayout
             bool arrow = label is "▲" or "▼" or "◀" or "▶";
             list.Add(new Cap(label, x, y, w, h, arrow ? 3 : ZoneAt(x + w / 2)));
         }
-        void Run(IEnumerable<string> labels, double startX, double y) { int i = 0; foreach (var l in labels) Add(l, startX + i++ * Pitch, y, KeyW, RowH); }
+        void Run(IEnumerable<string> labels, double startX, double y, double pitch = Pitch, double w = KeyW) { int i = 0; foreach (var l in labels) Add(l, startX + i++ * pitch, y, w, RowH); }
 
         string[] fRow = { "Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "PrtSc", "Ins", "Del" };
         double[] fX = { 0, 69, 126, 183, 240, 309, 366, 423, 480, 549, 606, 663, 720, 789, 846, 903 };
@@ -55,19 +77,35 @@ public static class KeyboardLayout
         string[] media = { "Prev", "Play", "Next", "Pwr" };
         for (int i = 0; i < media.Length; i++) Add(media[i], NumpadX[i], 0, FW, FRowH);
 
-        Add("`", 0, Row1, 50, RowH); Run(new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" }, 57, Row1); Add("Bksp", 828, Row1, 117, RowH);
-        Add("Tab", 0, Row2, 75, RowH); Run(new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]" }, 87, Row2); Add("\\", 859, Row2, 86, RowH);
-        Add("Caps", 0, Row3, 87, RowH); Run(new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'" }, 97, Row3); Add("Enter", 805, Row3, 140, RowH);
-        Add("Shift", 0, Row4, 117, RowH); Run(new[] { "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/" }, 129, Row4); Add("Shift", 773, Row4, 112, RowH); Add("▲", 897, Row4, 50, RowH);
-        Run(new[] { "Ctrl", "Fn", "Win", "Alt" }, 0, Row5); Add("", 257, Row5, 312, RowH); Run(new[] { "Alt", "Menu" }, 580, Row5); Add("Ctrl", 709, Row5, 110, RowH);
+        if (abnt2)
+        {
+            // Row 1: ' " 1 2 ... 0 - = Backspace
+            Add("'\"", 0, Row1, 50, RowH); Run(new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" }, 57, Row1); Add("Bksp", 828, Row1, 117, RowH);
+            // Row 2: Tab Q..P  ´ `  [ {   and the top of the tall Enter
+            Add("Tab", 0, Row2, 75, RowH); Run(new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "´", "[" }, 87, Row2); Add("", 859, Row2, 86, RowH + (Row3 - Row2 - RowH));
+            // Row 3: Caps A..L Ç ~ ^  ] }   and the foot of Enter (the Enter is one L-shaped key: two caps, one label)
+            Add("Caps", 0, Row3, 87, RowH); Run(new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L", "Ç", "~", "]" }, 97, Row3); Add("Enter", 869, Row3, 76, RowH);
+            // Row 4: short Shift, the extra \ | key, Z..; and the extra / ? key, Shift. Keys are a little narrower to fit twelve between the Shifts.
+            Add("Shift", 0, Row4, 66, RowH); Run(new[] { "\\", "Z", "X", "C", "V", "B", "N", "M", ",", ".", ";", "/" }, 74, Row4, 58.5, 48); Add("Shift", 773, Row4, 112, RowH);
+        }
+        else
+        {
+            Add("`", 0, Row1, 50, RowH); Run(new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" }, 57, Row1); Add("Bksp", 828, Row1, 117, RowH);
+            Add("Tab", 0, Row2, 75, RowH); Run(new[] { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]" }, 87, Row2); Add("\\", 859, Row2, 86, RowH);
+            Add("Caps", 0, Row3, 87, RowH); Run(new[] { "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'" }, 97, Row3); Add("Enter", 805, Row3, 140, RowH);
+            Add("Shift", 0, Row4, 117, RowH); Run(new[] { "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/" }, 129, Row4); Add("Shift", 773, Row4, 112, RowH);
+        }
+        Add("▲", 897, Row4, 50, RowH);
+        Run(new[] { "Ctrl", "Fn", "Win", "Alt" }, 0, Row5); Add("", 257, Row5, 312, RowH); Run(new[] { abnt2 ? "Alt Gr" : "Alt", "Menu" }, 580, Row5); Add("Ctrl", 709, Row5, 110, RowH);
         Add("◀", 832, Row5, 50, RowH); Add("▼", 897, Row5, 50, RowH); Add("▶", 961, Row5, 50, RowH);
 
+        // Numpad. The decimal key prints "," on an ABNT2 keyboard (the number pad's extra key, "." , is not placed here: pending check on the real keys).
         string[][] numpad = { new[] { "", "Num", "/", "*" }, new[] { "7", "8", "9", "-" }, new[] { "4", "5", "6", "+" }, new[] { "1", "2", "3" } };
         double[] numpadY = { Row1, Row2, Row3, Row4 };
         for (int r = 0; r < numpad.Length; r++)
             for (int c = 0; c < numpad[r].Length; c++) Add(numpad[r][c], NumpadX[c], numpadY[r], SmallW, RowH);
         Add("Enter", NumpadX[3], Row4, SmallW, Row5 + RowH - Row4);
-        Add("0", NumpadX[1], Row5, SmallW, RowH); Add(".", NumpadX[2], Row5, SmallW, RowH);
+        Add("0", NumpadX[1], Row5, SmallW, RowH); Add(abnt2 ? "," : ".", NumpadX[2], Row5, SmallW, RowH);
         return list;
     }
 }
@@ -83,6 +121,10 @@ public sealed class KeyboardView : FrameworkElement
     private readonly bool[] _selected = new bool[4];
     private int _hover = -1;
     private Typeface? _face;
+    private KeyboardLayout _layout = KeyboardLayout.Named(null);
+
+    /// <summary>"ABNT2" (default) or "ANSI".</summary>
+    public string LayoutName { get => _layout.Name; set { var l = KeyboardLayout.Named(value); if (l != _layout) { _layout = l; InvalidateMeasure(); InvalidateVisual(); } } }
 
     /// <summary>Raised with the zone (0-3) of the key clicked and whether Ctrl was held (add to the selection).</summary>
     public event Action<int, bool>? ZoneClicked;
@@ -99,13 +141,13 @@ public sealed class KeyboardView : FrameworkElement
     public void SetSelection(IEnumerable<int> zones) { Array.Clear(_selected); foreach (var z in zones) if (z is >= 0 and < 4) _selected[z] = true; InvalidateVisual(); }
     public IReadOnlyList<int> Selection => Enumerable.Range(0, 4).Where(z => _selected[z]).ToList();
 
-    private double Scale(Size s) => Math.Min(s.Width / KeyboardLayout.Width, (s.Height - Strip) / KeyboardLayout.Height);
+    private double Scale(Size s) => Math.Min(s.Width / _layout.Width, (s.Height - Strip) / _layout.Height);
     private const double Strip = 22;   // the zone numbers under the keys
 
     protected override Size MeasureOverride(Size a)
     {
-        double w = double.IsInfinity(a.Width) ? KeyboardLayout.Width : a.Width;
-        return new Size(w, w * KeyboardLayout.Height / KeyboardLayout.Width + Strip);
+        double w = double.IsInfinity(a.Width) ? _layout.Width : a.Width;
+        return new Size(w, w * _layout.Height / _layout.Width + Strip);
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -113,14 +155,14 @@ public sealed class KeyboardView : FrameworkElement
         var size = RenderSize;
         double k = Scale(size);
         if (k <= 0) return;
-        double ox = (size.Width - KeyboardLayout.Width * k) / 2;
+        double ox = (size.Width - _layout.Width * k) / 2;
         var pit = Tok.B("pit"); var line = Tok.B("line"); var paper = Tok.B("paper"); var accent = Tok.B("accent");
         dc.DrawRectangle(Tok.B("panel"), null, new Rect(0, 0, size.Width, size.Height));
         _face ??= new Typeface(Tok.Font, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal);
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         double level = _brightness / 100.0;
 
-        foreach (var cap in KeyboardLayout.Caps)
+        foreach (var cap in _layout.Caps)
         {
             var c = _frame[cap.Zone].Scale(level);
             // A key off the light still shows as a key: a dark cap, never a hole.
@@ -137,10 +179,10 @@ public sealed class KeyboardView : FrameworkElement
         }
 
         // Zone strip: where each zone starts and ends, numbered.
-        double top = KeyboardLayout.Height * k + 6;
+        double top = _layout.Height * k + 6;
         for (int z = 0; z < 4; z++)
         {
-            double x0 = z == 0 ? 0 : KeyboardLayout.ZoneStarts[z - 1], x1 = z == 3 ? KeyboardLayout.Width : KeyboardLayout.ZoneStarts[z];
+            double x0 = z == 0 ? 0 : KeyboardLayout.ZoneStarts[z - 1], x1 = z == 3 ? _layout.Width : KeyboardLayout.ZoneStarts[z];
             var c = _frame[z].Scale(level);
             var bar = new Rect(ox + x0 * k + 2, top, (x1 - x0) * k - 4, 6);
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)), null, bar);
@@ -151,11 +193,11 @@ public sealed class KeyboardView : FrameworkElement
 
     private int ZoneAtPoint(Point p)
     {
-        double k = Scale(RenderSize), ox = (RenderSize.Width - KeyboardLayout.Width * k) / 2;
-        foreach (var cap in KeyboardLayout.Caps)
+        double k = Scale(RenderSize), ox = (RenderSize.Width - _layout.Width * k) / 2;
+        foreach (var cap in _layout.Caps)
             if (new Rect(ox + cap.X * k, cap.Y * k, cap.W * k, cap.H * k).Contains(p)) return cap.Zone;
         // The strip under the keys also picks a zone.
-        if (p.Y >= KeyboardLayout.Height * k && p.Y <= RenderSize.Height) return KeyboardLayout.ZoneAt((p.X - ox) / k);
+        if (p.Y >= _layout.Height * k && p.Y <= RenderSize.Height) return KeyboardLayout.ZoneAt((p.X - ox) / k);
         return -1;
     }
 

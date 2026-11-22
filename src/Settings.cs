@@ -23,6 +23,8 @@ public sealed class Settings
     public bool StartupShow { get; set; }
     /// <summary>Apply the saved lighting when the app starts (fixed colours and the keyboard's own effects too, not only app-played ones).</summary>
     public bool LightOnStart { get; set; } = true;
+    /// <summary>Layout drawn on screen: "ABNT2" (default) or "ANSI". Only the drawing; the hardware zones are the same.</summary>
+    public string KeyboardLayoutName { get; set; } = "ABNT2";
     public List<LightRule> LightRules { get; set; } = new();
     public List<FanProfileData> FanProfiles { get; set; } = new();   // empty = the shipped ones are created at start
     public string FanProfile { get; set; } = "Equilibrado";  // the profile used when FanMode is "Curve"

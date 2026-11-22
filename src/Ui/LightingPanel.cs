@@ -178,11 +178,19 @@ public sealed class LightingPanel : StackPanel
     {
         var s = new StackPanel();
         s.Children.Add(Label("TECLADO · PRÉVIA AO VIVO"));
+        var layoutRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        layoutRow.Children.Add(new TextBlock { Text = "Layout desenhado:", Foreground = (Brush)_res.FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+        var layoutBox = new ComboBox { ItemsSource = KeyboardLayout.Names, MinWidth = 110 };
+        _view.LayoutName = _engine?.KeyboardLayoutName ?? "ABNT2";
+        layoutBox.SelectedItem = _view.LayoutName;
+        layoutBox.SelectionChanged += (_, _) => { if (layoutBox.SelectedItem is string n) { _view.LayoutName = n; if (_engine != null) _engine.KeyboardLayoutName = n; } };
+        layoutRow.Children.Add(layoutBox);
+        s.Children.Add(layoutRow);
         s.Children.Add(_view);
         s.Children.Add(new TextBlock
         {
             Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0),
-            Text = "As teclas mostram a cor da zona em que estão (quatro zonas, da esquerda para a direita; setas e bloco numérico na zona 4). "
+            Text = "As teclas mostram a cor da zona em que estão (quatro zonas, da esquerda para a direita; setas e bloco numérico na zona 4). Os limites das zonas no desenho ainda não foram conferidos neste teclado. "
                  + "Os efeitos do aplicativo usam os mesmos quadros que vão ao teclado. Os efeitos do próprio teclado (grupo \"roda sozinho\") têm prévia aproximada: o resultado real só se vê no teclado.",
         });
         return s;

@@ -344,6 +344,7 @@ public sealed class Engine : IDisposable
     public bool StartupShowEnabled { get => _settings.StartupShow; set { _settings.StartupShow = value; _settings.Save(); } }
     public bool LightOnStart { get => _settings.LightOnStart; set { _settings.LightOnStart = value; _settings.Save(); } }
     public bool LightOutput => _settings.LightOutput;
+    public string KeyboardLayoutName { get => _settings.KeyboardLayoutName; set { _settings.KeyboardLayoutName = value; _settings.Save(); } }
     /// <summary>For the proof tool: the colours of the last frame the keyboard accepted.</summary>
     public Rgb[] LightLastWritten() => _light.LastWritten();
     internal void EvaluateLightRulesNow() => EvaluateLightRules();
