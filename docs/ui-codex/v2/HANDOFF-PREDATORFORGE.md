@@ -42,3 +42,10 @@ compacto = x 0,8125 = 52 x 26). Em WPF: Path/Geometry nos mesmos vertices, `View
   aria-checked, rotulo = nome do ajuste, descricao = texto de estado (AutomationProperties.HelpText no WPF).
 - Diferenca vs implementado: substitui qualquer ToggleButton/CheckBox em estilo pilula ou caixa de marcar
   (MainWindow.xaml hoje so tem ToggleButtons de navegacao/segmento, que nao sao o interruptor).
+
+## Ordem e avisos do coordenador (22/11)
+- Prioridade apos as pecas em revisao: `rascunhos/pf-iluminacao.html` (teclado de 4 zonas ao vivo + todos os efeitos), pedido pelo implementador.
+- Branding vai enviar `docs/branding/ADEQUACAO-DESIGN.md`; quando chegar, adequar tokens/tipografia/icone/entrada/tom e registrar aqui o que mudou. Pecas ja APROVADAS nao sao refeitas sem essa adequacao.
+- Skill dona por fase: `docs/branding/MATRIZ-SKILLS-DESIGN.md` (telas = impeccable craft; movimento = motion-design; critica = revisor Codex).
+- Regras novas do Paulo (22/11), na RUBRICA como A6 e A7: previa animada obrigatoria onde algo muda (Iluminacao: efeito ao vivo no teclado de 4 zonas respondendo a velocidade/direcao/cor/brilho; Ventoinhas: marcador temp/rpm + marca girando + previa da curva; respeita ?mov=0 e reduced-motion) e proibido checkbox/marcar-desmarcar (so interruptor ou seletor proprio). Pecas ja APROVADAS (interruptor, icone, entrada) nao tem checkbox. Ventoinhas: previa ao mover pontos e giro ja existem; a verificacao A6/A7 entra na rodada 4.
+- Adequacao de marca recebida (docs/branding/ADEQUACAO-DESIGN.md): forma nao muda; tokens --heat-1..4 (regua de calor em degraus no mostrador) e --d-previa acrescentados; previa rotulada "Previa" antes do clique (A6b); textos na voz da marca (slogan PF "Calor sob comando."). Pecas aprovadas nao reabrem. Ventoinhas ganha regua de calor e textos de voz depois da rodada 5.

@@ -16,3 +16,5 @@ Vereditos: `aprovacoes/`. Capturas: `capturas/`. Nada foi commitado.
 | 5 | Perfil por aplicativo | `rascunhos/ff-aplicativos.html` | a desenhar | 0 |
 | 5 | Entrada | `rascunhos/ff-entrada.html` | a desenhar | 0 |
 | 5 | Icone / favicon | `assets/ff-icone-*.svg` | a desenhar | 0 |
+
+Adequacao de marca (docs/branding/ADEQUACAO-DESIGN.md): linha "minimalismo de laudo" (mais respiro, antes/depois protagonista), slogan "Mede antes de mexer."; selo Desfaz/Sem volta em Modulos, Previsto x Medido em Execucao/Historico, descritor "Otimizador de Windows para edicao de video e transmissao" na Entrada. Latao = --warn no FF: distinguir chave ligada x aguardando por forma e texto.

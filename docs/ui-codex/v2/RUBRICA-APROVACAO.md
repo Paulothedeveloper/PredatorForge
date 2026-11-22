@@ -38,6 +38,16 @@ Criterios derivados:
   reais. Editor de curva com pontos arrastaveis, marcador ao vivo e zona de seguranca desenhada.
 - A5 [OBRIGATORIO, so icone e entrada] Icone e tela de entrada novos, construidos sobre a marca
   aprovada (porca hexagonal com ventoinha de tres pas), sem redesenhar a marca.
+- A6 [OBRIGATORIO, rodada 4 em diante] PREVIA ANIMADA: todo lugar que altera algo mostra o efeito rodando ao vivo,
+  nunca so um numero. Iluminacao: o efeito roda no teclado desenhado (4 zonas) e velocidade, direcao, cor e brilho
+  respondem na hora. Ventoinhas: curva ativa com marcador de temperatura/rpm, marca girando pelo rpm, previa da curva
+  ao mover pontos. Sistema, modulos e execucao do FrameForge: o efeito ou o antes/depois animado. Toda previa respeita
+  `?mov=0` e prefers-reduced-motion (quadro estatico equivalente) e usa curvas de Motion (nunca linear, exceto o giro
+  continuo da ventoinha). Peca sem previa onde ha alteracao = REPROVA.
+- A7 [OBRIGATORIO, rodada 4 em diante] SEM CHECKBOX NEM MARCAR/DESMARCAR: liga/desliga so com o interruptor aprovado
+  (chave fisica); escolha entre opcoes so com seletor/dropdown proprio (lista desenhada, nunca nativa). Caixa de marcar,
+  radio, botao-texto de alternar ou chip marcavel = REPROVA. Excecao: botoes de modo mutuamente exclusivos que
+  funcionam como segmentos (Automatico/Maximo/Personalizado, abas) com marca geometrica de selecao.
 
 ## B. Aprovado e nao muda
 
@@ -154,3 +164,9 @@ PredatorForge, cor forte Latao.
   que da identidade); todas mantem os dois chanfros de assinatura (superior esquerdo e inferior direito).
 - F9 Contraste de controle desabilitado: nao e exigido 3:1 em controle desabilitado (WCAG isenta),
   mas o texto precisa continuar legivel (4.5:1 se carregar informacao, ex. o motivo do bloqueio).
+- F10 (rodada 5, direcao) Laminas de perfil: as seis laminas sao a apresentacao dos perfis (identidade, medicao, grafismo) e funcionam como segmentos mutuamente exclusivos com marca geometrica de selecao, como Automatico/Maximo/Personalizado; para cumprir A7 a escolha TAMBEM existe no seletor proprio (lista desenhada, role=listbox) sincronizado com as laminas. Nao reprovar por as laminas serem clicaveis.
+- F11 (rodada 5, direcao) Peca de especificacao: o revisor avalia desenho, estados e a logica de demonstracao que o desenho precisa provar. Nao exigir implementacao de firmware; mas a demonstracao nao pode se contradizer (motivo x tentativa, estado x leitura).
+- A6b (adequacao de marca, ADEQUACAO-DESIGN.md) Previa: rotulo "Previa" visivel (nao so cor), desenhada pelo app e nunca apresentada como leitura do hardware, ocorre ANTES do clique que leva o interruptor a AGUARDANDO e nunca o substitui; depois de aplicar vira "o firmware leu <rpm>" (ventoinha) ou "o firmware nao informa o efeito ativo" (teclado). Equivalente estatico em ?mov=0.
+- A8 Nenhum texto afirma ganho, melhora ou percentual sem leitura; use "sem medicao".
+- C16 Estrela de favorito ou chip-filtro com visto = REPROVA (A7).
+- D FrameForge: selo "Desfaz" ou "Sem volta" (hachurado) visivel antes de aplicar em Modulos; "Previsto" separado de "Medido" em Execucao e Historico; antes e depois lado a lado no Historico. Nota B1: no FrameForge --latao e --warn tem o mesmo hex; chave ligada e aguardando se distinguem por forma e texto (E7); nao mudar a paleta sem OK do dono.
