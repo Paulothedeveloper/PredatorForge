@@ -218,3 +218,32 @@ lido, devolvido ao original e lido de novo.
 | Apagar a luz do teclado após 30 s | gravação confirmada e restaurada |
 | Battery Boost | o serviço respondeu, mas o valor não mudou (testado na tomada): tratado como só leitura |
 | Modo de GPU, logo de boot | nunca gravados (risco de ficar sem vídeo) |
+
+## Iluminação: paridade completa com o RaptorSense no PHN16-72 (22/11/2026)
+
+Fonte do lado RaptorSense: `D:\_ref\RaptorSense` 1.8.9 (lista `Effects.Nitro`, `MainWindow.cs`, `Automation/`, `StartupShow.cs`).
+Prova no hardware: `docs/evidencias/lightproof-20261122.txt` (`--lightproof`, 36 de 36; prefs temporário, ventoinha lida Auto antes e depois, teclado restaurado em cores fixas).
+"Provado" = o firmware devolveu na leitura o que o app gravou. A aparência de cada efeito só o olho confirma.
+
+| Item do RaptorSense | PredatorForge | Prova |
+|---|---|---|
+| 5 efeitos do próprio teclado (respirar, neon, onda, shifting, zoom), velocidade, direção, brilho | sim, na tela | gravação e leitura de volta (lightproof) |
+| Cor fixa por zona (4 zonas) + "Paint zones" | sim: clique nas teclas marca zonas, paleta e hex pintam | lido de volta |
+| 16 efeitos feitos para 4 zonas (7 animados, 3 natureza, 2 música, 4 digitação) | sim, todos na tela | cada um tocado e o último quadro enviado == leitura do firmware |
+| Cor 1, cor 2, cor automática, velocidade, brilho | sim (só os controles que o efeito usa aparecem) | idem |
+| Digitação por cima de outro efeito | sim | gravação confirmada |
+| Animação do usuário | sequência dos perfis de cor fixa (não há editor quadro a quadro) | lido de volta |
+| Perfis salvos com nome (salvar/carregar/apagar) | sim, até 24 | `Settings.Edit/Read` sob lock |
+| Prévia ao vivo no teclado desenhado | sim; mesmo `ZoneStreamer` que escreve no teclado; efeitos do próprio teclado têm prévia aproximada (dito na tela) | tela == quadro enviado em 8 a 12 de 12 amostras por efeito; teste de igualdade em `--selftest` |
+| "Controlling the keyboard / Preview only" | sim (interruptor "Controlar o teclado") | só prévia: teclado inalterado (lido) |
+| Show de luzes ao abrir | sim (desligado por padrão) | show toca e devolve a luz salva (lido) |
+| Botão "Hand back" (onda de fábrica) | sim | aceito |
+| Apagar luzes (regra "Lights off") | sim | 4 zonas lidas como 000000 |
+| Automações de luz: programa aberto, bateria, tomada, som, sem uso | sim, até 12 regras, a primeira que vale ganha | regra de energia aplicada e removida, lido |
+| Automação "tela desligada" | NÃO | faltou: precisa de gancho de energia da tela |
+| Galeria com busca, favoritos e miniaturas animadas | NÃO: seletor agrupado por categoria; sem busca, favoritos e miniaturas | faltou: depende do desenho de `pf-iluminacao.html` |
+| Efeitos Ambient/Patterns/Space/Retro/Sci-fi/Celebrations/Handy | não se aplica: no RaptorSense são só do teclado por tecla (Helios); o teclado de 4 zonas tem a lista acima | - |
+| Barra de luz | não: `lightbar_type = 1` sem mapa | não testado |
+| Tecla Predator / tecla de modo | não: precisa do dono apertando a tecla | não testado |
+
+Limites: o layout desenhado do teclado vem do PH16-71 (teclas e limites das zonas 315/630/950); neste PC isso só se confere a olho (zonas 1 a 3 no bloco principal, zona 4 = setas + bloco numérico). A direção (1 = direita para a esquerda) e qual ponta da velocidade é rápida seguem pendentes a olho.
