@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../tokens.css"><title>Lista suspensa</title>
+<style>
+body{--campo-w:calc(var(--s-8)*4.5);--campo-h:calc(var(--s-6) + var(--s-2));--lista-max:calc(var(--s-6)*8)}
+[hidden]{display:none!important}
+.spec{font:var(--t-small);color:var(--muted);margin:0;padding:var(--s-3) var(--s-6);border-bottom:var(--w-hair) solid var(--line)}
+.janela{width:100%;min-height:calc(var(--s-8)*12.5);padding:var(--s-6)}
+h1{font:var(--t-title);letter-spacing:var(--track-title);margin:0 0 var(--s-3)}h2{font:var(--t-head);margin:0 0 var(--s-5)}h3{font:var(--t-body);font-weight:600;margin:0 0 var(--s-3)}
+p{color:var(--muted);margin:0 0 var(--s-4)}header{margin-bottom:var(--s-6)}section{border-top:var(--w-hair) solid var(--line);padding:var(--s-5) 0 var(--s-7)}
+figure{margin:0;min-width:0}figcaption{font:var(--t-small);color:var(--muted);margin-top:var(--s-3)}
+code{font:inherit;color:var(--paper)}
+/* ---------- campo ---------- */
+.campo{width:var(--campo-w);max-width:100%;min-width:0}
+.rotulo{display:block;font:var(--t-small);font-weight:600;color:var(--paper);margin-bottom:var(--s-2)}
+.combo{position:relative;display:flex;align-items:stretch;width:100%;height:var(--campo-h);padding:0;border:0;background:none;color:var(--paper);font:var(--t-body);font-weight:600;cursor:pointer;transition:transform var(--d-press) var(--e-out)}
+.casca{position:absolute;inset:0;background:var(--control-stroke);clip-path:var(--clip-s);transition:background var(--d-fast) var(--e-out)}
+.casca::before{content:'';position:absolute;inset:var(--w-line);background:var(--control);clip-path:var(--clip-s);transition:background var(--d-fast) var(--e-out)}
+.valor{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:var(--s-2);padding:0 var(--s-3)}
+.txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.valor.entra>*{animation:valor-entra var(--d-base) var(--e-out)}
+@keyframes valor-entra{from{opacity:0;transform:translateY(var(--s-1))}}
+.celula{position:relative;flex:none;width:var(--s-6);margin:var(--w-line) var(--w-line) var(--w-line) 0;display:grid;place-items:center;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut-s)),calc(100% - var(--cut-s)) 100%,0 100%);transition:background var(--d-fast) var(--e-out)}
+.celula::before{content:'';position:absolute;top:var(--s-2);bottom:var(--s-2);left:0;width:var(--w-hair);background:var(--line)}
+.seta{width:var(--s-4);height:var(--s-4);fill:none;stroke:var(--paper);stroke-width:var(--w-line);stroke-linecap:square;stroke-linejoin:miter;transition:transform var(--d-base) var(--e-in),stroke var(--d-fast) var(--e-out)}
+.combo[aria-expanded=true] .seta{transform:rotate(180deg);transition-timing-function:var(--e-out)}
+.combo:hover:not([aria-disabled=true]) .casca,.combo.is-cursor .casca{background:var(--paper)}
+.combo:hover:not([aria-disabled=true]) .casca::before,.combo.is-cursor .casca::before{background:var(--raised)}
+.combo:active:not([aria-disabled=true]),.combo.is-press{transform:translateY(var(--w-hair))}
+.combo:active:not([aria-disabled=true]) .casca::before,.combo.is-press .casca::before{background:var(--control);box-shadow:var(--bevel-down)}
+.combo.is-foco{box-shadow:var(--focus)}
+.combo[aria-expanded=true] .casca{background:var(--accent)}.combo[aria-expanded=true] .celula{background:var(--raised)}.combo[aria-expanded=true] .seta{stroke:var(--accent)}
+.combo[aria-invalid=true] .casca{background:var(--danger)}
+.combo[aria-disabled=true]{cursor:not-allowed;color:var(--muted)}.combo[aria-disabled=true] .casca{background:var(--stroke)}.combo[aria-disabled=true] .casca::before{background:var(--panel)}
+.combo[aria-disabled=true] .celula{background:repeating-linear-gradient(45deg,var(--hazard-a) 0 var(--w-hatch),var(--hazard-b) var(--w-hatch) var(--s-2))}.combo[aria-disabled=true] .seta{stroke:var(--muted)}.combo[aria-disabled=true] .mini{stroke:var(--stroke)}
+.msg{display:flex;gap:var(--s-2);align-items:flex-start;font:var(--t-small);color:var(--muted);margin:var(--s-2) 0 0;overflow-wrap:anywhere}.msg:empty{display:none}.msg.erro{color:var(--danger)}
+.ico{width:var(--s-4);height:var(--s-4);flex:none;fill:none;stroke:currentColor;stroke-width:var(--w-line);stroke-linejoin:miter}
+/* ---------- lista (camada do topo) ---------- */
+#camada{position:absolute;top:0;left:0;width:0;height:0;z-index:30}
+.pop{position:absolute;top:0;left:0;background:var(--panel);box-shadow:var(--shadow-float);border-radius:var(--r-control);padding:var(--s-1);opacity:0;transform:translateY(calc(var(--s-2)*-1));transition:opacity var(--d-base) var(--e-in),transform var(--d-base) var(--e-in);pointer-events:none}
+.pop[data-lado=cima]{transform:translateY(var(--s-2))}
+.pop.aberta{opacity:1;transform:none;transition-timing-function:var(--e-out);pointer-events:auto}
+.pop.fixa{position:relative;opacity:1;transform:none;margin-top:var(--s-1);width:var(--campo-w);max-width:100%}
+.rolo{position:relative;max-height:var(--lista-max);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.opcao{position:relative;display:flex;align-items:center;gap:var(--s-2);height:var(--s-6);padding:0 var(--s-2);font:var(--t-small);color:var(--paper);cursor:pointer;min-width:0}
+.cunha{width:var(--s-2);height:var(--s-3);flex:none;fill:var(--accent);visibility:hidden}
+.opcao[aria-selected=true]{background:var(--control);font-weight:600;clip-path:polygon(0 0,calc(100% - var(--cut-s)) 0,100% var(--cut-s),100% 100%,var(--cut-s) 100%,0 calc(100% - var(--cut-s)))}
+.opcao[aria-selected=true] .cunha{visibility:visible}
+.opcao.ativa{background:var(--raised);box-shadow:inset 0 0 0 var(--w-hair) var(--paper)}
+.opcao[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
+.mini{width:var(--s-5);height:var(--s-4);flex:none;fill:none;stroke:var(--muted);stroke-width:var(--w-line);stroke-linejoin:miter;stroke-linecap:square}
+.opcao.ativa .mini,.opcao[aria-selected=true] .mini,.valor .mini{stroke:var(--paper)}.opcao[aria-disabled=true] .mini{stroke:var(--stroke)}
+.nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nota{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:500}
+.grupo{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--s-2);height:var(--s-6);padding:0 var(--s-2);background:var(--panel);font:var(--t-small);font-weight:600;color:var(--muted)}
+.grupo::after{content:'';flex:1;height:var(--w-hair);background:var(--line)}
+.filtro{display:flex;align-items:center;gap:var(--s-2);height:var(--s-6);padding:0 var(--s-2);margin-bottom:var(--s-1);background:var(--pit);font:var(--t-small);color:var(--muted);min-width:0}
+.filtro .ftxt{display:flex;align-items:center;gap:var(--w-hair);min-width:0;overflow:hidden;white-space:nowrap}.filtro b{color:var(--paper);font-weight:600}
+.caret{display:inline-block;width:var(--w-line);height:var(--s-4);background:var(--accent)}.conta{margin-left:auto;flex:none}
+.vazio{margin:0;padding:var(--s-3) var(--s-2);font:var(--t-small);color:var(--muted)}.vazio b{color:var(--paper)}
+.dica{position:absolute;top:0;left:0;width:max-content;padding:var(--s-2) var(--s-3);background:var(--panel);box-shadow:var(--shadow-float);font:var(--t-small);color:var(--paper);overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(calc(var(--s-1)*-1));transition:opacity var(--d-fast) var(--e-in),transform var(--d-fast) var(--e-in)}
+.dica.aberta{opacity:1;transform:none;transition-timing-function:var(--e-out)}
+/* ---------- folha ---------- */
+.detalhe{display:flex;flex-wrap:wrap;gap:var(--s-6);align-items:flex-start}
+.zoom{width:calc(var(--campo-w)*2);max-width:100%;height:calc(var(--campo-h)*2);margin-bottom:var(--s-4)}.zoom .campo{transform:scale(2);transform-origin:0 0}
+.partes{font:var(--t-small);display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);width:calc(var(--campo-w)*2);max-width:100%}.partes span{border-top:var(--w-hair) solid var(--control-stroke);padding-top:var(--s-1)}
+.quadros{display:flex;gap:var(--s-4)}.quadro{width:var(--s-8)}.quadro svg{width:var(--s-8);height:var(--s-8);background:var(--raised);stroke-width:var(--w-hair)}.quadro .r90{transform:rotate(90deg)}.quadro .r180{transform:rotate(180deg)}
+.amostras{display:flex;flex-wrap:wrap;gap:var(--s-6) var(--s-5);align-items:flex-start}.amostra{width:var(--campo-w);max-width:100%}
+.itens-folha{display:grid;grid-template-columns:var(--campo-w) minmax(0,1fr);gap:var(--s-2) var(--s-5);align-items:center}.item-amostra{background:var(--panel);padding:var(--s-1);min-width:0}.leg{font:var(--t-small);color:var(--muted);margin:0}
+.usos{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--campo-w),1fr));gap:var(--s-6) var(--s-5);align-items:start}.uso{min-width:0}
+.linha-estado{font:var(--t-small);color:var(--muted);margin:var(--s-2) 0 0;min-height:var(--s-5);overflow-wrap:anywhere}.linha-estado b{color:var(--paper);font-weight:600}.nota-uso{font:var(--t-small);margin:var(--s-1) 0 0}
+.tabelas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-5) var(--s-6)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font:var(--t-small)}caption{font:var(--t-body);font-weight:600;color:var(--paper);caption-side:top;padding-bottom:var(--s-2);text-align:start}
+th,td{padding:var(--s-2);text-align:start;vertical-align:top;border-bottom:var(--w-hair) solid var(--line);overflow-wrap:anywhere}th{color:var(--muted);font-weight:600;width:34%}
+@media(max-width:1180px){.tabelas{grid-template-columns:minmax(0,1fr)}}
+html[data-mov="0"] *,html[data-mov="0"] *::before,html[data-mov="0"] *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<p class="spec">Pe&ccedil;a de especifica&ccedil;&atilde;o: listas e leituras de exemplo (DADOS_EXEMPLO); o aplicativo injeta as listas e leituras reais. Confirma&ccedil;&otilde;es e recusas s&atilde;o simuladas.</p>
+<main class="janela">
+<header><h1>LISTA SUSPENSA</h1><p>Campo de escolha com lista pr&oacute;pria: grupos, gr&aacute;fico de tra&ccedil;o por item, busca por digita&ccedil;&atilde;o e rolagem desenhada. A lista sobe para a camada do topo e nunca fica atr&aacute;s de outro painel.</p></header>
+<section><h2>Detalhe ampliado</h2><div class="detalhe"><div><div id="zoom"></div><div class="partes"><span>1 Casca chanfrada, contorno 1,5 px</span><span>2 Gr&aacute;fico de tra&ccedil;o do item</span><span>3 Valor, corta com retic&ecirc;ncias</span><span>4 Divis&oacute;ria 1 px</span><span>5 C&eacute;lula da setinha, 32 px</span><span>6 Lista: cunha marca o escolhido</span></div></div><figure><h3>Setinha ao abrir</h3><div class="quadros" id="quadros"></div><figcaption>Gira 180&deg; em --d-base: abre com --e-out, fecha com --e-in.</figcaption></figure></div></section>
+<section><h2>Estados do campo</h2><div class="amostras" id="amostras"></div></section>
+<section><h2>Estados do item</h2><div class="itens-folha" id="itens" inert></div></section>
+<section><h2>Em uso no PredatorForge</h2><p>Interativo. Escolher Onda ou Shifting libera a Dire&ccedil;&atilde;o. Zoom &eacute; recusado (simulado) para mostrar o erro.</p><div class="usos" id="usos"></div></section>
+<section><h2>Medidas</h2><div class="tabelas" id="tabelas"></div></section>
+</main>
+<div id="camada"></div>
+<script>
+'use strict';
+const root=document.documentElement,params=new URLSearchParams(location.search);
+for(const k of ['estado','texto','mov'])root.dataset[k]=params.get(k)||({estado:'todos',texto:'normal',mov:'1'}[k]);
+const LONGO=root.dataset.texto==='longo',ESTADO=root.dataset.estado;
+const reduced=()=>root.dataset.mov==='0'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const px=t=>parseFloat(getComputedStyle(root).getPropertyValue(t))||0;
+const camada=document.getElementById('camada');
+
+/* DADOS_EXEMPLO: listas de exemplo. O aplicativo injeta as listas e as leituras reais. */
+const DADOS_EXEMPLO={
+efeito:{rotulo:'Efeito',sel:'fixo',mini:true,itens:[
+ {v:'fixo',n:'Fixo',nl:'Fixo nas quatro zonas com a cor escolhida no painel de ilumina&ccedil;&atilde;o'},
+ {grupo:'Do teclado',itens:[{v:'respirar',n:'Respirar'},{v:'neon',n:'Neon'},{v:'onda',n:'Onda',dir:1,nl:'Onda cont&iacute;nua atravessando as quatro zonas do teclado sem parar'},{v:'shifting',n:'Shifting',dir:1},{v:'zoom',n:'Zoom',recusa:1}]},
+ {grupo:'Animados',itens:[{v:'cometa',n:'Cometa'},{v:'chuva',n:'Chuva de cor'},{v:'faiscas',n:'Fa&iacute;scas'}]},
+ {grupo:'Natureza',itens:[{v:'fogo',n:'Fogo'},{v:'oceano',n:'Oceano'},{v:'aurora',n:'Aurora'}]},
+ {grupo:'M&uacute;sica',itens:[{v:'grave',n:'Pulso do grave',tag:'Pede som',nl:'Pulso do grave captado da sa&iacute;da de som padr&atilde;o do Windows'},{v:'espectro',n:'Espectro',tag:'Pede som'},{v:'volume',n:'Volume em barras',off:'Sem sa&iacute;da de som ativa'}]},
+ {grupo:'Digita&ccedil;&atilde;o',itens:[{v:'rastro',n:'Rastro da tecla',tag:'Pede teclas'},{v:'ondula',n:'Ondula&ccedil;&atilde;o ao digitar',tag:'Pede teclas',nl:'Ondula&ccedil;&atilde;o que parte da tecla pressionada e se apaga nas zonas vizinhas'},{v:'calor',n:'Mapa de calor',tag:'Pede teclas'}]},
+ {grupo:'Seus',itens:[{v:'seu1',n:'Madrugada no CS2',nl:'Madrugada no CS2 com vermelho fraco nas teclas de movimento e o resto apagado'},{v:'seu2',n:'Render noturno'}]}]},
+direcao:{rotulo:'Dire&ccedil;&atilde;o',sel:'esq',mini:true,itens:[{v:'esq',n:'Para a esquerda'},{v:'dir',n:'Para a direita'}]},
+perfil:{rotulo:'Perfil de ventoinha',sel:'equilibrado',mini:true,itens:[
+ {grupo:'Do programa',itens:[{v:'silencioso',n:'Silencioso',tag:'sem medi&ccedil;&atilde;o'},{v:'equilibrado',n:'Equilibrado',tag:'pico 85 &deg;C'},{v:'performance',n:'Performance',tag:'pico 100 &deg;C'},{v:'turbo',n:'Turbo',tag:'sem medi&ccedil;&atilde;o'},{v:'eco',n:'Eco',off:'S&oacute; na bateria'},{v:'personalizado',n:'Personalizado',tag:'curva pr&oacute;pria'}]},
+ {grupo:'Seus perfis',itens:[{v:'madrugada',n:'Madrugada silenciosa',tag:'sem medi&ccedil;&atilde;o',nl:'Madrugada silenciosa para exportar v&iacute;deo com a tampa fechada no monitor externo'},{v:'render',n:'Render 4K noturno',tag:'sem medi&ccedil;&atilde;o'}]}]},
+jogo:{rotulo:'Jogo com perfil pr&oacute;prio',sel:'valorant',filtro:true,itens:[
+ {grupo:'Jogos',itens:[['alan','Alan Wake 2'],['apex','Apex Legends'],['baldur','Baldur&#39;s Gate 3'],['wukong','Black Myth: Wukong'],['cs2','Counter-Strike 2'],['cyber','Cyberpunk 2077','Cyberpunk 2077 com Phantom Liberty, ray tracing ligado e gera&ccedil;&atilde;o de quadros'],['dota','Dota 2'],['fc','EA Sports FC 25'],['elden','Elden Ring'],['fortnite','Fortnite'],['forza','Forza Horizon 5'],['ghost','Ghost of Tsushima'],['gow','God of War Ragnar&ouml;k'],['hades','Hades II'],['helldivers','Helldivers 2'],['hogwarts','Hogwarts Legacy'],['horizon','Horizon Forbidden West'],['lol','League of Legends'],['rivals','Marvel Rivals'],['msfs','Microsoft Flight Simulator 2024','Microsoft Flight Simulator 2024 com cen&aacute;rios fotogram&eacute;tricos em alta qualidade'],['minecraft','Minecraft'],['mhw','Monster Hunter Wilds'],['poe','Path of Exile 2'],['r6','Rainbow Six Siege'],['rdr2','Red Dead Redemption 2'],['witcher','The Witcher 3: Wild Hunt','The Witcher 3: Wild Hunt, Complete Edition com as duas expans&otilde;es instaladas'],['valorant','Valorant','Valorant na conta principal com limite de quadros em 240 e tela cheia exclusiva'],['warframe','Warframe']]},
+ {grupo:'Edi&ccedil;&atilde;o e transmiss&atilde;o',itens:[['premiere','Adobe Premiere Pro'],['ae','Adobe After Effects'],['blender','Blender'],['resolve','DaVinci Resolve','DaVinci Resolve Studio exportando em H.265 pela placa de v&iacute;deo dedicada'],['handbrake','HandBrake'],['obs','OBS Studio','OBS Studio transmitindo com o codificador NVENC e gravando em disco local']]}]}
+};
+DADOS_EXEMPLO.jogo.itens.forEach(g=>g.itens=g.itens.map(([v,n,nl])=>({v,n,nl})));
+
+/* Graficos de traco por item: viewBox 24 x 16, traco --w-line, cantos vivos. */
+const GR={fixo:'M2 5 H22 V11 H2 Z M8 5 V11 M13 5 V11 M18 5 V11',respirar:'M1 13 C5 13 7 3 12 3 C17 3 19 13 23 13',neon:'M2 13 L7 3 M8 13 L13 3 M14 13 L19 3 M20 13 L23 7',onda:'M1 8 Q4 2 7 8 Q10 14 13 8 Q16 2 19 8 Q22 14 23 11',shifting:'M3 3 L8 8 L3 13 M10 3 L15 8 L10 13 M17 3 L22 8 L17 13',zoom:'M10 6 H14 V10 H10 Z M6 4 H18 V12 H6 Z M2 2 H22 V14 H2 Z',cometa:'M2 12 L15 6 M15 4 H20 V9 H15 Z',chuva:'M4 2 V7 M10 5 V10 M16 1 V6 M22 6 V11 M7 10 V14 M19 11 V15',faiscas:'M12 1 V5 M12 11 V15 M3 8 H7 M17 8 H21 M6 3 L9 6 M15 10 L18 13 M18 3 L15 6',fogo:'M4 14 L8 6 L11 10 L14 2 L18 10 L20 7 L22 14 Z',oceano:'M1 6 Q6 2 12 6 Q18 10 23 6 M1 12 Q6 8 12 12 Q18 16 23 12',aurora:'M1 12 C6 4 10 14 14 6 C17 1 20 8 23 4',grave:'M1 8 H6 L9 2 L12 14 L15 8 H23',espectro:'M3 14 V10 M7 14 V5 M11 14 V8 M15 14 V2 M19 14 V7 M22 14 V11',volume:'M2 14 H6 V10 H2 Z M9 14 H13 V6 H9 Z M16 14 H20 V2 H16 Z',rastro:'M1 4 H8 V11 H1 Z M10 6 H14 V11 H10 Z M16 8 H18 V11 H16 Z M20 10 H22 V11 H20 Z',ondula:'M10 6 H14 V10 H10 Z M6 3 L3 8 L6 13 M18 3 L21 8 L18 13',calor:'M1 3 H6 V7 H1 Z M9 3 H14 V7 H9 Z M17 3 H22 V7 H17 Z M5 9 H10 V13 H5 Z M13 9 H18 V13 H13 Z',seu1:'M2 13 L8 7 L12 10 L20 3 M16 3 H20 V7',seu2:'M3 3 H21 V13 H3 Z M3 10 L9 6 L14 10 L21 5',esq:'M9 3 L4 8 L9 13 M4 8 H21',dir:'M15 3 L20 8 L15 13 M3 8 H20',silencioso:'M1 14 L8 13 L15 10 L23 6',equilibrado:'M1 13 L8 11 L15 7 L23 3',performance:'M1 11 L8 8 L15 4 L23 2',turbo:'M1 3 H23 M1 7 H23',eco:'M1 15 L12 14 L23 10 M18 4 H23 V8',personalizado:'M1 12 L6 12 L10 6 L16 8 L23 2 M9 5 H11 V7 H9 Z M15 7 H17 V9 H15 Z',madrugada:'M1 14 L10 12 L16 6 L23 5',render:'M1 10 L23 3 M1 14 H23'};
+const ICO={recusa:'M5 1 H11 L15 5 V11 L11 15 H5 L1 11 V5 Z M5 5 L11 11 M11 5 L5 11',trava:'M5 7 V4 L6 3 H10 L11 4 V7 M3 7 H13 V14 H3 Z M8 9 V12',lupa:'M3 1 H8 L10 3 V8 L8 10 H3 L1 8 V3 Z M9 9 L14 14'};
+const SETA='<svg class="seta" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6 L8 11 L13 6"/></svg>';
+const CUNHA='<svg class="cunha" viewBox="0 0 8 12" aria-hidden="true"><path d="M0 0 L8 6 L0 12 Z"/></svg>';
+const ico=k=>'<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="'+ICO[k]+'"/></svg>';
+const mini=k=>GR[k]?'<svg class="mini" viewBox="0 0 24 16" aria-hidden="true"><path d="'+GR[k]+'"/></svg>':'';
+const nome=o=>LONGO&&o.nl?o.nl:o.n;
+const plano=itens=>itens.flatMap(x=>x.grupo?x.itens:[x]);
+const acha=(cfg,v)=>plano(cfg.itens).find(x=>x.v===v);
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const limpa=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const D=DADOS_EXEMPLO;
+const MSG_RECUSA='Simulado: o firmware recusou Zoom na velocidade 4; este modelo aceita at&eacute; 3. Continua em Fixo. Baixe a velocidade ou escolha outro efeito.';
+const MSG_MONITOR='Indispon&iacute;vel no modo monitor: o firmware n&atilde;o aceita grava&ccedil;&atilde;o.';
+
+function optHTML(o,id,cfg,sel,extra){return '<div class="opcao'+(extra?' '+extra:'')+'" role="option" id="'+id+'-'+o.v+'" data-v="'+o.v+'" aria-selected="'+(o.v===sel)+'"'+(o.off?' aria-disabled="true"':'')+'>'+CUNHA+(cfg.mini?mini(o.v):'')+'<span class="nome">'+nome(o)+'</span>'+(o.off||o.tag?'<span class="nota">'+(o.off||o.tag)+'</span>':'')+'</div>'}
+function listHTML(cfg,id,sel,ativa){let g=0;const op=o=>optHTML(o,id,cfg,sel,o.v===ativa?'ativa':'');return (cfg.filtro?'<div class="filtro" aria-hidden="true">'+ico('lupa')+'<span class="ftxt">Digite para filtrar</span><span class="conta num">'+plano(cfg.itens).length+' itens</span></div>':'')+'<div class="rolo" role="listbox" id="'+id+'-lista" aria-labelledby="'+id+'-rot">'+cfg.itens.map(x=>x.grupo?'<div role="group" aria-labelledby="'+id+'-g'+(++g)+'"><div class="grupo" id="'+id+'-g'+g+'" role="presentation">'+x.grupo+'</div>'+x.itens.map(op).join('')+'</div>':op(x)).join('')+'</div>'}
+function fieldHTML(cfg,id,s){const o=acha(cfg,s.sel||cfg.sel);return '<div class="campo"><span class="rotulo" id="'+id+'-rot">'+cfg.rotulo+'</span><button type="button" class="combo'+(s.classe?' '+s.classe:'')+'" id="'+id+'" role="combobox" aria-haspopup="listbox" aria-expanded="'+!!s.aberto+'" aria-controls="'+id+'-lista" aria-labelledby="'+id+'-rot '+id+'-txt" aria-describedby="'+id+'-msg"'+(s.erro?' aria-invalid="true"':'')+(s.off?' aria-disabled="true"':'')+'><span class="casca" aria-hidden="true"></span><span class="valor">'+(cfg.mini?mini(o.v):'')+'<span class="txt" id="'+id+'-txt">'+nome(o)+'</span></span><span class="celula">'+SETA+'</span></button><p class="msg'+(s.erro?' erro':'')+'" id="'+id+'-msg">'+(s.msg||'')+'</p></div>'}
+
+/* ---------- folha estatica ---------- */
+document.getElementById('zoom').innerHTML='<div class="zoom" inert>'+fieldHTML(D.efeito,'z1',{sel:'onda'}).replace('<span class="rotulo" id="z1-rot">Efeito</span>','')+'</div><div class="zoom" inert>'+fieldHTML(D.efeito,'z2',{sel:'onda',aberto:true}).replace('<span class="rotulo" id="z2-rot">Efeito</span>','')+'</div>';
+document.getElementById('quadros').innerHTML=[['','0&deg; fechado'],['r90','90&deg; no curso'],['r180','180&deg; aberto']].map(([c,l])=>'<div class="quadro"><svg class="seta '+c+'" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6 L8 11 L13 6"/></svg><figcaption>'+l+'</figcaption></div>').join('');
+const amostras=[
+ ['1 &middot; Fechado, repouso',D.perfil,{}],
+ ['2 &middot; Cursor sobre o campo',D.perfil,{classe:'is-cursor'}],
+ ['3 &middot; Foco por teclado: anel duplo fora da casca',D.perfil,{classe:'is-foco'}],
+ ['4 &middot; Pressionado: desce 1 px',D.perfil,{classe:'is-press'}],
+ ['5 &middot; Aberto: casca e setinha na cor forte; amostra fixa (a lista real vai para a camada do topo)',D.perfil,{aberto:true},'performance'],
+ ['6 &middot; Desabilitado com motivo; continua foc&aacute;vel para ler o motivo',D.perfil,{off:true,msg:ico('trava')+'<span>'+MSG_MONITOR+'</span>'}],
+ ['7 &middot; Erro com mensagem em linha; o valor anterior fica',D.efeito,{erro:true,msg:ico('recusa')+'<span>'+MSG_RECUSA+'</span>'}]];
+document.getElementById('amostras').innerHTML=amostras.map(([leg,cfg,s,ativa],i)=>'<figure class="amostra" inert>'+fieldHTML(cfg,'a'+i,s)+(s.aberto?'<div class="pop fixa">'+listHTML(cfg,'a'+i+'l',cfg.sel,ativa)+'</div>':'')+'<figcaption>'+leg+'</figcaption></figure>').join('');
+const P=k=>acha(D.perfil,k),E=k=>acha(D.efeito,k);
+const itensFolha=[
+ ['Repouso: fundo --panel, texto --paper, gr&aacute;fico --muted.',optHTML(P('silencioso'),'f1',D.perfil,'')],
+ ['Cursor ou ativo por teclado: --raised e contorno interno 1 px --paper.',optHTML(P('turbo'),'f2',D.perfil,'','ativa')],
+ ['Selecionado: cunha --accent, chanfro invertido, peso 600. Sem visto e sem caixa.',optHTML(P('equilibrado'),'f3',D.perfil,'equilibrado')],
+ ['Selecionado e ativo ao mesmo tempo.',optHTML(P('equilibrado'),'f4',D.perfil,'equilibrado','ativa')],
+ ['Desabilitado: texto --muted, motivo &agrave; direita; recebe o ativo, Enter n&atilde;o escolhe.',optHTML(P('eco'),'f5',D.perfil,'')],
+ ['Com marca de requisito em texto (Pede som, Pede teclas).',optHTML(E('grave'),'f6',D.efeito,'')],
+ ['Grupo: cabe&ccedil;alho n&atilde;o selecion&aacute;vel, fica no topo ao rolar.','<div class="grupo">M&uacute;sica</div>']];
+document.getElementById('itens').innerHTML=itensFolha.map(([leg,h])=>'<div class="item-amostra">'+h+'</div><p class="leg">'+leg+'</p>').join('');
+
+/* ---------- em uso: interativo ---------- */
+const usos=[['efeito','Grupos do teclado e do aplicativo; cada item com seu gr&aacute;fico de tra&ccedil;o.'],['direcao','S&oacute; Onda e Shifting se movem; nos demais fica bloqueada com o motivo.'],['perfil','Pico medido neste notebook ao lado do nome; Eco s&oacute; na bateria.'],['jogo','Lista longa: 34 itens, filtro no topo, o escolhido aparece ao abrir.']];
+document.getElementById('usos').innerHTML=usos.map(([k,t])=>'<div class="uso">'+fieldHTML(D[k],'u-'+k,{})+'<p class="linha-estado" id="u-'+k+'-est" aria-live="polite"></p><p class="nota-uso">'+t+'</p></div>').join('');
+
+const dica=document.createElement('div');dica.className='dica';dica.setAttribute('role','tooltip');dica.hidden=true;camada.append(dica);
+const ctl={};
+const visiveis=d=>d.opts.filter(o=>!o.hidden);
+const txtDe=o=>limpa(o.querySelector('.nome').textContent);
+function estadoBase(d){const o=acha(d.cfg,d.sel);d.est.innerHTML='Escolhido: <b>'+nome(o)+'</b>'+(d.cfg.filtro?' &middot; digite para filtrar':' &middot; digite para saltar')}
+function cortado(el){return el.scrollWidth>el.clientWidth+1}
+function mostraDica(el,ref,lateral){if(!cortado(el)){escondeDica();return}clearTimeout(dica.t);dica.innerHTML=el.innerHTML;dica.hidden=false;const vw=root.clientWidth,m=px('--s-4'),g=px('--s-2');dica.style.maxWidth=Math.min(px('--s-8')*5,vw-2*m)+'px';const r=ref.getBoundingClientRect(),w=dica.offsetWidth,h=dica.offsetHeight;let left,top;if(lateral){const pr=lateral.getBoundingClientRect();top=r.top;if(pr.right+g+w<=vw-m)left=pr.right+g;else if(pr.left-g-w>=m)left=pr.left-g-w;else{left=Math.min(Math.max(r.left,m),vw-m-w);top=r.bottom+g}}else{left=Math.min(Math.max(r.left,m),vw-m-w);top=r.bottom+g;if(top+h>innerHeight-m&&r.top-g-h>m)top=r.top-g-h}dica.style.left=left+scrollX+'px';dica.style.top=top+scrollY+'px';dica.getBoundingClientRect();dica.classList.add('aberta')}
+function escondeDica(){dica.classList.remove('aberta');clearTimeout(dica.t);dica.t=setTimeout(()=>{dica.hidden=true},reduced()?0:px('--d-fast'))}
+function posiciona(d){const r=d.btn.getBoundingClientRect(),vw=root.clientWidth,vh=innerHeight,m=px('--s-4'),g=px('--s-1'),lin=px('--s-6'),max=lin*8,p=d.pop,rolo=d.rolo;const w=Math.min(r.width,vw-2*m);p.style.width=w+'px';rolo.style.maxHeight='';const extra=p.offsetHeight-rolo.offsetHeight,nat=Math.min(max,rolo.scrollHeight),baixo=vh-r.bottom-g-m,cima=r.top-g-m,up=baixo<nat+extra&&cima>baixo;rolo.style.maxHeight=Math.max(lin*3,Math.min(max,(up?cima:baixo)-extra))+'px';p.dataset.lado=up?'cima':'baixo';p.style.left=Math.min(Math.max(r.left,m),vw-m-w)+scrollX+'px';p.style.top=(up?r.top-g-p.offsetHeight:r.bottom+g)+scrollY+'px'}
+function revela(d,o,centro){const r=d.rolo,cab=o.closest('[role=group]')?px('--s-6'):0;if(centro){r.scrollTop=o.offsetTop-(r.clientHeight-o.offsetHeight)/2;return}if(o.offsetTop-cab<r.scrollTop)r.scrollTop=o.offsetTop-cab;else if(o.offsetTop+o.offsetHeight>r.scrollTop+r.clientHeight)r.scrollTop=o.offsetTop+o.offsetHeight-r.clientHeight}
+function ativa(d,o,centro,semRolar){d.opts.forEach(x=>x.classList.toggle('ativa',x===o));d.atual=o||null;if(!o){d.btn.removeAttribute('aria-activedescendant');escondeDica();return}d.btn.setAttribute('aria-activedescendant',o.id);if(!semRolar)revela(d,o,centro);mostraDica(o.querySelector('.nome'),o,d.pop)}
+function abre(d,onde){if(d.aberta||d.btn.getAttribute('aria-disabled')==='true')return;for(const k in ctl)if(ctl[k]!==d)fecha(ctl[k]);d.aberta=true;clearTimeout(d.saida);d.pop.hidden=false;d.btn.setAttribute('aria-expanded','true');escondeDica();posiciona(d);const vis=visiveis(d);let i=onde==='inicio'?0:onde==='fim'?vis.length-1:vis.findIndex(o=>o.dataset.v===d.sel);ativa(d,vis[Math.max(0,i)],onde!=='inicio'&&onde!=='fim');d.pop.getBoundingClientRect();d.pop.classList.add('aberta')}
+function fecha(d){if(!d.aberta)return;d.aberta=false;d.pop.classList.remove('aberta');d.btn.setAttribute('aria-expanded','false');d.btn.removeAttribute('aria-activedescendant');escondeDica();clearTimeout(d.saida);d.saida=setTimeout(()=>{d.pop.hidden=true;if(d.filtro){d.filtro='';filtra(d)}},reduced()?0:px('--d-base'));if(!d.buf)estadoBase(d)}
+function erro(d,on){d.btn.toggleAttribute('aria-invalid',on);if(on)d.btn.setAttribute('aria-invalid','true');d.msg.classList.toggle('erro',on);d.msg.innerHTML=on?ico('recusa')+'<span>'+MSG_RECUSA+'</span>':''}
+function bloqueia(d,off,motivo){if(off){fecha(d);d.btn.setAttribute('aria-disabled','true')}else d.btn.removeAttribute('aria-disabled');d.msg.innerHTML=off?ico('trava')+'<span>'+motivo+'</span>':''}
+function escolhe(d,o,silencio){if(!o)return;if(o.getAttribute('aria-disabled')==='true'){d.est.innerHTML='Indispon&iacute;vel: '+o.querySelector('.nota').innerHTML+'.';return}const it=acha(d.cfg,o.dataset.v);if(it.recusa){fecha(d);erro(d,true);d.est.innerHTML='Recusado (simulado). Escolhido continua: <b>'+nome(acha(d.cfg,d.sel))+'</b>';return}if(d.btn.hasAttribute('aria-invalid'))erro(d,false);d.sel=it.v;d.opts.forEach(x=>x.setAttribute('aria-selected',String(x===o)));const v=d.btn.querySelector('.valor');v.innerHTML=(d.cfg.mini?mini(it.v):'')+'<span class="txt" id="'+d.btn.id+'-txt">'+nome(it)+'</span>';d.txt=v.querySelector('.txt');v.classList.remove('entra');void v.offsetWidth;v.classList.add('entra');fecha(d);if(!silencio)estadoBase(d);if(d.aoMudar)d.aoMudar(it)}
+function busca(d,ch){clearTimeout(d.timer);d.buf+=ch;const vis=visiveis(d).filter(o=>d.aberta||o.getAttribute('aria-disabled')!=='true'),termo=limpa(d.buf),mesma=[...termo].every(c=>c===termo[0]);let cur=vis.indexOf(d.aberta?d.atual:d.opts.find(o=>o.dataset.v===d.sel));const ordem=mesma?vis.slice(cur+1).concat(vis.slice(0,cur+1)):vis.slice(Math.max(0,cur)).concat(vis.slice(0,Math.max(0,cur)));const alvo=ordem.find(o=>txtDe(o).startsWith(mesma?termo[0]:termo));if(alvo){if(d.aberta)ativa(d,alvo);else escolhe(d,alvo,true)}d.est.innerHTML='Busca: <b>&ldquo;'+esc(d.buf)+'&rdquo;</b> '+(alvo?'salta para <b>'+alvo.querySelector('.nome').innerHTML+'</b>':'nenhum item come&ccedil;a assim');if(!d.fixa)d.timer=setTimeout(()=>{d.buf='';estadoBase(d)},px('--d-wait'))}
+function filtra(d){const t=limpa(d.filtro);let n=0;d.opts.forEach(o=>{const ok=!t||txtDe(o).includes(t);o.hidden=!ok;if(ok)n++});d.pop.querySelectorAll('[role=group]').forEach(g=>{g.hidden=!g.querySelector('[role=option]:not([hidden])')});d.pop.querySelector('.ftxt').innerHTML=d.filtro?'Filtro:&nbsp;<b>'+esc(d.filtro)+'</b><span class="caret"></span>':'Digite para filtrar';d.pop.querySelector('.conta').textContent=d.filtro?n+' de '+d.opts.length:d.opts.length+' itens';d.vazio.hidden=n>0;d.vazio.innerHTML='Nenhum jogo cont&eacute;m &ldquo;<b>'+esc(d.filtro)+'</b>&rdquo;. Backspace apaga uma letra.';if(d.aberta){const vis=visiveis(d);ativa(d,vis.includes(d.atual)?d.atual:vis[0]);posiciona(d);d.est.innerHTML=d.filtro?'Filtro: <b>&ldquo;'+esc(d.filtro)+'&rdquo;</b> &middot; <span class="num">'+n+' de '+d.opts.length+'</span>':'';if(!d.filtro)estadoBase(d)}}
+const imprimivel=e=>e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+function tecla(d,e){if(d.btn.getAttribute('aria-disabled')==='true')return;const k=e.key;if(!d.aberta){if(k==='Enter'||k===' '||k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();abre(d)}else if(k==='Home'||k==='End'){e.preventDefault();abre(d,k==='Home'?'inicio':'fim')}else if(imprimivel(e)){e.preventDefault();if(d.cfg.filtro){abre(d);d.filtro+=k;filtra(d)}else busca(d,k)}return}
+const vis=visiveis(d),i=vis.indexOf(d.atual),vai=n=>ativa(d,vis[Math.max(0,Math.min(vis.length-1,n))]);
+switch(k){case 'ArrowDown':e.preventDefault();vai(i+1);break;case 'ArrowUp':e.preventDefault();if(e.altKey)escolhe(d,d.atual);else vai(i-1);break;case 'Home':e.preventDefault();vai(0);break;case 'End':e.preventDefault();vai(vis.length-1);break;
+case 'PageDown':case 'PageUp':{e.preventDefault();const passo=Math.max(1,Math.floor(d.rolo.clientHeight/px('--s-6'))-1);vai(i+(k==='PageDown'?passo:-passo));break}
+case 'Enter':e.preventDefault();escolhe(d,d.atual);break;
+case ' ':e.preventDefault();if(d.cfg.filtro&&d.filtro){d.filtro+=k;filtra(d)}else if(d.buf)busca(d,k);else escolhe(d,d.atual);break;
+case 'Escape':e.preventDefault();fecha(d);break;case 'Tab':fecha(d);break;
+case 'Backspace':if(d.cfg.filtro){e.preventDefault();d.filtro=d.filtro.slice(0,-1);filtra(d)}break;
+default:if(imprimivel(e)){e.preventDefault();if(d.cfg.filtro){d.filtro+=k;filtra(d)}else busca(d,k)}}}
+function monta(key){const cfg=D[key],id='u-'+key,btn=document.getElementById(id),pop=document.createElement('div');pop.className='pop';pop.id=id+'-pop';pop.hidden=true;pop.innerHTML=listHTML(cfg,id,cfg.sel)+(cfg.filtro?'<p class="vazio" hidden></p>':'');camada.append(pop);
+const d={key,cfg,btn,pop,rolo:pop.querySelector('.rolo'),opts:[...pop.querySelectorAll('[role=option]')],vazio:pop.querySelector('.vazio'),txt:document.getElementById(id+'-txt'),msg:document.getElementById(id+'-msg'),est:document.getElementById(id+'-est'),sel:cfg.sel,atual:null,aberta:false,buf:'',filtro:'',timer:0,saida:0};
+btn.addEventListener('click',()=>{d.aberta?fecha(d):abre(d)});
+btn.addEventListener('keydown',e=>tecla(d,e));btn.addEventListener('keyup',e=>{if(e.key===' ')e.preventDefault()});
+const dicaCampo=()=>{if(!d.aberta)mostraDica(d.txt,btn)};btn.addEventListener('pointerenter',dicaCampo);btn.addEventListener('focus',dicaCampo);btn.addEventListener('pointerleave',()=>{if(!d.aberta&&document.activeElement!==btn)escondeDica()});btn.addEventListener('blur',()=>{if(!d.aberta)escondeDica()});
+pop.addEventListener('pointerdown',e=>{if(e.target.closest('[role=option]'))e.preventDefault()});
+pop.addEventListener('pointerup',()=>{if(d.aberta&&document.activeElement!==btn)btn.focus({preventScroll:true})});
+pop.addEventListener('pointermove',e=>{const o=e.target.closest('[role=option]');if(o&&o!==d.atual)ativa(d,o,false,true)});
+pop.addEventListener('click',e=>{const o=e.target.closest('[role=option]');if(o)escolhe(d,o)});
+estadoBase(d);ctl[key]=d;return d}
+['efeito','direcao','perfil','jogo'].forEach(monta);
+const motivoDirecao=it=>'S&oacute; Onda e Shifting t&ecirc;m dire&ccedil;&atilde;o. Efeito atual: '+nome(it)+'.';
+ctl.efeito.aoMudar=it=>bloqueia(ctl.direcao,!it.dir,motivoDirecao(it));
+bloqueia(ctl.direcao,true,motivoDirecao(acha(D.efeito,D.efeito.sel)));
+/* Ouvintes globais: um de cada, para todas as listas. */
+document.addEventListener('pointerdown',e=>{for(const k in ctl){const d=ctl[k];if(d.aberta&&!d.btn.contains(e.target)&&!d.pop.contains(e.target))fecha(d)}});
+addEventListener('resize',()=>{escondeDica();for(const k in ctl)if(ctl[k].aberta)posiciona(ctl[k])});
+
+/* ---------- medidas ---------- */
+const tabela=(t,rows)=>'<table><caption>'+t+'</caption><tbody>'+rows.map(r=>'<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>').join('')+'</tbody></table>';
+document.getElementById('tabelas').innerHTML=
+tabela('Geometria (px)',[['Campo','288 &times; 40: --s-8 &times; 4,5 / --s-6 + --s-2'],['Casca','Contorno 1,5 (--w-line) em duas camadas recortadas; chanfro 6 (--cut-s, --clip-s) no canto superior esquerdo e inferior direito'],['Valor','Recuo 12 (--s-3); gr&aacute;fico 24 &times; 16 (--s-5 &times; --s-4); folga 8 (--s-2); texto --t-body 600 com retic&ecirc;ncias'],['C&eacute;lula da setinha','32 (--s-6); divis&oacute;ria 1 (--w-hair, --line) recuada 8 (--s-2); setinha 16 &times; 16 (--s-4), tra&ccedil;o --w-line, junta em ponta'],['R&oacute;tulo e mensagem','--t-small 600 a 8 (--s-2) acima; mensagem --t-small a 8 abaixo, &iacute;cone 16'],['Lista','4 (--s-1) abaixo do campo; recuo 4; --panel + --shadow-float; raio 4 (--r-control); largura = campo'],['Item e grupo','32 (--s-6); recuo 8 (--s-2); cunha 8 &times; 12 (--s-2 &times; --s-3); grupo 32 fixo no topo ao rolar'],['Altura m&aacute;xima','256 = --s-6 &times; 8 (oito linhas); encolhe at&eacute; 96 (--s-6 &times; 3) se faltar janela'],['Rolagem','12, trilho --pit, pegador --stroke, cor forte ao arrastar (tokens.css)'],['Filtro','32 (--s-6), fundo --pit, cursor 1,5 &times; 16 (--w-line &times; --s-4) --accent'],['Dica pr&oacute;pria','At&eacute; 320 (--s-8 &times; 5), nunca maior que a janela &minus; 32 (2 &times; --s-4)'],['Alvos','Campo 40, item 32 (m&iacute;nimo 24)']])+
+tabela('Tokens por estado',[['Campo repouso','Casca --control-stroke; face --control; texto e setinha --paper'],['Cursor','Casca --paper; face --raised'],['Foco','--focus no bot&atilde;o inteiro; a casca recortada fica dentro do anel, nada o corta'],['Pressionado','Desce --w-hair; face --control + --bevel-down'],['Aberto','Casca --accent; c&eacute;lula --raised; setinha --accent girada 180&deg;'],['Desabilitado','Casca --stroke; face --panel; texto --muted; c&eacute;lula hachurada --hazard-a / --hazard-b; motivo --muted com cadeado; foc&aacute;vel por aria-disabled'],['Erro','Casca --danger; mensagem --danger com oct&oacute;gono de recusa; aria-invalid'],['Item ativo','--raised + contorno interno --w-hair --paper; gr&aacute;fico --paper'],['Item selecionado','--control; chanfro invertido (superior direito e inferior esquerdo, --cut-s); cunha --accent; peso 600'],['Item desabilitado','Texto --muted; gr&aacute;fico --stroke; motivo &agrave; direita'],['Grupo','--t-small 600 --muted; r&eacute;gua --line; role=group + aria-labelledby']])+
+tabela('Movimento',[['Setinha abre','Rota&ccedil;&atilde;o 0 a 180&deg; &middot; --d-base 200 ms &middot; --e-out'],['Setinha fecha','180 a 0&deg; &middot; --d-base &middot; --e-in'],['Lista entra','Opacidade 0 a 1 + deslocamento --s-2 (8) at&eacute; 0, de cima; aberta para cima vem de baixo &middot; --d-base &middot; --e-out'],['Lista sai','Inverso &middot; --d-base &middot; --e-in; sai do DOM (hidden) no fim'],['Valor novo','Opacidade + --s-1 (4) &middot; --d-base &middot; --e-out'],['Cursor, foco, pressionar','--d-fast 90 ms / --d-press 70 ms &middot; --e-out'],['Dica','--d-fast; entra --e-out, sai --e-in'],['Busca por digita&ccedil;&atilde;o','O termo zera ap&oacute;s --d-wait (900 ms) sem tecla'],['Sem movimento','?mov=0 ou prefers-reduced-motion: abre e fecha na hora, setinha j&aacute; na posi&ccedil;&atilde;o final; textos e estados iguais']])+
+tabela('Teclado e ARIA',[['Fechado','Enter, Espa&ccedil;o, Seta abaixo ou acima abrem no item escolhido; Home e End abrem no primeiro e no &uacute;ltimo; letra escolhe direto'],['Aberto','Setas: uma linha; PageUp e PageDown: linhas vis&iacute;veis &minus; 1; Home e End: extremos'],['Escolher','Enter (ou Espa&ccedil;o sem busca em curso) escolhe e fecha; item desabilitado diz o motivo e n&atilde;o fecha'],['Fechar','Esc fecha e o foco fica no campo; Tab fecha e segue; clique fora fecha'],['Letras','Saltam ao primeiro item que come&ccedil;a com o termo; a mesma letra repetida percorre os itens dessa letra. Lista longa: letras filtram, Backspace apaga'],['ARIA','combobox com aria-haspopup=listbox, aria-expanded, aria-controls, aria-activedescendant; listbox, option com aria-selected e aria-disabled, group com aria-labelledby; o foco nunca sai do campo']])+
+tabela('Larguras de janela',[['1024','&Aacute;rea &uacute;til 960; estados em 3 colunas de 288; Em uso 3 + 1'],['1280','&Aacute;rea &uacute;til 1216; 3 colunas'],['1440','&Aacute;rea &uacute;til 1376; 4 colunas'],['Lista','Largura do campo; desliza para caber e nunca passa da janela &minus; 32; vira para cima quando falta espa&ccedil;o embaixo e sobra em cima'],['Texto longo','Valor e itens cortam com retic&ecirc;ncias; a dica pr&oacute;pria mostra o nome inteiro (campo: abaixo; item: ao lado da lista)']])+
+tabela('Tokens pedidos',[['--d-exit','140 ms para a sa&iacute;da da lista (hoje usa --d-base)'],['--z-camada','Ordem da camada do topo (hoje 30 em #camada)'],['--lista-max','256 px (hoje --s-6 &times; 8 local)']]);
+
+/* ---------- estados por URL (ferramenta de captura) ---------- */
+document.fonts.ready.then(()=>requestAnimationFrame(()=>{
+ if(ESTADO!=='todos'&&ESTADO!=='fechado')document.getElementById('usos').scrollIntoView({block:'start'});
+ if(ESTADO==='aberto')abre(ctl.efeito);
+ else if(ESTADO==='erro'){erro(ctl.efeito,true);ctl.efeito.est.innerHTML='Recusado (simulado). Escolhido continua: <b>'+nome(acha(D.efeito,'fixo'))+'</b>'}
+ else if(ESTADO==='desabilitado')bloqueia(ctl.perfil,true,MSG_MONITOR);
+ else if(ESTADO==='longo')abre(ctl.jogo);
+ else if(ESTADO==='busca'){ctl.efeito.fixa=true;busca(ctl.efeito,'o');busca(ctl.efeito,'n');abre(ctl.jogo);ctl.jogo.filtro='re';filtra(ctl.jogo)}
+}));
+</script></body></html>

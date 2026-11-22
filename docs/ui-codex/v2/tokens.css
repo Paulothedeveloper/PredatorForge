@@ -44,6 +44,7 @@
 
   /* ---------- tipo: Chakra Petch em tudo; numeros com tabular-nums ---------- */
   --font: "Chakra Petch", Bahnschrift, sans-serif;
+  --font-cjk: "Noto Sans SC", "Chakra Petch", sans-serif;  /* so para zh-Hans: html[lang=zh] usa esta; empacotar a fonte OFL no app */
   --t-display: 700 40px/1.05 var(--font);   /* numero-heroi de telemetria */
   --t-title: 700 28px/1.15 var(--font);     /* titulo de tela, caixa alta, 0.04em */
   --t-head: 600 18px/1.25 var(--font);      /* titulo de painel */
@@ -56,6 +57,7 @@
 
   /* ---------- espaco: base 4 ---------- */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --s-14: 14px; --s-18: 18px; --s-26: 26px; --s-30: 30px; /* meios-degraus: glifo, chave compacta, marca do trilho */
 
   /* ---------- forma: raio pequeno + chanfro. Chanfro = canto cortado a 45 graus ---------- */
   --r-control: 4px;          /* cantos nao chanfrados de controle */
@@ -105,6 +107,9 @@
   --heat-2: var(--warn);
   --heat-3: var(--accent);
   --heat-4: var(--danger);   /* limite */
+  --d-exit: 140ms;           /* saida de lista/menu (mais curta que a entrada) */
+  --z-camada: 30;            /* camada de lista aberta/tooltip */
+  --lista-max: 256px;        /* altura maxima de lista de dropdown */
   --w-mark: 2px;             /* traco da marca I/O e do octogono da chave */
   --w-hatch: 4px;            /* espessura da listra da hachura de zona bloqueada */
   --fan-k: 1800000;          /* ventoinha da marca: periodo de 1 volta em ms = --fan-k / rpm (4200 rpm = 429 ms; 0 rpm = parada). Limites 250 ms a 2000 ms. Giro linear. */

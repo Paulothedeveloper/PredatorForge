@@ -1,5 +1,7 @@
 # Rubrica de aprovacao - Forge UI v2
 
+AVISO (22/11): a partir daqui o revisor e uma sessao CLAUDE separada (subagentes design-motion-critico e ui-ux-designer, somente leitura), NAO o Codex (bloqueado por limite). Nada muda nos criterios. Vale a mesma regra: sem a conclusao do designer, achar motivo para reprovar, rodar python -I tools/anti_ia_scan.py.
+
 Voce e o REVISOR. Nao desenhou esta peca e nao conhece quem desenhou. Seu trabalho e achar motivo
 para REPROVAR. Nao elogie. Nao sugira "talvez". Cada criterio abaixo recebe PASSA ou REPROVA com a
 evidencia apontada (qual captura, qual regiao, qual seletor ou linha do HTML). Na duvida, REPROVA.
@@ -48,6 +50,34 @@ Criterios derivados:
   (chave fisica); escolha entre opcoes so com seletor/dropdown proprio (lista desenhada, nunca nativa). Caixa de marcar,
   radio, botao-texto de alternar ou chip marcavel = REPROVA. Excecao: botoes de modo mutuamente exclusivos que
   funcionam como segmentos (Automatico/Maximo/Personalizado, abas) com marca geometrica de selecao.
+
+- A8 [OBRIGATORIO, rodada 5 em diante] SEM VICIOS DE IA (catalogo `docs/branding/ANTI-IA-VICIOS.md`; scan sem achados).
+  1. Antes de julgar, o designer roda `python -I tools/anti_ia_scan.py` e cola a saida na peca. Saida com qualquer achado = REPROVA (o revisor confere rodando, nao confia no texto colado).
+  2. Vale o EQUIVALENTE FUNCIONAL: o que produz o mesmo efeito visual de um vicio proibido tambem reprova (quadradinho com contorno = caixa de marcar; barra de 3 px em pseudo-elemento = barra lateral; `calc` que anula ou fraciona token = valor solto; dingbat = emoji).
+  3. Contornar um vicio proibido por rotacao, tamanho ou cor de 1 elemento (por exemplo, cartoes de mesmo tamanho com topos inclinados diferentes) NAO descaracteriza o vicio.
+  4. O revisor responde P1 a P14 abaixo olhando a captura. Qualquer "SIM" nas perguntas P1 a P11 reprova; P12 a P14 reprovam se a resposta for "NAO".
+  5. Nao se aceita a justificativa "a rubrica nao cita": o catalogo e parte da rubrica.
+
+### Perguntas P1 a P14 (A8)
+
+Responda cada uma olhando a captura (1280 de largura) e o scan colado.
+
+1. P1. Ha tres ou mais blocos lado a lado com o mesmo tamanho e a mesma estrutura (titulo, texto, rodape), mesmo que o topo, a cor ou o icone varie? (LAY-01)
+2. P2. Algum bloco, linha ou item tem uma barra colorida de 2 a 4 px so em um lado, inclusive o item ativo do menu? (LAY-07)
+3. P3. Algum controle parece caixa de marcar ou radio: quadradinho ou circulinho com contorno ao lado de texto, ou marca preenchida/vazia que alterna? (A7, NAT-03)
+4. P4. Os icones da barra de navegacao ou de acoes (casa, grafico, sol, bateria, lapis, lixeira, seta, engrenagem) poderiam ter sido tirados de uma biblioteca de icones? (ICO-02)
+5. P5. Ha emoji, dingbat (triangulo, rombo, seta, visto, estrela) ou simbolo Unicode fazendo papel de icone? (ICO-01, ICO-05)
+6. P6. Algum numero tem so zeros e cincos, e todos os valores da tela terminam em 0 ou 5 (4.200, 3.850, 100, 50), ou aparece percentual, ganho, nota, pontuacao ou contagem de "problemas" sem escrever que e leitura? (DAD-01, DAD-03, OTI-04)
+7. P7. Ha indicador de progresso, trilho de blocos ou medidor desenhado sem valor associado (blocos cinza vazios, "sem medicao" dentro de barra)? (GRA-03)
+8. P8. Ha brilho, halo, sombra difusa, vidro fosco ou degrade em algo que nao e um LED ligado, e ha mais de um brilho por controle? (COR-02, COR-03, COR-05)
+9. P9. Tirando a cor forte e o logotipo, a tela poderia ser um painel administrativo qualquer (barra lateral + cabecalho + cartoes)? (LAY-11, A2)
+10. P10. Mais de 70 % dos textos estao centralizados, ou a peca e um bloco central sobre fundo vazio (splash, hero)? (LAY-03)
+11. P11. O mesmo enfeite (cantoneira, chanfro, hachura, filete) aparece em mais de cinco elementos da mesma tela, sem que cada um tenha funcao distinta? (LAY-10, GAM-03)
+12. P12. Existe um elemento dominante (maior que os demais em pelo menos 2x de area ou de corpo de fonte) e e ele a leitura principal da tarefa? (LAY-05)
+13. P13. Cada texto de alerta ou erro diz o motivo medido e o proximo passo em tom seco, sem palavras de medo (ameaca, risco critico, instavel como titulo, escudo)? (OTI-05, TXT-03)
+14. P14. Cada estado vivo mostrado (lendo, recusado, bloqueado, indisponivel, vazio) aparece na captura ou em captura anexa com texto proprio, e a legenda de exemplo ("Peca de especificacao...") esta fora da janela? (EST-01, F7)
+
+Formato da linha A8 na tabela do revisor: Linha na tabela: `A8 | PASSA/REPROVA | scan: N achados (IDs) ; P1..P14: respostas SIM/NAO com regiao`. Se REPROVA, a lista de correcoes cita o ID do catalogo (por exemplo LAY-07) e o arquivo:linha dado pelo scan.
 
 ## B. Aprovado e nao muda
 
@@ -167,6 +197,9 @@ PredatorForge, cor forte Latao.
 - F10 (rodada 5, direcao) Laminas de perfil: as seis laminas sao a apresentacao dos perfis (identidade, medicao, grafismo) e funcionam como segmentos mutuamente exclusivos com marca geometrica de selecao, como Automatico/Maximo/Personalizado; para cumprir A7 a escolha TAMBEM existe no seletor proprio (lista desenhada, role=listbox) sincronizado com as laminas. Nao reprovar por as laminas serem clicaveis.
 - F11 (rodada 5, direcao) Peca de especificacao: o revisor avalia desenho, estados e a logica de demonstracao que o desenho precisa provar. Nao exigir implementacao de firmware; mas a demonstracao nao pode se contradizer (motivo x tentativa, estado x leitura).
 - A6b (adequacao de marca, ADEQUACAO-DESIGN.md) Previa: rotulo "Previa" visivel (nao so cor), desenhada pelo app e nunca apresentada como leitura do hardware, ocorre ANTES do clique que leva o interruptor a AGUARDANDO e nunca o substitui; depois de aplicar vira "o firmware leu <rpm>" (ventoinha) ou "o firmware nao informa o efeito ativo" (teclado). Equivalente estatico em ?mov=0.
-- A8 Nenhum texto afirma ganho, melhora ou percentual sem leitura; use "sem medicao".
+- A9 Nenhum texto afirma ganho, melhora ou percentual sem leitura; use "sem medicao".
 - C16 Estrela de favorito ou chip-filtro com visto = REPROVA (A7).
 - D FrameForge: selo "Desfaz" ou "Sem volta" (hachurado) visivel antes de aplicar em Modulos; "Previsto" separado de "Medido" em Execucao e Historico; antes e depois lado a lado no Historico. Nota B1: no FrameForge --latao e --warn tem o mesmo hex; chave ligada e aguardando se distinguem por forma e texto (E7); nao mudar a paleta sem OK do dono.
+- A10 [OBRIGATORIO, rodada 6 em diante] ANIMACAO SEM SALTO SECO: tudo que muda de valor, estado ou visibilidade (interruptor com curso e retorno, dropdown abrindo e FECHANDO, abas e troca de tela com entrada e saida, sliders, curva morfando entre perfis, marca girando com aceleracao e desaceleracao, numeros que rolam, barras e mostradores, listas, toasts, entrada/splash, estados lendo/aplicando/ok/erro) usa o motor de movimento do HANDOFF (curvas e duracoes de tokens, entrada E saida). Salto seco = REPROVA. ?mov=0 e prefers-reduced-motion = equivalente estatico legivel.
+- A11 [OBRIGATORIO, rodada 6 em diante] SEM ESTOURO EM 6 IDIOMAS: a peca e demonstrada com ?texto=longo e ?lang=pt|en|es|fr|de|zh (alemao/frances ate 40 % mais longos; chines com fonte CJK de fallback so para zh) em 1024/1280/1440 sem corte, sobreposicao nem rolagem horizontal. Fonte CJK: --font-cjk (Noto Sans SC OFL, empacotada; nao fonte de sistema); Chakra Petch continua nos demais idiomas.
+- F12 Seletor de modelo/layout de teclado e seletor de idioma sao dropdowns desenhados (c-dropdown.html), nunca nativos.
