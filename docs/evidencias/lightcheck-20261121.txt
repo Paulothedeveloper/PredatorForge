@@ -1,6 +1,6 @@
-LightCheck 2026-11-21T21:05:55.0231481-04:00
+LightCheck 2026-11-21T21:25:45.6715370-04:00
 lido: zonas=F2542D E8B931 ECE6DA F2542D brilho=0 bruto=05 00 00 01 00 00 00 03 01 00 00 00 00 00 00
-um efeito esta rodando: nada foi gravado no teclado (so leitura).
+a leitura nao e a de um estado fixo com brilho acima de 0: nada foi gravado no teclado (so leitura).
 servico Acer: versao 1.2.2108.1
   LCD_OVERDRIVE = True
   BOOT_SOUND = True

@@ -142,14 +142,14 @@ public partial class MainWindow
         if (st == null) { KbStatus.Text = "Não foi possível ler o teclado pelo firmware. Nada foi alterado."; return; }
         for (int z = 0; z < _zoneHex.Length; z++) _zoneHex[z] = st.Zones[z];
         _kbMode = st.Mode; _kbDir = st.Direction;
-        // Brilho 0 = teclado apagado ou em espera (apaga sozinho apos 30 s): o controle fica onde
-        // estava, senao um "Aplicar" logo em seguida gravaria o teclado apagado.
+        // Brilho 0 na leitura nao quer dizer apagado: ja veio 0 com a onda de fabrica rodando.
+        // O controle fica onde estava, senao um "Aplicar" logo em seguida gravaria brilho 0.
         if (st.Brightness > 0) KbBrightSlider.Value = st.Brightness;
         KbSpeedSlider.Value = st.Speed;
         ShowZones();
         ShowKbControls();
         KbStatus.Text = $"Lido do firmware: cores das 4 zonas, brilho {st.Brightness}%"
-                      + (st.Brightness == 0 ? " (teclado apagado ou em espera; o controle de brilho não foi alterado)" : "")
+                      + (st.Brightness == 0 ? " (valor pouco confiável enquanto outro programa da Acer comanda a luz; o controle de brilho não foi alterado)" : "")
                       + $", velocidade {st.Speed}. O firmware não informa qual efeito está ativo; o marcado é o último aplicado por este app.";
     }
 

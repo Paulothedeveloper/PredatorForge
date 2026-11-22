@@ -234,15 +234,17 @@ public partial class App : Application
             var raw = w.GetKbBacklightRaw(0);
             var st = KbZones.Read(w, AcerWmi.KbMode.Static);
             sb.AppendLine($"lido: zonas={string.Join(" ", st.Zones)} brilho={st.Brightness} bruto={Hex(raw)}");
-            // Static buffers read back with speed 0 and direction 0; an effect has both set.
-            if (raw[0] == 0 && raw[3] == 0)
+            // Only when the read-back looks like the static state this app writes: speed 0, direction 0
+            // and a brightness above 0. A read of brightness 0 was also seen while the factory wave was
+            // visibly running (2026-11-21), so 0 is not "off" and is never written back.
+            if (raw[0] == 0 && raw[3] == 0 && raw[1] > 0)
             {
                 var problem = KbZones.Apply(w, st with { Mode = AcerWmi.KbMode.Static });
                 sb.AppendLine("reaplicar o mesmo estado fixo: " + (problem ?? "confirmado pela leitura"));
                 var after = KbZones.Read(w, AcerWmi.KbMode.Static);
                 sb.AppendLine($"depois: zonas={string.Join(" ", after.Zones)} brilho={after.Brightness} bruto={Hex(w.GetKbBacklightRaw(0))}");
             }
-            else sb.AppendLine("um efeito esta rodando: nada foi gravado no teclado (so leitura).");
+            else sb.AppendLine("a leitura nao e a de um estado fixo com brilho acima de 0: nada foi gravado no teclado (so leitura).");
         }
         catch (Exception ex) { sb.AppendLine("teclado FALHOU: " + ex.Message); }
 

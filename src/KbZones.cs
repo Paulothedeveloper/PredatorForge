@@ -10,6 +10,7 @@ public sealed record KbLightState(string[] Zones, AcerWmi.KbMode Mode, int Speed
 /// GetGamingKBBacklight returns [speed, brightness, wave flag, direction, R, G, B, ...]:
 /// the effect (mode) byte is NOT in the reply (seen on PHN16-72, 2026-11-21), so the mode
 /// shown in the UI is the last one this app applied, and Apply cannot confirm it.
+/// A brightness of 0 in the reply does not mean "off": it was read while the factory wave was running.
 /// </summary>
 public static class KbZones
 {
