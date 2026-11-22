@@ -129,7 +129,7 @@ Correcao estrutural: (a) catalogo com testes medíveis (este arquivo), (b) scann
 | EST-02 | Todos os botoes iguais e primarios; mais de 3 botoes com mesmo fundo, peso e padding. | "Every button is primary". | Um primario por tela, resto em contorno. | pixelslop #20 | NOVO |
 | EST-03 | Spinner sem esqueleto; "carregando" sem etapa. | Estado de carregamento preguicoso. | "Lendo" com a etapa e o resultado real. | Laith0003 | PARCIAL |
 | EST-04 | Muitos modais/dialogos (>2). | Dialogo como remedio. | Confirmacao inline na propria chave ("aguardando"). | pixelslop #14 | NOVO |
-| EST-05 | Controle nativo ou quase nativo: `select`, `checkbox`, `radio`, `range`, `title=""`, `alert/confirm`; quadradinho `::before` imitando checkbox. Scan NAT-01, NAT-02, NAT-03. | "Cara de Windows/navegador" e checkbox disfarcado. | Interruptor, seletor proprio, tooltip proprio. | Regra do Paulo (Manual, software desktop); A7 | COBERTO (A7, C10), NAT-03 e NOVO |
+| EST-05 | Controle nativo ou quase nativo: `select`, `checkbox`, `radio`, `range`, `title=""`, `alert/confirm`; quadradinho `::before` imitando checkbox. Scan NAT-01, NAT-02, NAT-03. | "Cara de Windows/navegador" e checkbox disfarcado. | Interruptor, seletor proprio, tooltip proprio. | Regra do dono (Manual, software desktop); A7 | COBERTO (A7, C10), NAT-03 e NOVO |
 
 ## 10. Vicios do universo GAMER
 
