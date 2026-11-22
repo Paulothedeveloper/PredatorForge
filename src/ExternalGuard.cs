@@ -31,7 +31,10 @@ public static class ExternalGuard
         catch (ArgumentException) { /* already gone */ }
         catch { return; }
 
-        if (Settings.Load().CleanExit) return;   // the app released the fans itself
+        // An unreadable prefs.json yields default settings (CleanExit=true) that can never be saved,
+        // so the flag cannot vouch for a clean exit: fall through and check the fans.
+        var prefs = Settings.Load();
+        if (prefs.CleanExit && prefs.LoadProblem == null) return;   // the app released the fans itself
 
         for (int attempt = 0; attempt < 5; attempt++)
         {
