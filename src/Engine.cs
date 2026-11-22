@@ -168,6 +168,9 @@ public sealed class Engine : IDisposable
 
     public bool BatteryAvailable => _battery?.Available ?? false;
 
+    /// <summary>Set when prefs.json could not be read: this session runs on defaults and saves nothing, so the file is not lost.</summary>
+    public string? SettingsProblem => _settings.LoadProblem;
+
     // ---- control (UI calls these) — no-op em modo monitor ----
 
     /// <summary>Runs a firmware write; a refusal is kept for the screen instead of being swallowed.</summary>
@@ -244,7 +247,11 @@ public sealed class Engine : IDisposable
     {
         var p = FindFanProfile(profile);
         if (p == null) return (0, 0);
-        var r = FanCurve.MovePoint(fan == "gpu" ? p.Gpu : p.Cpu, index, temp, duty, FanFloor);
+        // Copy, move, then swap the reference: the curve controller reads these arrays from its own thread and
+        // must never see a point half moved (new temperature with the old duty).
+        var copy = (fan == "gpu" ? p.Gpu : p.Cpu).Select(q => (int[])q.Clone()).ToArray();
+        var r = FanCurve.MovePoint(copy, index, temp, duty, FanFloor);
+        if (fan == "gpu") p.Gpu = copy; else p.Cpu = copy;
         _settings.Save();
         if (_fanCurve?.Running == true && _settings.FanProfile == p.Name) _fanCurve.Use(p);
         return r;
@@ -258,7 +265,8 @@ public sealed class Engine : IDisposable
         if (FindFanProfile(name) != null) return "Já existe um perfil com esse nome.";
         if (_settings.FanProfiles.Count >= 12) return "Limite de 12 perfis: apague um para criar outro.";
         var source = FindFanProfile(copyFrom) ?? _settings.FanProfiles[0];
-        _settings.FanProfiles.Add(source.Clone(name));
+        var clone = source.Clone(name);
+        _settings.Edit(x => x.FanProfiles.Add(clone));
         _settings.Save();
         return null;
     }
@@ -282,7 +290,7 @@ public sealed class Engine : IDisposable
         if (p == null) return "Perfil não encontrado.";
         if (p.BuiltIn) return "Perfis de fábrica não são apagados; use Restaurar para desfazer mudanças.";
         bool wasActive = _settings.FanProfile == name;
-        _settings.FanProfiles.Remove(p);
+        _settings.Edit(x => x.FanProfiles.Remove(p));
         if (wasActive)
         {
             _settings.FanProfile = _settings.FanProfiles[0].Name;
@@ -364,15 +372,20 @@ public sealed class Engine : IDisposable
                 if (c.Kind == "fx")
                 {
                     var fx = c.Id == SequenceFx.FxId
-                        ? new SequenceFx(_settings.LightPresets.Where(p => p.Config.Kind == "static").Select(p => p.Config.Zones))
+                        ? new SequenceFx(_settings.Read(x => x.LightPresets.Where(p => p.Config.Kind == "static").Select(p => p.Config.Zones).ToList()))
                         : ZoneFx.Create(c.Id);
                     if (fx == null) return "efeito desconhecido";
                     if (fx is SequenceFx { FrameCount: < 2 }) return "salve pelo menos dois presets de cor fixa para montar a sequência";
                     var overlay = c.Overlay.Length > 0 && !fx.UsesKeys ? ZoneFx.Create(c.Overlay) : null;
-                    _settings.Light = c.Clone();   // WriteZones reads the brightness from here
-                    _wmi.ShowStaticZones((byte)Math.Clamp(c.Brightness, 0, 100));
-                    _light.Play(fx, overlay is { WorksAsOverlay: true } ? overlay : null,
-                        new FxSettings { Color = Rgb.Parse(c.Color1), Color2 = Rgb.Parse(c.Color2), AutoColor = c.AutoColor, Speed = c.FxSpeed });
+                    var previous = _settings.Light;
+                    _settings.Light = c.Clone();   // WriteZones reads the brightness from here, so it is set before the first frame...
+                    try
+                    {
+                        _wmi.ShowStaticZones((byte)Math.Clamp(c.Brightness, 0, 100));
+                        _light.Play(fx, overlay is { WorksAsOverlay: true } ? overlay : null,
+                            new FxSettings { Color = Rgb.Parse(c.Color1), Color2 = Rgb.Parse(c.Color2), AutoColor = c.AutoColor, Speed = c.FxSpeed });
+                    }
+                    catch { _settings.Light = previous; throw; }   // ...and goes back if the keyboard refused, so a failed effect is never saved as the current one
                 }
                 else
                 {
@@ -394,17 +407,22 @@ public sealed class Engine : IDisposable
         name = name.Trim();
         if (name.Length is 0 or > 24) return "O nome precisa ter de 1 a 24 caracteres.";
         if (!c.IsValid()) return "cor inválida";
-        var existing = _settings.LightPresets.FirstOrDefault(p => p.Name == name);
-        if (existing != null) existing.Config = c.Clone();
-        else if (_settings.LightPresets.Count >= 24) return "Limite de 24 presets: apague um para salvar outro.";
-        else _settings.LightPresets.Add(new LightPreset { Name = name, Config = c.Clone() });
+        string? refused = _settings.Read(x =>
+        {
+            var existing = x.LightPresets.FirstOrDefault(p => p.Name == name);
+            if (existing != null) existing.Config = c.Clone();
+            else if (x.LightPresets.Count >= 24) return "Limite de 24 presets: apague um para salvar outro.";
+            else x.LightPresets.Add(new LightPreset { Name = name, Config = c.Clone() });
+            return null;
+        });
+        if (refused != null) return refused;
         _settings.Save();
         return null;
     }
 
     public void DeleteLightPreset(string name)
     {
-        _settings.LightPresets.RemoveAll(p => p.Name == name);
+        _settings.Edit(x => x.LightPresets.RemoveAll(p => p.Name == name));
         _settings.Save();
     }
 
@@ -424,17 +442,19 @@ public sealed class Engine : IDisposable
 
     private void DisposeLocked()
     {
-        _poll.Dispose();
-        _light.Dispose();
-        _fanCurve?.Dispose();
-        _brain?.Dispose();
-        _guard?.Stop();
+        // The fans first. Each step is isolated: an exception or a slow step must never keep the Release() from running.
+        void Step(Action a) { try { a(); } catch { } }
+        Step(() => _poll.Dispose());
+        Step(() => _fanCurve?.Dispose());   // waits at most FanCurveController.StopWaitMs for a tick stuck in the firmware
+        Step(() => _brain?.Dispose());
+        Step(() => _guard?.Stop());
         bool released = true;
         try { released = _guard?.Release() ?? true; } catch { released = false; }
         if (released) { _settings.CleanExit = true; _settings.Save(); }   // otherwise the next start recovers
-        _guard?.Dispose();
-        _battery?.Dispose();
-        _sensors.Dispose();
-        _wmi?.Dispose();
+        Step(() => _light.Dispose());       // up to 2 s of waiting: after the fans are back
+        Step(() => _guard?.Dispose());
+        Step(() => _battery?.Dispose());
+        Step(() => _sensors.Dispose());
+        Step(() => _wmi?.Dispose());
     }
 }

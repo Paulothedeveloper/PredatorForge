@@ -25,39 +25,60 @@ public sealed class Settings
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PredatorForge");
     private static string FilePath => Path.Combine(Dir, "prefs.json");
 
-    public static Settings Load()
+    internal string? PathOverride { get; set; }
+    /// <summary>Why prefs.json could not be read (null = it was, or there was none). While set, Save() leaves the file alone.</summary>
+    internal string? LoadProblem { get; set; }
+
+    public static Settings Load() => LoadFrom(FilePath);
+
+    public static Settings LoadFrom(string path)
     {
-        try
+        if (!File.Exists(path)) return new Settings { PathOverride = path };
+        Exception? last = null;
+        for (int attempt = 0; attempt < 3; attempt++)
         {
-            if (File.Exists(FilePath))
+            try
             {
-                var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+                var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) ?? throw new InvalidDataException("arquivo vazio");
                 // A hand-edited or older file can carry nulls; the rest of the app assumes none.
                 s.Light ??= new LightConfig();
                 if (!s.Light.IsValid()) s.Light = new LightConfig();
                 s.LightPresets = (s.LightPresets ?? new()).Where(p => p?.Config != null && p.Config.IsValid() && !string.IsNullOrWhiteSpace(p.Name)).ToList();
                 s.FanProfiles = (s.FanProfiles ?? new()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList();
                 s.FanProfile ??= "Equilibrado";
+                s.PathOverride = path;
                 return s;
             }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { last = e; Thread.Sleep(120); }   // an antivirus or sync client may hold it for a moment
+            catch (Exception e) { last = e; break; }
         }
-        catch { }
-        return new Settings();
+        // Unreadable: run on defaults, but never write them over the file, or every preset and profile is lost.
+        return new Settings { PathOverride = path, LoadProblem = $"prefs.json não pôde ser lido ({last?.GetType().Name}); as preferências desta sessão não serão salvas." };
     }
 
-    private static readonly object SaveLock = new();
+    /// <summary>Guards every list edit and every save: the keyboard screen saves from a worker thread while the UI thread edits.</summary>
+    private static readonly object Gate = new();
 
-    public void Save()
+    /// <summary>Runs an edit of the lists (add, remove, replace) so that no save sees a half-edited list.</summary>
+    public void Edit(Action<Settings> change) { lock (Gate) change(this); }
+    public T Read<T>(Func<Settings, T> read) { lock (Gate) return read(this); }
+
+    /// <summary>True when the file was written. False (and the file untouched) when it could not be read at start or the write failed.</summary>
+    public bool Save()
     {
-        // The keyboard screen saves from a worker thread while the UI thread saves too.
-        lock (SaveLock)
+        lock (Gate)
         {
+            if (LoadProblem != null) return false;
             try
             {
-                Directory.CreateDirectory(Dir);
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+                var path = PathOverride ?? FilePath;
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var tmp = path + ".tmp";   // written whole first, so a kill in the middle never leaves a cut-off prefs.json
+                File.WriteAllText(tmp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(tmp, path, overwrite: true);
+                return true;
             }
-            catch { }
+            catch { return false; }
         }
     }
 }

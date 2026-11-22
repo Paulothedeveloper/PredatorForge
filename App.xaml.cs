@@ -404,6 +404,8 @@ public partial class App : Application
         Chk("tecla Q cai na zona 1 e a tecla P na zona 3", KeyZoneHook.ZoneOf(0x10, false) == 0 && KeyZoneHook.ZoneOf(0x19, false) == 2);
         Chk("teclado numerico e setas caem na zona 4", KeyZoneHook.ZoneOf(0x4F, false) == 3 && KeyZoneHook.ZoneOf(0x4B, true) == 3);
 
+        SelfChecks.Run(Chk);
+
         sb.AppendLine(fails == 0 ? "TODOS OS TESTES PASSARAM" : $"{fails} FALHA(S)");
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-selftest.txt"), sb.ToString());
         Environment.ExitCode = fails;

@@ -54,6 +54,7 @@ public sealed class ZoneStreamer : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _loop;
     private readonly object _gate = new();
+    private readonly object _writeLock = new();   // held while a frame is on its way to the keyboard
     private readonly Rgb[] _latest = new Rgb[ZoneFx.Zones];
     private readonly List<int> _presses = new();
     private ZoneFx? _fx, _overlay;
@@ -78,18 +79,29 @@ public sealed class ZoneStreamer : IDisposable
 
     public void Play(ZoneFx fx, ZoneFx? overlay, FxSettings settings)
     {
+        bool audio = fx.UsesAudio, keys = fx.UsesKeys || overlay != null;
+        // Installing the hook asks the UI thread to run it. Never while holding _gate: the UI thread may be
+        // waiting for _gate at that very moment (Stop on exit), and both would wait for ever.
+        KeyZoneHook? hook = null;
+        bool needHook; lock (_gate) needHook = keys && _keys == null;
+        if (needHook) hook = KeyZoneHook.TryStart(zone => { lock (_presses) _presses.Add(zone); });
         lock (_gate)
         {
             _fx = fx; _overlay = overlay; _settings = settings;
-            bool audio = fx.UsesAudio, keys = fx.UsesKeys || overlay != null;
             if (audio && _audio == null) _audio = LoopbackBands.TryStart();
             if (!audio) { _audio?.Dispose(); _audio = null; }
-            if (keys && _keys == null) _keys = KeyZoneHook.TryStart(zone => { lock (_presses) _presses.Add(zone); });
+            if (keys && _keys == null) { _keys = hook; hook = null; }
             if (!keys) { _keys?.Dispose(); _keys = null; }
             Status = audio && _audio == null ? "Sem captura de som: o efeito fica parado." : "";
         }
+        hook?.Dispose();   // another Play got there first, or the effect no longer needs it
     }
 
+    /// <summary>
+    /// Stops the effect. When it returns no frame is on its way to the keyboard and none will start: the colours
+    /// that are written next (a fixed colour, a keyboard effect) are not overwritten by a late frame.
+    /// Waits at most 2 s for a frame stuck in the firmware.
+    /// </summary>
     public void Stop()
     {
         lock (_gate)
@@ -99,6 +111,7 @@ public sealed class ZoneStreamer : IDisposable
             _keys?.Dispose(); _keys = null;
             Status = "";
         }
+        if (Monitor.TryEnter(_writeLock, 2000)) Monitor.Exit(_writeLock);
     }
 
     /// <summary>For tests and the proof tool: a key press in a zone, as if typed.</summary>
@@ -144,7 +157,11 @@ public sealed class ZoneStreamer : IDisposable
                 if (sent != null && Close(frame, sent) && ms - sentAt < KeepAliveMs) continue;
                 var watch = Stopwatch.StartNew();
                 bool ok;
-                try { ok = _write((Rgb[])frame.Clone()); } catch { ok = false; }
+                lock (_writeLock)
+                {
+                    lock (_gate) { if (_fx != fx) continue; }   // stopped or replaced while this frame was being drawn
+                    try { ok = _write((Rgb[])frame.Clone()); } catch { ok = false; }
+                }
                 if (ok)
                 {
                     sent = (Rgb[])frame.Clone(); sentAt = ms; FramesSent++; LastWriteMs = watch.ElapsedMilliseconds;
@@ -211,12 +228,18 @@ public sealed class LoopbackBands : IDisposable
         capture.StartRecording();
     }
 
+    /// <summary>The capture is read as 32-bit float samples; anything else would decode as noise.</summary>
+    private static readonly Guid IeeeFloatSubFormat = new("00000003-0000-0010-8000-00aa00389b71");
+    public static bool IsFloat(WaveFormat f) =>
+        f.Encoding == WaveFormatEncoding.IeeeFloat
+        || (f is WaveFormatExtensible e && e.SubFormat == IeeeFloatSubFormat && f.BitsPerSample == 32);
+
     public static LoopbackBands? TryStart()
     {
         try
         {
             var c = new WasapiLoopbackCapture();
-            if (c.WaveFormat.Encoding != WaveFormatEncoding.IeeeFloat && c.WaveFormat.BitsPerSample != 32) { c.Dispose(); return null; }
+            if (!IsFloat(c.WaveFormat)) { c.Dispose(); return null; }
             return new LoopbackBands(c);
         }
         catch { return null; }

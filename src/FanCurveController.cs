@@ -126,7 +126,18 @@ public sealed class FanCurveController : IDisposable
     public void Use(FanProfileData profile) { lock (_sync) { _profile = profile; _cpu = _gpu = -1; } ApplyNow(); }
 
     public void Start() { _cpu = _gpu = -1; _running = true; _timer.Start(); ApplyNow(); }
-    public void Stop() { lock (_sync) _running = false; _timer.Stop(); }   // waits out a tick that is mid-request
+    /// <summary>How long Stop waits for a tick that is mid-request before giving up on it.</summary>
+    public int StopWaitMs { get; set; } = 1500;
+    /// <summary>
+    /// Stops asking for speeds. Waits (at most <see cref="StopWaitMs"/>) for a tick that is mid-request, then gives up on it:
+    /// a firmware call that hangs would otherwise freeze the exit before the fans are handed back to Auto.
+    /// </summary>
+    public void Stop()
+    {
+        _running = false;   // a tick that starts from now on sees this inside its lock and does nothing
+        _timer.Stop();
+        if (Monitor.TryEnter(_sync, StopWaitMs)) Monitor.Exit(_sync);
+    }
     public void ApplyNow() { if (_running) Tick(); }
 
     private void Tick()
