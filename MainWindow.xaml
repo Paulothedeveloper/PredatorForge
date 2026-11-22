@@ -296,7 +296,12 @@
         </Border>
 
         <!-- CONTENT -->
-        <Grid Grid.Column="1" Margin="32,34,18,22">
+        <DockPanel Grid.Column="1" Margin="32,34,18,22">
+        <!-- aviso global: prefs.json ilegivel (a sessao roda com padroes e nao grava por cima) -->
+        <Border x:Name="SettingsBanner" DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="SettingsBannerText" Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
+        </Border>
+        <Grid>
 
             <!-- PAINEL -->
             <ScrollViewer x:Name="PanelDash" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -692,6 +697,7 @@
                 </StackPanel>
             </ScrollViewer>
         </Grid>
+        </DockPanel>
 
         <Border Grid.ColumnSpan="2" Height="3" VerticalAlignment="Top" Background="{StaticResource Accent}" IsHitTestVisible="False"/>
 

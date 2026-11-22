@@ -92,6 +92,12 @@ public partial class MainWindow : Window
         CpuFanSlider.ValueChanged += (_, _) => CpuSliderLbl.Text = $"CPU  {(int)CpuFanSlider.Value}%";
         GpuFanSlider.ValueChanged += (_, _) => GpuSliderLbl.Text = $"GPU  {(int)GpuFanSlider.Value}%";
 
+        if (engine?.SettingsProblem is { } problem)
+        {
+            SettingsBannerText.Text = problem + " O arquivo continua como estava; corrija-o ou apague-o para voltar a salvar.";
+            SettingsBanner.Visibility = Visibility.Visible;
+        }
+
         if (engine != null)
         {
             Apply(engine.Latest);

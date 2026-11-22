@@ -17,6 +17,9 @@ public static class SelfChecks
         SettingsSaveSurvivesConcurrentListEdits(chk);
         StreamerStopWaitsForTheFrameInFlight(chk);
         StreamerPlayDoesNotDeadlockWithTheUiThread(chk);
+        StreamerStopWinsOverAPlayInFlight(chk);
+        GuardReleaseIsFinalAndBounded(chk);
+        EmptySettingsFileIsNotAProblem(chk);
         AudioFormatMustBeFloat(chk);
     }
 
@@ -129,6 +132,69 @@ public static class SelfChecks
         streamer.Stop();
         streamer.Dispose();
         chk("Play do streamer nao trava a saida (deadlock com a thread da tela)", true);
+    }
+
+    /// <summary>A 0-byte or blank prefs.json (a crash while it was being created) is "no file", not a reason to refuse saving for ever.</summary>
+    private static void EmptySettingsFileIsNotAProblem(Action<string, bool> chk)
+    {
+        foreach (var (label, content) in new[] { ("0 bytes", ""), ("so espacos e quebras de linha", "  \r\n \n") })
+        {
+            var path = TempFile("prefs.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, content);
+            var s = Settings.LoadFrom(path);
+            s.FanProfile = "Y";
+            bool saved = s.Save();
+            chk($"prefs.json com {label} conta como sem arquivo (sem aviso)", s.LoadProblem == null);
+            chk($"prefs.json com {label}: a primeira gravacao funciona", saved && Settings.LoadFrom(path).FanProfile == "Y");
+        }
+        var broken = TempFile("prefs.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(broken)!);
+        File.WriteAllText(broken, "{ \"FanProfile\": ");
+        chk("JSON cortado continua sendo problema (aviso para a tela)", Settings.LoadFrom(broken).LoadProblem != null);
+    }
+
+    /// <summary>
+    /// After Release, a curve tick that was already waiting (or running) must not write Custom again, and a hung
+    /// firmware must not hold Release for ever: either would leave the fans pinned after the app is gone.
+    /// </summary>
+    private static void GuardReleaseIsFinalAndBounded(Action<string, bool> chk)
+    {
+        var g = new SafetyGuard(null!, null!);
+        chk("Release sem ter mexido nas ventoinhas e verdadeiro", g.Release());
+        bool threw = false;
+        try { g.RequestCustom(60, 60); } catch { threw = true; }
+        chk("depois do Release um pedido de curva nao escreve nem muda o modo", !threw && g.Requested == AcerWmi.FanMode.Auto);
+
+        var g2 = new SafetyGuard(null!, null!) { ReleaseWriteMs = 300, AutoWrite = () => Thread.Sleep(60000) };
+        typeof(SafetyGuard).GetField("_changedByUs", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(g2, true);
+        bool? result = null;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        bool returned = Within(5000, () => result = g2.Release());
+        chk("Release volta mesmo com a escrita presa no firmware", returned && watch.ElapsedMilliseconds < 3000);
+        chk("Release com escrita presa diz que NAO devolveu (a proxima abertura recupera)", result == false);
+
+        var g3 = new SafetyGuard(null!, null!) { AutoWrite = () => { } };
+        typeof(SafetyGuard).GetField("_changedByUs", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(g3, true);
+        chk("Release com escrita que funciona devolve true", g3.Release());
+    }
+
+    /// <summary>Play and Stop race: a Stop that lands between Play's two lock blocks used to be undone (the effect re-armed after Stop).</summary>
+    private static void StreamerStopWinsOverAPlayInFlight(Action<string, bool> chk)
+    {
+        var streamer = new ZoneStreamer(null);
+        bool stopped = false;
+        streamer.BetweenPlayBlocks = () => { streamer.Stop(); stopped = true; };
+        streamer.Play(ZoneFx.Create("nitro-drift")!, null, new FxSettings());
+        chk("Stop entre os dois blocos do Play vence: o efeito nao volta armado", stopped && !streamer.Playing);
+
+        // The key hook slot: an effect that needs the hook while another Play already emptied it must end with a hook (or none if no UI), never a half state.
+        var s2 = new ZoneStreamer(null);
+        s2.Play(ZoneFx.Create("nitro-drift")!, null, new FxSettings());
+        chk("Play normal continua tocando", s2.Playing);
+        s2.Stop();
+        chk("Stop normal para", !s2.Playing);
+        streamer.Dispose(); s2.Dispose();
     }
 
     private static void AudioFormatMustBeFloat(Action<string, bool> chk)

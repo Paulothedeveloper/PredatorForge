@@ -33,6 +33,11 @@ public sealed class SafetyGuard : IDisposable
     private bool _changedByUs;
     private int _failures, _ticks;
     private bool _turboWritten;   // false while the safety Turbo write still has to succeed
+    private volatile bool _released;   // set by Release: from then on nothing may write the fans again (a late curve tick would undo the hand-back)
+
+    /// <summary>How long Release waits for the firmware to take the Auto write. Test hook: AutoWrite replaces the real write.</summary>
+    internal int ReleaseWriteMs { get; set; } = 4000;
+    internal Action? AutoWrite { get; set; }
 
     public AcerWmi.FanMode Requested { get; private set; } = AcerWmi.FanMode.Auto;
     public int CpuPercent { get; private set; } = 50;
@@ -63,8 +68,10 @@ public sealed class SafetyGuard : IDisposable
 
     private void Request(AcerWmi.FanMode mode, int cpu, int gpu)
     {
+        if (_released) return;
         lock (_sync)
         {
+            if (_released) return;   // checked again inside: a tick that was waiting for this lock while Release ran
             Requested = mode;
             CpuPercent = Math.Clamp(cpu, FloorPercent, 100);
             GpuPercent = Math.Clamp(gpu, FloorPercent, 100);
@@ -106,12 +113,17 @@ public sealed class SafetyGuard : IDisposable
     /// </summary>
     public bool Release()
     {
+        // From here on no request or tick writes the fans. Set before waiting for the lock, so a tick that is
+        // already inside it (stuck in the firmware) cannot put Custom back after the hand-back below.
+        _released = true;
         // A tick stuck in a hung firmware call must not freeze the exit: after 3 s write anyway.
         bool held = Monitor.TryEnter(_sync, 3000);
         try
         {
             if (!_changedByUs) return true;
-            try { _wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto); }
+            // The write itself can block for ever on the firmware's own lock (a hung call holds it): bounded too.
+            var write = Task.Run(() => { if (AutoWrite != null) AutoWrite(); else _wmi.SetFanBehavior(AcerWmi.FanMode.Auto, AcerWmi.FanMode.Auto); });
+            try { if (!write.Wait(ReleaseWriteMs) || write.IsFaulted) return false; }
             catch { return false; }
             Requested = AcerWmi.FanMode.Auto;
             Panicked = false;
@@ -123,9 +135,10 @@ public sealed class SafetyGuard : IDisposable
 
     private void OnElapsed(object? sender, ElapsedEventArgs e)
     {
-        if (!Monitor.TryEnter(_sync)) return;   // a slow firmware call must not stack ticks
+        if (_released || !Monitor.TryEnter(_sync)) return;   // a slow firmware call must not stack ticks
         try
         {
+            if (_released) return;
             int cpu, gpu;
             try { cpu = _wmi.CpuTempC; gpu = _wmi.GpuTempC; _failures = 0; }
             catch
@@ -181,12 +194,14 @@ public sealed class SafetyGuard : IDisposable
 
     private void WriteTurbo()
     {
+        if (_released) return;
         try { _wmi.SetFanBehavior(AcerWmi.FanMode.Turbo, AcerWmi.FanMode.Turbo); _turboWritten = true; }
         catch { _turboWritten = false; }
     }
 
     private void Apply()
     {
+        if (_released) return;
         if (Requested == AcerWmi.FanMode.Custom)
         {
             _wmi.SetFanBehavior(AcerWmi.FanMode.Custom, AcerWmi.FanMode.Custom);

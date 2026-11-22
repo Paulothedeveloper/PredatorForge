@@ -39,7 +39,10 @@ public sealed class Settings
         {
             try
             {
-                var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) ?? throw new InvalidDataException("arquivo vazio");
+                var text = File.ReadAllText(path);
+                // A file of 0 bytes or only blanks is what a crash during its creation leaves: same as no file, not a problem for ever.
+                if (string.IsNullOrWhiteSpace(text)) return new Settings { PathOverride = path };
+                var s = JsonSerializer.Deserialize<Settings>(text) ?? throw new InvalidDataException("arquivo vazio");
                 // A hand-edited or older file can carry nulls; the rest of the app assumes none.
                 s.Light ??= new LightConfig();
                 if (!s.Light.IsValid()) s.Light = new LightConfig();

@@ -77,24 +77,41 @@ public sealed class ZoneStreamer : IDisposable
     /// <summary>The colours of the newest frame (what the keyboard shows while playing).</summary>
     public Rgb[] Latest() { lock (_gate) return (Rgb[])_latest.Clone(); }
 
+    /// <summary>Test hook: runs between Play's two lock blocks, where a Stop used to slip in.</summary>
+    internal Action? BetweenPlayBlocks { get; set; }
+    private int _stopCount;   // bumped by every Stop, under _gate: a Play that started before it must not arm anything
+
     public void Play(ZoneFx fx, ZoneFx? overlay, FxSettings settings)
     {
         bool audio = fx.UsesAudio, keys = fx.UsesKeys || overlay != null;
         // Installing the hook asks the UI thread to run it. Never while holding _gate: the UI thread may be
-        // waiting for _gate at that very moment (Stop on exit), and both would wait for ever.
-        KeyZoneHook? hook = null;
-        bool needHook; lock (_gate) needHook = keys && _keys == null;
-        if (needHook) hook = KeyZoneHook.TryStart(zone => { lock (_presses) _presses.Add(zone); });
-        lock (_gate)
+        // waiting for _gate at that very moment (Stop on exit), and both would wait for ever. So the work is two
+        // lock blocks, and anything that happened between them (a Stop, another Play taking or dropping the hook)
+        // is detected in the second one: Stop wins, and a missing hook is made again.
+        for (int attempt = 0; ; attempt++)
         {
-            _fx = fx; _overlay = overlay; _settings = settings;
-            if (audio && _audio == null) _audio = LoopbackBands.TryStart();
-            if (!audio) { _audio?.Dispose(); _audio = null; }
-            if (keys && _keys == null) { _keys = hook; hook = null; }
-            if (!keys) { _keys?.Dispose(); _keys = null; }
-            Status = audio && _audio == null ? "Sem captura de som: o efeito fica parado." : "";
+            int stops; bool needHook;
+            lock (_gate) { stops = _stopCount; needHook = keys && _keys == null; }
+            KeyZoneHook? hook = needHook ? KeyZoneHook.TryStart(zone => { lock (_presses) _presses.Add(zone); }) : null;
+            BetweenPlayBlocks?.Invoke();
+            bool retry = false;
+            lock (_gate)
+            {
+                if (stops != _stopCount) { /* Stop ran in between: this Play is dropped */ }
+                else if (keys && _keys == null && hook == null && needHook == false && attempt < 3) retry = true;   // another Play dropped the hook we counted on
+                else
+                {
+                    _fx = fx; _overlay = overlay; _settings = settings;
+                    if (audio && _audio == null) _audio = LoopbackBands.TryStart();
+                    if (!audio) { _audio?.Dispose(); _audio = null; }
+                    if (keys && _keys == null) { _keys = hook; hook = null; }
+                    if (!keys) { _keys?.Dispose(); _keys = null; }
+                    Status = audio && _audio == null ? "Sem captura de som: o efeito fica parado." : "";
+                }
+            }
+            hook?.Dispose();   // another Play got there first, the effect no longer needs it, or it was stopped
+            if (!retry) return;
         }
-        hook?.Dispose();   // another Play got there first, or the effect no longer needs it
     }
 
     /// <summary>
@@ -106,6 +123,7 @@ public sealed class ZoneStreamer : IDisposable
     {
         lock (_gate)
         {
+            _stopCount++;
             _fx = null; _overlay = null;
             _audio?.Dispose(); _audio = null;
             _keys?.Dispose(); _keys = null;
