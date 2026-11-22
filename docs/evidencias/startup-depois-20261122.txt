@@ -1,0 +1,32 @@
+startup trace 2026-11-22T08:44:29.4977117-04:00
+     129 ms  +   129  t1   OnStartup begin
+     133 ms  +     4  t1   splash: creating
+     133 ms  +     0  t5   Engine: build on worker thread begin
+     134 ms  +     1  t5   Engine: Sensors begin
+     468 ms  +   334  t1   splash: shown
+     470 ms  +     2  t1   UI THREAD BLOCKED 339 ms
+    1295 ms  +   825  t5   Engine: Sensors done
+    1319 ms  +    24  t5   Engine: settings loaded
+    1328 ms  +     9  t5   Engine: Acer WMI + guard done
+    1332 ms  +     4  t5   Engine: battery done
+    1334 ms  +     2  t5   Engine: first Read begin
+    1431 ms  +    97  t5   Engine: first Read done
+    1432 ms  +     0  t5   Engine: build on worker thread done
+    1778 ms  +   346  t1   StartApp begin
+    1778 ms  +     0  t1   Engine ready (awaited)
+    1780 ms  +     2  t1   MainWindow: InitializeComponent begin
+    1841 ms  +    61  t1   MainWindow: InitializeComponent done
+    1850 ms  +     8  t1   MainWindow: controls built
+    1854 ms  +     5  t1   MainWindow ctor done
+    1922 ms  +    68  t1   window shown
+    1924 ms  +     2  t1   dispatcher op 147 ms  prio=Background  <>c.<Restart>b__21_0
+    1925 ms  +     1  t1   UI THREAD BLOCKED 148 ms
+    1927 ms  +     2  t1   window answered input (Input priority)
+    1930 ms  +     3  t5   Engine.Start (worker) begin
+    1931 ms  +     0  t5   Engine.Start begin
+    1937 ms  +     6  t5   Start: ClosePredatorSense done
+    1949 ms  +    12  t5   Start: RecoverOnStart done
+    2319 ms  +   370  t5   Start: ApplySaved done
+    2319 ms  +     0  t5   Engine.Start done
+    2320 ms  +     0  t5   Engine.Start (worker) done
+    2641 ms  +   321  t26  tray built (own thread)

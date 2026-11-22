@@ -42,7 +42,9 @@ public partial class MainWindow : Window
 
     public MainWindow(Engine? engine = null, Snapshot? demo = null, string? startPanel = null, List<SensorGroup>? demoSensors = null)
     {
+        StartupTrace.Mark("MainWindow: InitializeComponent begin");
         InitializeComponent();
+        StartupTrace.Mark("MainWindow: InitializeComponent done");
         _engine = engine;
         if (demoSensors != null) SensorsList.ItemsSource = demoSensors;
 
@@ -98,11 +100,11 @@ public partial class MainWindow : Window
             SettingsBanner.Visibility = Visibility.Visible;
         }
 
+        StartupTrace.Mark("MainWindow: controls built");
         if (engine != null)
         {
             Apply(engine.Latest);
-            engine.Updated += s => Dispatcher.Invoke(() => Apply(s));
-            engine.Start();
+            engine.Updated += s => Dispatcher.BeginInvoke(new Action(() => Apply(s)));   // never block the poll thread on the UI thread
         }
         else if (demo != null)
         {
@@ -126,6 +128,10 @@ public partial class MainWindow : Window
             Nav_Click(nav, new RoutedEventArgs());
         }
     }
+
+    private bool _starting;
+    /// <summary>While the engine does its start-up firmware work the sidebar says so (the window is already usable).</summary>
+    public void SetStarting(bool on) { _starting = on; if (on) SideStatus.Text = "iniciando: lendo o firmware..."; }
 
     private void Apply(Snapshot s)
     {
@@ -162,7 +168,7 @@ public partial class MainWindow : Window
         DashFanTxt.Text = fanLabel;
         DashBatteryTxt.Text = batStr;
         BatteryBigTxt.Text = batStr;
-        SideStatus.Text = s.Status;
+        if (!_starting) SideStatus.Text = s.Status;
         _applying = false;
 
         // HWMonitor ao vivo: atualiza a árvore só quando a aba Sensores está visível (lazy)
@@ -301,7 +307,7 @@ public partial class MainWindow : Window
         if (tag == "Settings")
         {
             _settingsInit = true;
-            try { AutostartChk.IsChecked = Autostart.IsEnabled(); } catch { }
+            _ = Task.Run(() => { try { return (bool?)Autostart.IsEnabled(); } catch { return null; } }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { _settingsInit = true; AutostartChk.IsChecked = t.Result; _settingsInit = false; })));   // schtasks.exe: not on the UI thread
             ClosePsChk.IsChecked = _engine?.ClosePredatorSenseOn ?? true;
             ClosePsChk.IsEnabled = _engine != null;
             try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = $"PredatorForge v{v?.Major}.{v?.Minor}.{v?.Build}"; } catch { }

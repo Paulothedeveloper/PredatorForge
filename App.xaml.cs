@@ -17,6 +17,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        StartupTrace.Begin(); StartupTrace.Mark("OnStartup begin");
         // --quit: pede a saida limpa da instancia que esta rodando (ventoinhas voltam ao automatico).
         if (e.Args.Contains("--quit"))
         {
@@ -58,6 +59,7 @@ public partial class App : Application
         if (e.Args.Contains("--lampinfo")) { File.WriteAllText(Path.Combine(Path.GetTempPath(), "predatorforge-lamp.txt"), KbLamp.InfoAsync().GetAwaiter().GetResult()); Shutdown(); return; }
         if (e.Args.Contains("--lamp")) { LampSet(e.Args); Shutdown(); return; }
         base.OnStartup(e);
+        StartupTrace.WatchUiThread();
 
         // Instância única: dois PredatorForge disputando o EC = leitura/escrita corrompida.
         _mutex = new System.Threading.Mutex(true, "PredatorForge_SingleInstance", out bool createdNew);
@@ -74,17 +76,30 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, _) => _engine?.Dispose();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _engine?.Dispose();
 
+        // The Engine (LibreHardwareMonitor, WMI, the Acer firmware) takes about a second: it is built on a worker thread, in
+        // parallel with the splash, so the interface never waits for it (measured: it used to freeze the UI thread for 3.6 s).
+        _engineTask = Task.Run(() =>
+        {
+            StartupTrace.Mark("Engine: build on worker thread begin");
+            var en = new Engine();
+            _engine = en;
+            StartupTrace.Mark("Engine: build on worker thread done");
+            return en;
+        });
+
         // Autostart (bandeja) = sem splash, sem janela.
-        if (e.Args.Contains("--minimized")) { StartApp(showWindow: false); return; }
+        if (e.Args.Contains("--minimized")) { _ = StartApp(showWindow: false); return; }
 
         // Splash de marca na 1a abertura (NORMATIVA Motion/Estados Parte A), some com fade.
+        StartupTrace.Mark("splash: creating");
         var splash = new SplashWindow();
         splash.Show();
+        StartupTrace.Mark("splash: shown");
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1300) };
-        timer.Tick += (_, _) =>
+        timer.Tick += async (_, _) =>
         {
             timer.Stop();
-            StartApp(showWindow: true);
+            await StartApp(showWindow: true);
             if (SystemParameters.ClientAreaAnimation)
             {
                 var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(350));
@@ -96,9 +111,13 @@ public partial class App : Application
         timer.Start();
     }
 
-    private void StartApp(bool showWindow)
+    private Task<Engine>? _engineTask;
+
+    private async Task StartApp(bool showWindow)
     {
-        try { _engine = new Engine(); }
+        StartupTrace.Mark("StartApp begin");
+        Engine engine;
+        try { engine = await _engineTask!; StartupTrace.Mark("Engine ready (awaited)"); }
         catch (Exception)
         {
             // erro = mensagem humana acionável, nunca dump técnico (norma do Manual)
@@ -108,20 +127,55 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        _engine = engine;
 
-        if (_engine.ControlAvailable) ExternalGuard.Spawn();
         _win = new MainWindow(_engine);
+        StartupTrace.Mark("MainWindow ctor done");
         _win.Closing += (_, ev) => { ev.Cancel = true; _win.Hide(); };  // X = esconde na bandeja
         if (showWindow) _win.Show();
+        StartupTrace.Mark("window shown");
+        _win.Dispatcher.BeginInvoke(new Action(() => StartupTrace.Mark("window answered input (Input priority)")), System.Windows.Threading.DispatcherPriority.Input);
         SetupTray();
 
         _engine.Updated += s =>
         {
-            if (_tray != null) _tray.Text = $"PredatorForge · CPU {s.CpuTemp}°C · GPU {s.GpuTemp}°C";
+            try { _trayHost?.BeginInvoke(new Action(() => { if (_tray != null) _tray.Text = $"PredatorForge · CPU {s.CpuTemp}°C · GPU {s.GpuTemp}°C"; })); } catch { }
         };
+
+        // The firmware work of starting (closing PredatorSense, handing back stuck fans, applying the saved profile and light) runs
+        // off the interface thread; the sidebar says so until it is done.
+        _win.SetStarting(true);
+        await Task.Run(() =>
+        {
+            if (engine.ControlAvailable) ExternalGuard.Spawn();
+            StartupTrace.Mark("Engine.Start (worker) begin");
+            engine.Start();
+            StartupTrace.Mark("Engine.Start (worker) done");
+        });
+        _win.SetStarting(false);
     }
 
+    private System.Windows.Forms.Control? _trayHost;
+
+    /// <summary>
+    /// The notification icon lives on its own thread with its own message loop: creating it took about 2 s on the first run
+    /// (WinForms and GDI loading), which was frozen time for the interface thread. Its clicks come back through the Dispatcher.
+    /// </summary>
     private void SetupTray()
+    {
+        var t = new System.Threading.Thread(() =>
+        {
+            _trayHost = new System.Windows.Forms.Control();
+            _ = _trayHost.Handle;
+            BuildTray();
+            StartupTrace.Mark("tray built (own thread)");
+            System.Windows.Forms.Application.Run();
+        }) { IsBackground = true, Name = "tray" };
+        t.SetApartmentState(System.Threading.ApartmentState.STA);
+        t.Start();
+    }
+
+    private void BuildTray()
     {
         _tray = new System.Windows.Forms.NotifyIcon
         {
@@ -129,7 +183,7 @@ public partial class App : Application
             Visible = true,
             Text = "PredatorForge"
         };
-        _tray.DoubleClick += (_, _) => ShowWindow();
+        _tray.DoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ShowWindow));
         var menu = new System.Windows.Forms.ContextMenuStrip
         {
             BackColor = System.Drawing.Color.FromArgb(0x14, 0x16, 0x1C),
@@ -137,11 +191,11 @@ public partial class App : Application
             ShowImageMargin = false,
             Renderer = new System.Windows.Forms.ToolStripProfessionalRenderer(new DarkMenuColors())
         };
-        menu.Items.Add("Abrir", null, (_, _) => ShowWindow());
+        menu.Items.Add("Abrir", null, (_, _) => Dispatcher.BeginInvoke(new Action(ShowWindow)));
 
         var startItem = new System.Windows.Forms.ToolStripMenuItem("Iniciar com o Windows")
         {
-            Checked = SafeIsAutostart(),
+            Checked = false,   // read in the background below: it runs schtasks.exe, which took 1.8 s on the UI thread
             CheckOnClick = true
         };
         startItem.Click += (_, _) =>
@@ -150,9 +204,10 @@ public partial class App : Application
             catch { }
         };
         menu.Items.Add(startItem);
+        _ = Task.Run(SafeIsAutostart).ContinueWith(t => _trayHost?.BeginInvoke(new Action(() => startItem.Checked = t.Result)));
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-        menu.Items.Add("Sair", null, (_, _) => ExitApp());
+        menu.Items.Add("Sair", null, (_, _) => Dispatcher.BeginInvoke(new Action(ExitApp)));
         _tray.ContextMenuStrip = menu;
     }
 
@@ -171,7 +226,7 @@ public partial class App : Application
 
     private void ExitApp()
     {
-        if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
+        try { _trayHost?.Invoke(new Action(() => { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } System.Windows.Forms.Application.ExitThread(); })); } catch { }
         _engine?.Dispose();
         Shutdown();
     }

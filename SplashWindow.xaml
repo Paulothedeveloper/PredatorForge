@@ -5,9 +5,14 @@
         WindowStartupLocation="CenterScreen" Width="440" Height="240" ShowInTaskbar="False" Topmost="True">
     <Border Background="#121110" CornerRadius="16" BorderBrush="#514B42" BorderThickness="1">
         <Grid>
-            <Ellipse Width="320" Height="320" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.12">
-                <Ellipse.Fill><SolidColorBrush Color="#F2542D"/></Ellipse.Fill>
-                <Ellipse.Effect><BlurEffect Radius="150"/></Ellipse.Effect>
+            <!-- brilho de fundo: gradiente radial (um BlurEffect de raio 150 numa janela em camadas custava ~1,5 s de congelamento) -->
+            <Ellipse Width="360" Height="360" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#2AF2542D" Offset="0"/>
+                        <GradientStop Color="#00F2542D" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
             </Ellipse>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
