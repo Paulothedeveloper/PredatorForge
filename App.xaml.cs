@@ -423,11 +423,12 @@ public partial class App : Application
         Directory.CreateDirectory(dir);
         var sb = new StringBuilder();
         sb.AppendLine($"ZoneFxCheck {DateTime.Now:o}");
+        AcerWmi? w = null; KbLightState? before = null; bool finished = false;
         try
         {
-            using var w = new AcerWmi();
+            w = new AcerWmi();
             string Hex(byte[] b) => string.Join(" ", b.Select(x => x.ToString("X2")));
-            var before = KbZones.Read(w, AcerWmi.KbMode.Static);
+            before = KbZones.Read(w, AcerWmi.KbMode.Static);
             sb.AppendLine($"ANTES: zonas={string.Join(" ", before.Zones)} bruto={Hex(w.GetKbBacklightRaw(0))}");
 
             w.ShowStaticZones(100);
@@ -478,9 +479,20 @@ public partial class App : Application
                 sb.AppendLine($"{(problem == null ? "PASS" : "FAIL")}  fixo brilho {bri}: {problem ?? "confirmado"}");
             }
             sb.AppendLine($"DEPOIS: zonas={string.Join(" ", KbZones.Read(w, AcerWmi.KbMode.Static).Zones)} bruto={Hex(w.GetKbBacklightRaw(0))} (cores fixas, brilho 100)");
+            finished = true;
         }
         catch (Exception ex) { sb.AppendLine("FALHOU: " + ex.Message); }
-        File.WriteAllText(Path.Combine(dir, "zonefx.txt"), sb.ToString());
+        finally
+        {
+            // An error in the middle must not leave the keyboard on the last test effect: put the fixed colours found at the start back.
+            if (!finished && w != null && before != null)
+            {
+                try { sb.AppendLine("restauracao do teclado: " + (KbZones.Apply(w, before with { Mode = AcerWmi.KbMode.Static, Brightness = 100 }) ?? "confirmada pela leitura")); }
+                catch (Exception ex) { sb.AppendLine("ATENCAO: o teclado pode ter ficado em um efeito de teste: " + ex.Message); }
+            }
+            w?.Dispose();
+            File.WriteAllText(Path.Combine(dir, "zonefx.txt"), sb.ToString());
+        }
     }
 
     /// <summary>Each on/off setting of Acer's service: read, write the opposite, read, write the original back, read.</summary>
@@ -489,19 +501,31 @@ public partial class App : Application
         var dir = Path.Combine(Path.GetTempPath(), "predatorforge-kb");
         Directory.CreateDirectory(dir);
         var sb = new StringBuilder();
-        sb.AppendLine($"SysCheck {DateTime.Now:o} servico {AcerAgent.Version() ?? "sem resposta"}");
-        foreach (var fn in AcerAgent.Toggles.Keys)
+        try
         {
-            if (AcerAgent.GetToggle(fn) is not { } before) { sb.AppendLine($"SEM LEITURA  {fn}"); continue; }
-            bool flipped = false, restored = false;
-            try { flipped = AcerAgent.SetToggle(fn, !before); }
-            finally { restored = AcerAgent.SetToggle(fn, before) || AcerAgent.SetToggle(fn, before); }
-            var after = AcerAgent.GetToggle(fn);
-            bool pass = flipped && restored && after == before;
-            sb.AppendLine($"{(pass ? "PASS" : "FAIL")}  {fn,-14} antes={before} gravar {!before}: confirmado={flipped}; restaurar {before}: confirmado={restored}; depois={after}");
+            sb.AppendLine($"SysCheck {DateTime.Now:o} servico {AcerAgent.Version() ?? "sem resposta"}");
+            foreach (var fn in AcerAgent.Toggles.Keys)
+            {
+                try
+                {
+                    if (AcerAgent.GetToggle(fn) is not { } before) { sb.AppendLine($"SEM LEITURA  {fn}"); continue; }
+                    bool flipped = false, restored = false;
+                    try { flipped = AcerAgent.SetToggle(fn, !before); }
+                    catch (Exception ex) { sb.AppendLine($"  {fn}: gravar falhou: {ex.Message}"); }
+                    // The original goes back whatever happened above: twice if needed, and a failure here must not stop the other settings.
+                    try { restored = AcerAgent.SetToggle(fn, before) || AcerAgent.SetToggle(fn, before); }
+                    catch (Exception ex) { sb.AppendLine($"  {fn}: restaurar falhou: {ex.Message}"); }
+                    var after = AcerAgent.GetToggle(fn);
+                    bool pass = flipped && restored && after == before;
+                    sb.AppendLine($"{(pass ? "PASS" : "FAIL")}  {fn,-14} antes={before} gravar {!before}: confirmado={flipped}; restaurar {before}: confirmado={restored}; depois={after}");
+                    if (after != before) sb.AppendLine($"  ATENCAO: {fn} pode ter ficado diferente do original; confira na tela Sistema.");
+                }
+                catch (Exception ex) { sb.AppendLine($"FALHOU {fn}: {ex.Message}"); }
+            }
+            string gpu; try { gpu = AcerAgent.ReadData("GPU_MODE")?["mode"]?.ToString() ?? "sem leitura"; } catch (Exception) { gpu = "sem leitura"; }
+            sb.AppendLine($"GPU_MODE (so leitura, nunca gravado) = {gpu}");
         }
-        sb.AppendLine($"GPU_MODE (so leitura, nunca gravado) = {AcerAgent.ReadData("GPU_MODE")?["mode"]?.ToString() ?? "sem leitura"}");
-        File.WriteAllText(Path.Combine(dir, "syscheck.txt"), sb.ToString());
+        finally { File.WriteAllText(Path.Combine(dir, "syscheck.txt"), sb.ToString()); }
     }
 
     /// <summary>Diagnose custom fan control on real hardware: set 30% then 90%, measure RPM each.</summary>
