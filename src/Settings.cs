@@ -33,13 +33,19 @@ public sealed class Settings
         return new Settings();
     }
 
+    private static readonly object SaveLock = new();
+
     public void Save()
     {
-        try
+        // The keyboard screen saves from a worker thread while the UI thread saves too.
+        lock (SaveLock)
         {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            try
+            {
+                Directory.CreateDirectory(Dir);
+                File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch { }
         }
-        catch { }
     }
 }

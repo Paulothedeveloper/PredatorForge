@@ -598,13 +598,14 @@
             </StackPanel>
 
             <!-- SENSORES (HWMonitor) -->
-            <StackPanel x:Name="PanelSensors" Visibility="Collapsed" Margin="0,0,14,0">
+            <Grid x:Name="PanelSensors" Visibility="Collapsed" Margin="0,0,14,0">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid Margin="0,0,0,14">
                     <StackPanel><TextBlock Text="PREDATORFORGE / TODOS OS SENSORES" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="SENSORES"/></TextBlock></StackPanel>
                     <Button Content="Salvar log CSV" Style="{StaticResource Ghost}" Click="SaveLog_Click"
                             HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
                 </Grid>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="540">
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="SensorsList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -646,7 +647,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-            </StackPanel>
+            </Grid>
 
             <!-- SISTEMA: recursos do notebook (servico da Acer) + ficha do hardware -->
             <ScrollViewer x:Name="PanelSystem" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

@@ -219,8 +219,9 @@ public sealed class Engine : IDisposable
         if (_wmi == null) return "controle Acer indisponível neste PC";
         try
         {
-            var problem = KbZones.Apply(_wmi, s);
-            if (problem == null) { _settings.KbMode = (int)s.Mode; _settings.Save(); }
+            var problem = KbZones.Apply(_wmi, s, out bool modeAccepted);
+            // The keyboard is running this mode even if a read-back field did not match.
+            if (modeAccepted) { _settings.KbMode = (int)s.Mode; _settings.Save(); }
             return problem;
         }
         catch (Exception e) { return e.Message; }

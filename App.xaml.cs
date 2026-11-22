@@ -256,8 +256,14 @@ public partial class App : Application
             if (AcerAgent.GetToggle("BACKLIGHT_30S") is { } before)
             {
                 sb.AppendLine($"BACKLIGHT_30S antes={before}");
-                sb.AppendLine($"  gravar {!before}: confirmado={AcerAgent.SetToggle("BACKLIGHT_30S", !before)}");
-                sb.AppendLine($"  restaurar {before}: confirmado={AcerAgent.SetToggle("BACKLIGHT_30S", before)}");
+                try { sb.AppendLine($"  gravar {!before}: confirmado={AcerAgent.SetToggle("BACKLIGHT_30S", !before)}"); }
+                finally
+                {
+                    // The original value goes back whatever happened above; one retry, and say so if it stuck.
+                    bool restored = AcerAgent.SetToggle("BACKLIGHT_30S", before) || AcerAgent.SetToggle("BACKLIGHT_30S", before);
+                    sb.AppendLine($"  restaurar {before}: confirmado={restored}");
+                    if (!restored) sb.AppendLine("  ATENCAO: BACKLIGHT_30S pode ter ficado diferente do original; confira na tela Iluminacao.");
+                }
                 sb.AppendLine($"BACKLIGHT_30S depois={AcerAgent.GetToggle("BACKLIGHT_30S")}");
             }
         }

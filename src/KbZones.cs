@@ -35,15 +35,20 @@ public static class KbZones
         }
         var raw = w.GetKbBacklightRaw(0);
         if (raw.Length < 4) throw new InvalidOperationException("leitura do teclado curta demais");
-        return new KbLightState(zones, lastMode, Math.Clamp((int)raw[0], 1, 9), raw[3] == 2 ? 2 : 1, Math.Min((int)raw[1], 100));
+        // Speed is 0 in the reply of a static state; it is passed on as read (Apply clamps to 1-9).
+        return new KbLightState(zones, lastMode, Math.Min((int)raw[0], 9), raw[3] == 2 ? 2 : 1, Math.Min((int)raw[1], 100));
     }
 
     /// <summary>
     /// Writes the state and reads it back. Null = every readable field matched;
     /// otherwise what did not match (nothing is retried: the caller reports it).
     /// </summary>
-    public static string? Apply(AcerWmi w, KbLightState s)
+    public static string? Apply(AcerWmi w, KbLightState s) => Apply(w, s, out _);
+
+    /// <summary>modeAccepted = the firmware took the static/effect command, whatever the read-back said.</summary>
+    public static string? Apply(AcerWmi w, KbLightState s, out bool modeAccepted)
     {
+        modeAccepted = false;
         if (s.Zones.Length != AcerWmi.KbZones || s.Zones.Any(z => !IsHex(z))) return "cor invalida";
         var problems = new List<string>();
         byte bri = (byte)Math.Clamp(s.Brightness, 0, 100);
@@ -59,11 +64,12 @@ public static class KbZones
         }
 
         var baseColor = Parse(s.Zones[0]);
-        if (s.Mode == AcerWmi.KbMode.Static) w.ShowStaticZones(bri);
+        if (s.Mode == AcerWmi.KbMode.Static) { w.ShowStaticZones(bri); modeAccepted = true; }
         else
         {
             uint status = w.ShowKeyboardEffect(s.Mode, speed, dir, baseColor.r, baseColor.g, baseColor.b, bri);
             if (status != 0) problems.Add($"efeito recusado pelo firmware (status {status})");
+            else modeAccepted = true;
         }
 
         var raw = w.GetKbBacklightRaw(0);

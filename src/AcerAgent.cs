@@ -40,17 +40,27 @@ public static class AcerAgent
     /// <summary>Current value of a toggle; null when unsupported on this model or the service is down.</summary>
     public static bool? GetToggle(string function)
     {
-        var r = Call(GetUpdatedData, function, null);
-        if (r == null || !Ok(r)) return null;
-        return r["data"]?["status"]?.GetValue<int>() == 1;
+        // A reply in an unexpected shape counts as "no reading", never as an exception: this runs
+        // inside UI handlers, where an escaped exception would take the app down.
+        try
+        {
+            var r = Call(GetUpdatedData, function, null);
+            if (r == null || !Ok(r)) return null;
+            return r["data"]?["status"]?.ToString() switch { "1" => true, "0" => false, _ => (bool?)null };
+        }
+        catch (InvalidOperationException) { return null; }
     }
 
     /// <summary>Writes a toggle and reads it back. True only when the read confirms the new value.</summary>
     public static bool SetToggle(string function, bool on)
     {
         if (!Toggles.ContainsKey(function)) return false;   // closed list: nothing else is ever written
-        var r = Call(SetDeviceData, function, new JsonObject { ["status"] = on ? 1 : 0 });
-        return r != null && Ok(r) && GetToggle(function) == on;
+        try
+        {
+            var r = Call(SetDeviceData, function, new JsonObject { ["status"] = on ? 1 : 0 });
+            return r != null && Ok(r) && GetToggle(function) == on;
+        }
+        catch (InvalidOperationException) { return false; }
     }
 
     /// <summary>
@@ -59,11 +69,15 @@ public static class AcerAgent
     /// </summary>
     public static JsonNode? ReadData(string function, bool capability = false)
     {
-        var r = Call(capability ? Initialization : GetUpdatedData, function, null);
-        return r != null && Ok(r) ? r["data"] : null;
+        try
+        {
+            var r = Call(capability ? Initialization : GetUpdatedData, function, null);
+            return r != null && Ok(r) ? r["data"] : null;
+        }
+        catch (InvalidOperationException) { return null; }
     }
 
-    private static bool Ok(JsonNode r) => r["result"]?.ToString() == "0";
+    private static bool Ok(JsonNode r) => r is JsonObject o && o["result"]?.ToString() == "0";
 
     private static JsonNode? Call(uint packetId, string function, JsonObject? parameter)
     {

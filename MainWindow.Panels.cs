@@ -145,7 +145,8 @@ public partial class MainWindow
         // Brilho 0 na leitura nao quer dizer apagado: ja veio 0 com a onda de fabrica rodando.
         // O controle fica onde estava, senao um "Aplicar" logo em seguida gravaria brilho 0.
         if (st.Brightness > 0) KbBrightSlider.Value = st.Brightness;
-        KbSpeedSlider.Value = st.Speed;
+        // Estado fixo le velocidade 0: nao e uma escolha, o controle fica onde estava.
+        if (st.Speed > 0) KbSpeedSlider.Value = st.Speed;
         ShowZones();
         ShowKbControls();
         KbStatus.Text = $"Lido do firmware: cores das 4 zonas, brilho {st.Brightness}%"
@@ -245,9 +246,13 @@ public partial class MainWindow
         var (ver, gpu, logo, absent) = await Task.Run(() =>
         {
             string? v = AcerAgent.Version();
-            string g = AcerAgent.ReadData("GPU_MODE")?["mode"]?.ToString() is { } m
-                ? $"Valor atual: {m}. O significado de cada valor ainda não foi mapeado."
-                : "Sem leitura.";
+            string g = "Sem leitura.";
+            try
+            {
+                if ((AcerAgent.ReadData("GPU_MODE") as System.Text.Json.Nodes.JsonObject)?["mode"]?.ToString() is { } m)
+                    g = $"Valor atual: {m}. O significado de cada valor ainda não foi mapeado.";
+            }
+            catch { }
             string l = "Sem leitura.";
             try
             {
