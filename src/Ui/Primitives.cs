@@ -55,16 +55,16 @@ public static class Tok
         var d = new DrawingGroup();
         using (var c = d.Open())
         {
-            c.DrawRectangle(b, null, new Rect(0, 0, 12, 12));
+            c.DrawRectangle(b, null, new Rect(0, 0, 8, 8));
             var stripe = new StreamGeometry();
             using (var s = stripe.Open())
             {
-                s.BeginFigure(new Point(0, 12), true, true); s.PolyLineTo(new[] { new Point(6, 12), new Point(12, 6), new Point(12, 0) }, true, false);
-                s.BeginFigure(new Point(0, 6), true, true); s.PolyLineTo(new[] { new Point(0, 0), new Point(6, 0) }, true, false);
+                s.BeginFigure(new Point(0, 8), true, true); s.PolyLineTo(new[] { new Point(4, 8), new Point(8, 4), new Point(8, 0) }, true, false);
+                s.BeginFigure(new Point(0, 4), true, true); s.PolyLineTo(new[] { new Point(0, 0), new Point(4, 0) }, true, false);
             }
             c.DrawGeometry(a, null, stripe);
         }
-        var brush = new DrawingBrush(d) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 12, 12), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+        var brush = new DrawingBrush(d) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 8, 8), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
         brush.Freeze();
         return brush;
     }
@@ -188,11 +188,11 @@ public sealed class FanMark : FrameworkElement
     public Brush? Hole { get => (Brush?)GetValue(HoleProperty); set => SetValue(HoleProperty, value); }
 
     /// <summary>
-    /// Milliseconds per visible turn for a given rpm. A real 4000 rpm is 66 turns a second, which the
-    /// eye reads as a blur or as standing still; the mark turns 1/100 as fast (4000 rpm = 1.5 s a turn),
-    /// so faster fans visibly spin faster. One place to retune.
+    /// Milliseconds per visible turn, from the design system: 1 800 000 / rpm, kept between 250 and
+    /// 2000 (4000 rpm = 450 ms a turn). A real fan turns too fast to read; this keeps "faster fan,
+    /// faster mark" visible. Stopped at rpm 0.
     /// </summary>
-    public static double TurnMs(double rpm) => rpm <= 0 ? double.PositiveInfinity : 60000.0 / rpm * 100;
+    public static double TurnMs(double rpm) => rpm <= 0 ? double.PositiveInfinity : Math.Clamp(1_800_000.0 / rpm, 250, 2000);
 
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
     private double _angle;
