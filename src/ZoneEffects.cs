@@ -46,6 +46,8 @@ public sealed class FxSettings
     public Rgb Color = new(0xF2, 0x54, 0x2D), Color2 = new(0xEC, 0xE6, 0xDA);
     public double Speed = 1;
     public bool AutoColor;
+    /// <summary>1 = right to left, 2 = left to right (only the previews of the keyboard's own effects read it).</summary>
+    public int Direction = 1;
 }
 
 /// <summary>One frame's inputs. Presses = zones typed in since the previous frame. Bands/Bass are null/0 with no audio.</summary>
@@ -436,5 +438,98 @@ public sealed class SequenceFx : ZoneFx
         var from = _frames[index]; var to = _frames[(index + 1) % _frames.Count];
         double mix = within <= Hold ? 0 : Smooth((within - Hold) / Fade);
         for (int i = 0; i < Zones; i++) z[i] = Rgb.Lerp(from[i], to[i], mix);
+    }
+}
+
+// ---- Start-up show and the previews of the keyboard's own effects (not in the gallery) ----
+
+/// <summary>
+/// A few seconds of party lights at start (spinning rainbow, strobes, scanner, pops, white finale) that then hands over to the
+/// user's effect. Ported from RaptorSense's StartupShow.ColorAt for four zones (GPL-3.0-or-later, see THIRD_PARTY_NOTICES.md).
+/// </summary>
+public sealed class StartupShowFx : ZoneFx
+{
+    public const string FxId = "startup-show";
+    public const double Duration = 6.6, Strobe = 1.5, Scanner = 2.7, Pops = 4.2, Finale = 5.4;
+    private double? _start;
+    public override string Id => FxId; public override string Name => "Show de abertura"; public override string Group => Own;
+    public override int ColorsUsed => 0;
+    public double Elapsed { get; private set; }
+    public bool Finished => Elapsed >= Duration;
+
+    public override void Render(Rgb[] z, in FxContext c)
+    {
+        _start ??= c.RealTime;
+        Elapsed = c.RealTime - _start.Value;
+        for (int i = 0; i < Zones; i++) z[i] = ColorAt(U(i), i, Elapsed);
+    }
+
+    public static Rgb ColorAt(double u, int slot, double t)
+    {
+        if (t < 0 || t >= Duration) return Rgb.Black;
+        if (t < Strobe) { double spin = t * 300 + t * t * 160; return Rgb.FromHsv(u * 360 - spin).Scale(Math.Min(1, t / 0.5)); }
+        if (t < Scanner)
+        {
+            int step = (int)Math.Floor((t - Strobe) / 0.15);
+            bool left = u < 0.5, lit = step % 2 == 0 ? left : !left;
+            return lit ? Rgb.FromHsv(step * 53) : Rgb.Black;
+        }
+        if (t < Pops)
+        {
+            double phase = (t - Scanner) / 0.75 % 1, position = phase < 0.5 ? phase * 2 : 2 - phase * 2;
+            return Rgb.FromHsv(t * 320 + u * 90).Scale(Math.Max(0.05, Math.Exp(-Math.Abs(u - position) * 5)));
+        }
+        if (t < Finale)
+        {
+            int step = (int)Math.Floor((t - Pops) / 0.12);
+            uint h = PopHash(step, slot);
+            return (h & 3) == 0 ? Rgb.Black : Rgb.FromHsv(h % 360);
+        }
+        double f = t - Finale;
+        if (f < 0.12 || (f >= 0.3 && f < 0.42)) return Rgb.White;
+        if (f < 0.6) return Rgb.Black;
+        return Rgb.FromHsv(u * 360 + f * 200).Scale(Math.Clamp(1 - (f - 0.6) / (Duration - Finale - 0.6), 0, 1));
+    }
+
+    private static uint PopHash(int a, int b)
+    {
+        unchecked
+        {
+            uint h = (uint)(a * 374761393 + b * 668265263 + 1442695041);
+            h = (h ^ (h >> 13)) * 1274126177;
+            return h ^ (h >> 16);
+        }
+    }
+}
+
+/// <summary>
+/// What the screen shows for the keyboard's OWN effects (the firmware runs them, no frame is ever sent): an approximation of
+/// each, labelled as such on screen. The real result is only visible on the keyboard.
+/// </summary>
+public sealed class KbPreviewFx : ZoneFx
+{
+    private readonly AcerWmi.KbMode _mode;
+    public KbPreviewFx(AcerWmi.KbMode mode) => _mode = mode;
+    public override string Id => "kb-" + _mode; public override string Name => _mode.ToString(); public override string Group => Own;
+
+    public static ZoneFx? For(string? mode) => Enum.TryParse<AcerWmi.KbMode>(mode, out var m) && m != AcerWmi.KbMode.Static ? new KbPreviewFx(m) : null;
+
+    public override void Render(Rgb[] z, in FxContext c)
+    {
+        double t = c.Time * 1.2;
+        double dir = c.Settings.Direction == 2 ? -1 : 1;   // 1 = right to left: the pattern travels toward zone 1
+        for (int i = 0; i < Zones; i++)
+        {
+            double u = U(i);
+            z[i] = _mode switch
+            {
+                AcerWmi.KbMode.Breath => c.Settings.Color.Scale(0.15 + 0.85 * (0.5 + 0.5 * Math.Sin(t * 2))),
+                AcerWmi.KbMode.Neon => Rgb.FromHsv(t * 60 + i * 40),
+                AcerWmi.KbMode.Wave => Rgb.FromHsv(u * 240 + dir * t * 90),
+                AcerWmi.KbMode.Shifting => c.Settings.Color.Scale(0.2 + 0.8 * Smooth(0.5 + 0.5 * Math.Sin(u * 5 + dir * t * 2))),
+                AcerWmi.KbMode.Zoom => c.Settings.Color.Scale(0.15 + 0.85 * Smooth(1 - Math.Abs(u - 0.5) * 2 + 0.6 * Math.Sin(t * 2))),
+                _ => Rgb.Black,
+            };
+        }
     }
 }

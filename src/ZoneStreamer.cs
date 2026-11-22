@@ -74,6 +74,15 @@ public sealed class ZoneStreamer : IDisposable
     public long LastWriteMs { get; private set; }
     public bool Playing { get { lock (_gate) return _fx != null; } }
 
+    /// <summary>
+    /// False = preview only: frames are still rendered (the screen reads them) but none goes to the writer.
+    /// Pausing (a hidden window) skips rendering altogether, so a preview costs nothing while nobody looks.
+    /// </summary>
+    public volatile bool WriteEnabled = true;
+    public volatile bool Paused;
+    /// <summary>The effect being played, or null.</summary>
+    public ZoneFx? Current { get { lock (_gate) return _fx; } }
+
     /// <summary>The colours of the newest frame (what the keyboard shows while playing).</summary>
     public Rgb[] Latest() { lock (_gate) return (Rgb[])_latest.Clone(); }
 
@@ -153,6 +162,7 @@ public sealed class ZoneStreamer : IDisposable
                 double now = clock.Elapsed.TotalSeconds, dt = now - last;
                 last = now;
                 if (fx == null) { sent = null; continue; }
+                if (Paused) { sent = null; continue; }   // nobody is looking and nothing is being written: no work (the clock keeps its place)
                 time += dt * Math.Clamp(settings.Speed, 0.25, 3);
 
                 int[] presses;
@@ -169,7 +179,7 @@ public sealed class ZoneStreamer : IDisposable
                 }
                 lock (_gate) Array.Copy(frame, _latest, frame.Length);
 
-                if (_write == null) continue;
+                if (_write == null || !WriteEnabled) { sent = null; continue; }
                 long ms = clock.ElapsedMilliseconds;
                 if (ms < retryAt) continue;
                 if (sent != null && Close(frame, sent) && ms - sentAt < KeepAliveMs) continue;

@@ -72,6 +72,7 @@ public sealed class Engine : IDisposable
         {
             try { Latest = Read(); Updated?.Invoke(Latest); } catch { }
             if (++_polls % 4 == 0) ClosePredatorSense();   // it relaunches at logon and from the Predator key
+            if (++_ruleTick % 2 == 0) { try { EvaluateLightRules(); } catch { } }
         };
     }
 
@@ -118,7 +119,8 @@ public sealed class Engine : IDisposable
         try { if (_settings.BatteryLimiter) SetBatteryLimiter(true); } catch { }
         try { SetBrain(_settings.Brain); } catch { }
         // The keyboard keeps a fixed colour or its own effect by itself; an effect played by this app needs restarting.
-        try { if (_settings.Light.Kind == "fx") ApplyLight(_settings.Light); } catch { }
+        // Also fixed colours and the keyboard's own effects when "apply at start" is on: something may have changed them while this app was closed.
+        try { if (_settings.StartupShow && _settings.LightOutput) PlayStartupShow(); else if (_settings.Light.Kind == "fx" || _settings.LightOnStart) ApplyLight(_settings.Light); } catch { }
     }
 
     private AcerWmi.FanMode FanModeNow => _guard?.Requested ?? AcerWmi.FanMode.Auto;
@@ -336,11 +338,20 @@ public sealed class Engine : IDisposable
 
     public bool KeyboardAvailable => _wmi != null;
     public LightConfig Light => _settings.Light;
-    public IReadOnlyList<LightPreset> LightPresets => _settings.LightPresets;
-    /// <summary>The colours of the frame being played (software effects), for the on-screen keyboard.</summary>
-    public Rgb[] LightFrame() => _light.Latest();
+    public IReadOnlyList<LightPreset> LightPresets => _settings.Read(x => x.LightPresets.ToList());
     public bool LightPlaying => _light.Playing;
     public string LightStatus => _light.Status;
+    public bool StartupShowEnabled { get => _settings.StartupShow; set { _settings.StartupShow = value; _settings.Save(); } }
+    public bool LightOnStart { get => _settings.LightOnStart; set { _settings.LightOnStart = value; _settings.Save(); } }
+    public bool LightOutput => _settings.LightOutput;
+    /// <summary>The automation's choice while a rule is active ("" = none), for the screen to say so.</summary>
+    public string LightAutomationNow { get; private set; } = "";
+
+    // The brightness the frames on their way to the keyboard are written with (the applied choice, or 100 during the show).
+    private int _playBrightness = 100;
+    private readonly ZoneStreamer _preview = new(null);   // same frame engine, no writer: what the screen shows for a draft
+    private LightConfig? _previewConfig;
+    private readonly object _lightLock = new();
 
     public KbLightState? ReadKeyboard()
     {
@@ -352,53 +363,184 @@ public sealed class Engine : IDisposable
     {
         if (_wmi == null) return false;
         for (int z = 0; z < zones.Length; z++) _wmi.SetZoneColor(z, zones[z].R, zones[z].G, zones[z].B);
-        _wmi.SetKbBacklight(KbZones.StaticBacklight(_settings.Light.Brightness));
+        _wmi.SetKbBacklight(KbZones.StaticBacklight(_playBrightness));
         return true;
+    }
+
+    private static bool Same(LightConfig a, LightConfig b) =>
+        a.Kind == b.Kind && a.Id == b.Id && a.Zones.SequenceEqual(b.Zones) && a.Color1 == b.Color1 && a.Color2 == b.Color2 && a.AutoColor == b.AutoColor
+        && a.FxSpeed == b.FxSpeed && a.KbSpeed == b.KbSpeed && a.Direction == b.Direction && a.Brightness == b.Brightness && a.Overlay == b.Overlay;
+
+    /// <summary>The effect (and typing overlay) a choice plays in this app, or an error. Null effect = fixed colours / nothing to play.</summary>
+    private (ZoneFx? fx, ZoneFx? overlay, FxSettings settings, string? error) BuildFx(LightConfig c, bool forPreview)
+    {
+        var settings = new FxSettings { Color = Rgb.Parse(c.Color1), Color2 = Rgb.Parse(c.Color2), AutoColor = c.AutoColor, Speed = c.FxSpeed, Direction = c.Direction };
+        if (c.Kind == "fx")
+        {
+            ZoneFx? fx = c.Id == SequenceFx.FxId
+                ? new SequenceFx(_settings.Read(x => x.LightPresets.Where(p => p.Config.Kind == "static").Select(p => p.Config.Zones).ToList()))
+                : ZoneFx.Create(c.Id);
+            if (fx == null) return (null, null, settings, "efeito desconhecido");
+            if (fx is SequenceFx { FrameCount: < 2 }) return (null, null, settings, "salve pelo menos dois presets de cor fixa para montar a sequência");
+            var overlay = c.Overlay.Length > 0 && !fx.UsesKeys ? ZoneFx.Create(c.Overlay) : null;
+            return (fx, overlay is { WorksAsOverlay: true } ? overlay : null, settings, null);
+        }
+        if (forPreview && c.Kind == "builtin")
+        {
+            // The keyboard runs these itself; the screen shows a stand-in with the same colour, speed and direction.
+            settings.Speed = 0.4 + 0.25 * Math.Clamp(c.KbSpeed, 1, 9);
+            return (KbPreviewFx.For(c.Id), null, settings, null);
+        }
+        return (null, null, settings, null);
+    }
+
+    /// <summary>
+    /// What the screen shows for a draft choice. Software effects are rendered by the same ZoneStreamer that writes to the keyboard
+    /// (when the draft is what is applied and playing, the very frames being written); a fixed colour is shown as is;
+    /// the keyboard's own effects get an approximation. Call often and cheaply: it only copies the newest frame.
+    /// </summary>
+    public Rgb[] LightFrame(LightConfig? draft = null)
+    {
+        draft ??= _settings.Light;
+        if (draft.Kind == "fx" && _light.Playing && Same(draft, _settings.Light) && _light.Current?.Id == draft.Id) return _light.Latest();
+        lock (_lightLock)
+        {
+            if (_preview.Playing && _previewConfig != null && Same(draft, _previewConfig)) return _preview.Latest();
+        }
+        return draft.Zones.Select(Rgb.Parse).ToArray();
+    }
+
+    /// <summary>Starts (or changes) the screen's preview of a draft. Does not touch the keyboard.</summary>
+    public void SetLightPreview(LightConfig draft)
+    {
+        if (!draft.IsValid()) return;
+        lock (_lightLock)
+        {
+            _previewConfig = draft.Clone();
+            var (fx, overlay, settings, error) = BuildFx(draft, forPreview: true);
+            if (fx == null || error != null) { _preview.Stop(); return; }
+            _preview.Paused = false;
+            _preview.Play(fx, overlay, settings);
+        }
+    }
+
+    /// <summary>The window is hidden or minimised: stop rendering and release the sound/key capture a preview may hold.</summary>
+    public void PausePreview()
+    {
+        lock (_lightLock) { _preview.Stop(); _previewConfig = null; }
     }
 
     /// <summary>
     /// Applies a lighting choice. Null = done and, where the firmware can tell, confirmed by read-back;
     /// otherwise the reason. Fixed colours and the keyboard's own effects stay on by themselves;
     /// "fx" effects are played by this app and stop when it closes (the last frame stays).
+    /// With the output switched off (preview only) the choice is only remembered and previewed.
+    /// remember = false is a temporary choice (an automation rule): the user's saved choice is not replaced.
     /// </summary>
-    public string? ApplyLight(LightConfig c)
+    public string? ApplyLight(LightConfig c, bool remember = true)
     {
         if (!c.IsValid()) return "cor inválida";
+        if (_wmi == null) return "controle Acer indisponível neste PC";
+        if (!_settings.LightOutput && remember) { _settings.Light = c.Clone(); _settings.Save(); return null; }
         string? problem = null;
-        if (_wmi != null)
+        try
         {
-            try
+            var (fx, overlay, settings, error) = BuildFx(c, forPreview: false);
+            if (error != null) return error;
+            if (c.Kind == "fx")
             {
-                if (c.Kind == "fx")
+                var previousBrightness = _playBrightness;
+                _playBrightness = Math.Clamp(c.Brightness, 0, 100);   // WriteZones reads it, so it is set before the first frame...
+                try
                 {
-                    var fx = c.Id == SequenceFx.FxId
-                        ? new SequenceFx(_settings.Read(x => x.LightPresets.Where(p => p.Config.Kind == "static").Select(p => p.Config.Zones).ToList()))
-                        : ZoneFx.Create(c.Id);
-                    if (fx == null) return "efeito desconhecido";
-                    if (fx is SequenceFx { FrameCount: < 2 }) return "salve pelo menos dois presets de cor fixa para montar a sequência";
-                    var overlay = c.Overlay.Length > 0 && !fx.UsesKeys ? ZoneFx.Create(c.Overlay) : null;
-                    var previous = _settings.Light;
-                    _settings.Light = c.Clone();   // WriteZones reads the brightness from here, so it is set before the first frame...
-                    try
-                    {
-                        _wmi.ShowStaticZones((byte)Math.Clamp(c.Brightness, 0, 100));
-                        _light.Play(fx, overlay is { WorksAsOverlay: true } ? overlay : null,
-                            new FxSettings { Color = Rgb.Parse(c.Color1), Color2 = Rgb.Parse(c.Color2), AutoColor = c.AutoColor, Speed = c.FxSpeed });
-                    }
-                    catch { _settings.Light = previous; throw; }   // ...and goes back if the keyboard refused, so a failed effect is never saved as the current one
+                    _wmi.ShowStaticZones((byte)_playBrightness);
+                    if (remember) _settings.Light = c.Clone();
+                    _light.Play(fx!, overlay, settings);
                 }
-                else
-                {
-                    _light.Stop();
-                    var mode = c.Kind == "builtin" && Enum.TryParse<AcerWmi.KbMode>(c.Id, out var m) ? m : AcerWmi.KbMode.Static;
-                    problem = KbZones.Apply(_wmi, new KbLightState(c.Zones, mode, c.KbSpeed, c.Direction, c.Brightness), out _, c.Color1);
-                }
+                catch { _playBrightness = previousBrightness; throw; }   // ...and goes back if the keyboard refused
             }
-            catch (Exception e) { return e.Message; }
+            else
+            {
+                _light.Stop();
+                var mode = c.Kind == "builtin" && Enum.TryParse<AcerWmi.KbMode>(c.Id, out var m) ? m : AcerWmi.KbMode.Static;
+                problem = KbZones.Apply(_wmi, new KbLightState(c.Zones, mode, c.KbSpeed, c.Direction, c.Brightness), out _, c.Color1);
+                _playBrightness = Math.Clamp(c.Brightness, 0, 100);
+            }
         }
-        else return "controle Acer indisponível neste PC";
-        _settings.Light = c.Clone(); _settings.Save();
+        catch (Exception e) { return e.Message; }
+        if (remember) { _settings.Light = c.Clone(); _settings.Save(); }
         return problem;
+    }
+
+    /// <summary>Preview only on/off. Turning it off stops what this app plays on the keyboard (the last frame stays); turning it on applies the saved choice again.</summary>
+    public string? SetLightOutput(bool on)
+    {
+        _settings.LightOutput = on; _settings.Save();
+        if (!on) { _light.Stop(); return null; }
+        return ApplyLight(_settings.Light);
+    }
+
+    private static readonly string[] Dark = { "000000", "000000", "000000", "000000" };
+
+    /// <summary>Every zone dark (what "Lights off" is). Remembered like any other choice.</summary>
+    public string? LightsOff() => ApplyLight(new LightConfig { Kind = "static", Zones = (string[])Dark.Clone(), Brightness = _settings.Light.Brightness });
+
+    /// <summary>Gives the keyboard back to its own factory effect (the rainbow wave), the way PredatorSense leaves it.</summary>
+    public string? HandBackToKeyboard() =>
+        ApplyLight(new LightConfig { Kind = "builtin", Id = "Wave", Color1 = "FFFFFF", KbSpeed = 5, Direction = 1, Brightness = 100, Zones = _settings.Light.Zones });
+
+    /// <summary>The start-up show: a few seconds of party lights, then the user's saved choice comes back. Returns false when it cannot start.</summary>
+    public bool PlayStartupShow()
+    {
+        if (_wmi == null || !_settings.LightOutput) return false;
+        var show = new StartupShowFx();
+        try
+        {
+            _playBrightness = 100;
+            _wmi.ShowStaticZones(100);
+            _light.Play(show, null, new FxSettings());
+        }
+        catch { return false; }
+        Task.Run(async () =>
+        {
+            for (int i = 0; i < 400 && !show.Finished && _light.Current == show; i++) await Task.Delay(50);
+            if (_light.Current == show && !_disposed) { try { ApplyLight(_settings.Light); } catch { } }   // untouched meanwhile: hand over to the user's choice
+        });
+        return true;
+    }
+
+    // ---- lighting rules ----
+
+    public IReadOnlyList<LightRule> LightRules => _settings.Read(x => x.LightRules.ToList());
+    public void SetLightRules(IEnumerable<LightRule> rules)
+    {
+        _settings.Edit(x => x.LightRules = rules.Where(r => LightAutomation.Triggers.Contains(r.Trigger)).Take(12).ToList());
+        _settings.Save();
+        _ruleOutcome = Unset;   // forces a new decision on the next poll
+    }
+
+    private const string Unset = "@unset";
+    private string? _ruleOutcome = Unset;
+    private int _ruleTick;
+
+    private void EvaluateLightRules()
+    {
+        if (_wmi == null || !_settings.LightOutput) return;
+        var rules = _settings.Read(x => x.LightRules.Where(r => r.Enabled).ToList());
+        string? outcome = null;
+        if (rules.Count > 0)
+        {
+            var state = LightAutomation.Read(rules.Any(r => r.Trigger == "app"), rules.Any(r => r.Trigger == "sound"), rules.Any(r => r.Trigger == "idle"));
+            outcome = LightAutomation.Decide(rules, state);
+        }
+        if (outcome == _ruleOutcome) return;
+        if (_ruleOutcome == Unset && outcome == null) { _ruleOutcome = null; return; }   // first look, no rule wants anything: nothing to undo
+        _ruleOutcome = outcome;
+        LightAutomationNow = outcome == null ? "" : outcome == LightAutomation.LightsOff ? "Luzes apagadas" : outcome;
+        if (outcome == null) { ApplyLight(_settings.Light); return; }   // no rule wants anything: the user's own choice is back
+        if (outcome == LightAutomation.LightsOff) { ApplyLight(new LightConfig { Kind = "static", Zones = (string[])Dark.Clone(), Brightness = _settings.Light.Brightness }, remember: false); return; }
+        var preset = _settings.Read(x => x.LightPresets.FirstOrDefault(p => p.Name == outcome)?.Config.Clone());
+        if (preset != null) ApplyLight(preset, remember: false);
     }
 
     /// <summary>Saves (or replaces) a named preset. Null on success.</summary>
@@ -451,6 +593,7 @@ public sealed class Engine : IDisposable
         bool released = true;
         try { released = _guard?.Release() ?? true; } catch { released = false; }
         if (released) { _settings.CleanExit = true; _settings.Save(); }   // otherwise the next start recovers
+        Step(() => _preview.Dispose());
         Step(() => _light.Dispose());       // up to 2 s of waiting: after the fans are back
         Step(() => _guard?.Dispose());
         Step(() => _battery?.Dispose());

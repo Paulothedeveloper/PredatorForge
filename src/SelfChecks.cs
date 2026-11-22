@@ -20,6 +20,9 @@ public static class SelfChecks
         StreamerStopWinsOverAPlayInFlight(chk);
         GuardReleaseIsFinalAndBounded(chk);
         EmptySettingsFileIsNotAProblem(chk);
+        PreviewAndHardwareShareTheFrames(chk);
+        LightRulesDecide(chk);
+        StartupShowEnds(chk);
         AudioFormatMustBeFloat(chk);
     }
 
@@ -195,6 +198,81 @@ public static class SelfChecks
         s2.Stop();
         chk("Stop normal para", !s2.Playing);
         streamer.Dispose(); s2.Dispose();
+    }
+
+    /// <summary>
+    /// The on-screen keyboard shows the frames of the same ZoneStreamer that writes to the keyboard: at the moment a frame is handed to
+    /// the writer, Latest() (what the screen reads) is that very frame. Preview only renders without writing; a paused one does no work.
+    /// </summary>
+    private static void PreviewAndHardwareShareTheFrames(Action<string, bool> chk)
+    {
+        int compared = 0, equal = 0; ZoneStreamer? s = null;
+        s = new ZoneStreamer(frame => { compared++; if (s!.Latest().SequenceEqual(frame)) equal++; return true; });
+        s.Play(ZoneFx.Create("nitro-drift")!, null, new FxSettings());
+        Thread.Sleep(1500);
+        s.Stop();
+        chk("o quadro enviado ao teclado e o que a tela le sao o mesmo (varios quadros)", compared >= 3 && equal == compared);
+
+        int writes = 0;
+        var p = new ZoneStreamer(_ => { writes++; return true; }) { WriteEnabled = false };
+        p.Play(ZoneFx.Create("nitro-drift")!, null, new FxSettings());
+        Thread.Sleep(700);
+        var a = p.Latest();
+        chk("so previa: a tela recebe quadros e o teclado nenhum", writes == 0 && a.Any(c => c != Rgb.Black));
+
+        p.Paused = true; Thread.Sleep(300);
+        var frozen = p.Latest(); Thread.Sleep(600);
+        chk("previa pausada (janela escondida) nao renderiza", p.Latest().SequenceEqual(frozen));
+        p.Paused = false; Thread.Sleep(600);
+        chk("previa volta a andar ao reabrir", !p.Latest().SequenceEqual(frozen));
+        p.Dispose(); s.Dispose();
+
+        // The same context gives the same frame in two instances: the preview of a draft equals what the keyboard would get.
+        var ctx = new FxContext(2.7, 2.7, 0.1, new FxSettings(), null, 0, Array.Empty<int>());
+        var f1 = new Rgb[4]; var f2 = new Rgb[4];
+        ZoneFx.Create("nitro-ocean")!.Render(f1, ctx); ZoneFx.Create("nitro-ocean")!.Render(f2, ctx);
+        chk("mesmo efeito, mesmo contexto: quadros identicos", f1.SequenceEqual(f2) && f1.Any(c => c != Rgb.Black));
+
+        var stills = new[] { AcerWmi.KbMode.Breath, AcerWmi.KbMode.Neon, AcerWmi.KbMode.Wave, AcerWmi.KbMode.Shifting, AcerWmi.KbMode.Zoom };
+        bool allDraw = stills.All(m => { var z = new Rgb[4]; new KbPreviewFx(m).Render(z, ctx); return z.Any(c => c != Rgb.Black); });
+        chk("os 5 efeitos do proprio teclado tem previa (aproximada)", allDraw && KbPreviewFx.For("Static") == null);
+        var left = new Rgb[4]; var right = new Rgb[4];
+        new KbPreviewFx(AcerWmi.KbMode.Wave).Render(left, ctx with { Settings = new FxSettings { Direction = 1 } });
+        new KbPreviewFx(AcerWmi.KbMode.Wave).Render(right, ctx with { Settings = new FxSettings { Direction = 2 } });
+        chk("a direcao muda a previa da onda", !left.SequenceEqual(right));
+    }
+
+    private static void LightRulesDecide(Action<string, bool> chk)
+    {
+        var apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Resolve", "chrome" };
+        AutomationState St(bool battery = false, bool sound = false, int idle = 0) => new(apps, battery, sound, TimeSpan.FromMinutes(idle));
+        var rules = new List<LightRule>
+        {
+            new() { Trigger = "app", App = "resolve.exe", Preset = "Edicao" },
+            new() { Trigger = "battery", Preset = LightAutomation.LightsOff },
+            new() { Trigger = "idle", IdleMinutes = 5, Preset = LightAutomation.LightsOff },
+        };
+        chk("regra de programa aberto vale mesmo com .exe e maiusculas", LightAutomation.Decide(rules, St()) == "Edicao");
+        apps.Remove("Resolve");
+        chk("sem programa e sem outra condicao nenhuma regra vale (volta a escolha do usuario)", LightAutomation.Decide(rules, St()) == null);
+        chk("na bateria apaga", LightAutomation.Decide(rules, St(battery: true)) == LightAutomation.LightsOff);
+        chk("sem uso 4 min nao vale, 5 vale", LightAutomation.Decide(rules, St(idle: 4)) == null && LightAutomation.Decide(rules, St(idle: 5)) == LightAutomation.LightsOff);
+        apps.Add("resolve");
+        chk("a primeira regra da lista ganha", LightAutomation.Decide(rules, St(battery: true)) == "Edicao");
+        rules[0].Enabled = false;
+        chk("regra desligada e ignorada", LightAutomation.Decide(rules, St(battery: true)) == LightAutomation.LightsOff);
+        chk("programa em branco nunca casa", !LightAutomation.IsActive(new LightRule { Trigger = "app", App = "  " }, St()));
+    }
+
+    private static void StartupShowEnds(Action<string, bool> chk)
+    {
+        var show = new StartupShowFx();
+        var z = new Rgb[4];
+        bool lit = false;
+        for (double t = 0.3; t < 6.5; t += 0.1) { show.Render(z, new FxContext(t, 100 + t, 0.1, new FxSettings(), null, 0, Array.Empty<int>())); lit |= z.Any(c => c != Rgb.Black); }
+        chk("o show de abertura acende e termina em 6,6 s", lit && !show.Finished);
+        show.Render(z, new FxContext(7, 107, 0.1, new FxSettings(), null, 0, Array.Empty<int>()));
+        chk("depois de 6,6 s o show esta terminado e apagado", show.Finished && z.All(c => c == Rgb.Black));
     }
 
     private static void AudioFormatMustBeFloat(Action<string, bool> chk)

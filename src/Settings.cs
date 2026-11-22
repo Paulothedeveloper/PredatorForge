@@ -17,6 +17,13 @@ public sealed class Settings
     public bool ClosePredatorSense { get; set; } = true;   // two apps writing profile/fans fight each other
     public LightConfig Light { get; set; } = new();          // last lighting choice applied here (the firmware does not report the effect)
     public List<LightPreset> LightPresets { get; set; } = new();
+    /// <summary>False = preview only: the screen shows the effect, the keyboard is left alone (RaptorSense's "Preview only").</summary>
+    public bool LightOutput { get; set; } = true;
+    /// <summary>Play the start-up show when the app starts. Off by default: it strobes and flashes white.</summary>
+    public bool StartupShow { get; set; }
+    /// <summary>Apply the saved lighting when the app starts (fixed colours and the keyboard's own effects too, not only app-played ones).</summary>
+    public bool LightOnStart { get; set; } = true;
+    public List<LightRule> LightRules { get; set; } = new();
     public List<FanProfileData> FanProfiles { get; set; } = new();   // empty = the shipped ones are created at start
     public string FanProfile { get; set; } = "Equilibrado";  // the profile used when FanMode is "Curve"
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
@@ -47,6 +54,7 @@ public sealed class Settings
                 s.Light ??= new LightConfig();
                 if (!s.Light.IsValid()) s.Light = new LightConfig();
                 s.LightPresets = (s.LightPresets ?? new()).Where(p => p?.Config != null && p.Config.IsValid() && !string.IsNullOrWhiteSpace(p.Name)).ToList();
+                s.LightRules = (s.LightRules ?? new()).Where(r => r != null && LightAutomation.Triggers.Contains(r.Trigger)).ToList();
                 s.FanProfiles = (s.FanProfiles ?? new()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList();
                 s.FanProfile ??= "Equilibrado";
                 s.PathOverride = path;
