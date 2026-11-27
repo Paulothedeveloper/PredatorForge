@@ -64,6 +64,7 @@ public sealed class Engine : IDisposable
             _wmi = new AcerWmi();
             _guard = new SafetyGuard(_wmi, _sensors);
             _brain = new ThermalBrain(_guard) { RulesProvider = () => _settings.Read(x => x.AppProfileRules.ToList()) };
+            ApplyBrainSettings();
             _fanCurve = new FanCurveController(_wmi, _guard);
             ControlAvailable = true;
         }
@@ -557,6 +558,30 @@ public sealed class Engine : IDisposable
             x.FavoriteEffects.RemoveAll(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase));
             if (on) x.FavoriteEffects.Add(key);
         });
+        _settings.Save();
+    }
+
+    public string BrainBoostProfile => _settings.BrainBoostProfile;
+    public string BrainCalmProfile => _settings.BrainCalmProfile;
+    public int BrainLoadThreshold => _settings.BrainLoadThreshold;
+    public int BrainCooldownSec => _settings.BrainCooldownSec;
+
+    private void ApplyBrainSettings()
+    {
+        if (_brain == null) return;
+        _brain.HeavyProfile = Enum.TryParse<AcerWmi.Profile>(_settings.BrainBoostProfile, true, out var hi) ? hi : AcerWmi.Profile.Performance;
+        _brain.IdleProfile = Enum.TryParse<AcerWmi.Profile>(_settings.BrainCalmProfile, true, out var lo) ? lo : AcerWmi.Profile.Balanced;
+        _brain.HighLoadPercent = Math.Clamp(_settings.BrainLoadThreshold, 40, 95);
+        _brain.CooldownSeconds = Math.Clamp(_settings.BrainCooldownSec, 10, 120);
+    }
+
+    public void UpdateBrainConfig(string boostProfile, string calmProfile, int loadThresholdPct, int cooldownSec)
+    {
+        _settings.BrainBoostProfile = boostProfile is "Turbo" ? "Turbo" : "Performance";
+        _settings.BrainCalmProfile = calmProfile is "Quiet" or "Eco" ? calmProfile : "Balanced";
+        _settings.BrainLoadThreshold = Math.Clamp(loadThresholdPct, 40, 95);
+        _settings.BrainCooldownSec = Math.Clamp(cooldownSec, 10, 120);
+        ApplyBrainSettings();
         _settings.Save();
     }
 

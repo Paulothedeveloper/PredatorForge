@@ -363,7 +363,7 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,0,14,18">
                     <TextBlock x:Name="SideStatus" Text="{local:T main.pronto}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                     <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Opacity="0.72" Margin="0,4,0,0"/>
-                    <TextBlock x:Name="SideVersionTxt" Text="v2.0.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="SideVersionTxt" Text="v2.0.1" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -555,6 +555,44 @@
                     </StackPanel>
                 </local:TileBorder>
 
+                <!-- Configurable Auto Performance (ThermalBrain) directly in Ventoinhas -->
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T fans.brain_title}" Style="{StaticResource Lbl}"/>
+                                <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="{local:T main.app_pesado_no_foco_davinci}"/>
+                            </StackPanel>
+                            <local:RockerSwitch x:Name="FansBrainSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                                ToolTip="{local:T fans.brain_title}"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T fans.brain_boost}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="BrainBoostBox" SelectionChanged="BrainConfig_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{local:T fans.brain_calm}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="BrainCalmBox" SelectionChanged="BrainConfig_Changed"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="BrainLoadLbl" Text="{local:T fans.brain_load}" Style="{StaticResource Lbl}"/>
+                                <Slider x:Name="BrainLoadSlider" Minimum="40" Maximum="95" Value="70" IsSnapToTickEnabled="True" TickFrequency="5" Margin="0,6,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="BrainCooldownLbl" Text="{local:T fans.brain_cooldown}" Style="{StaticResource Lbl}"/>
+                                <Slider x:Name="BrainCooldownSlider" Minimum="10" Maximum="120" Value="30" IsSnapToTickEnabled="True" TickFrequency="5" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </local:TileBorder>
+
                 <local:TileBorder x:Name="AutoNotePanel" Style="{StaticResource Tile}" Margin="0,0,0,12" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock Text="{local:T main.como_o_ruido_funciona}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
@@ -702,59 +740,117 @@
             </StackPanel>
             </ScrollViewer>
 
-            <!-- SENSORES (HWMonitor) -->
+            <!-- SENSORES (Virtualized Forge UI v2 Instrument Table - zero UI-thread blocking) -->
             <Grid x:Name="PanelSensors" Visibility="Collapsed" Margin="0,0,14,0">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,14">
-                    <TextBlock Text="{local:T main.sensores}" Style="{StaticResource PageTitle}" Margin="0"/>
-                    <Button Content="{local:T main.salvar_log_csv}" Style="{StaticResource Ghost}" Click="SaveLog_Click"
-                            HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header + Search + Count + CSV -->
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{local:T main.sensores}" Style="{StaticResource PageTitle}" Margin="0,0,18,0" VerticalAlignment="Center"/>
+                    <Grid Grid.Column="1" MaxWidth="320" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBox x:Name="SensorsSearchBox" Width="260" TextChanged="SensorsSearch_Changed"/>
+                        <TextBlock x:Name="SensorsSearchHint" Text="{local:T sensors.search_hint}" Foreground="{StaticResource Muted}" FontSize="12"
+                                   VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False"/>
+                    </Grid>
+                    <TextBlock x:Name="SensorsCountTxt" Grid.Column="2" Text="" Foreground="{StaticResource Muted}" FontSize="12"
+                               VerticalAlignment="Center" Margin="12,0,14,0"/>
+                    <Button Grid.Column="3" Content="{local:T main.salvar_log_csv}" Style="{StaticResource Ghost}" Click="SaveLog_Click"
+                            VerticalAlignment="Center" FontSize="12"/>
                 </Grid>
-                <Border x:Name="SensorsDiagBanner" Grid.Row="1" Style="{StaticResource Notice}" Margin="0,0,0,12" Visibility="Collapsed">
+
+                <!-- Category Filter Chips (only categories present on this PC) -->
+                <WrapPanel x:Name="SensorsCatPanel" Grid.Row="1" Margin="0,0,0,8"/>
+
+                <!-- Read-only kernel sensor diagnostic banner -->
+                <Border x:Name="SensorsDiagBanner" Grid.Row="2" Style="{StaticResource Notice}" Margin="0,0,0,10" Visibility="Collapsed">
                     <TextBlock Text="{local:T diag.lhm_cpu_missing}" Foreground="{StaticResource Fg}" FontSize="12" TextWrapping="Wrap"/>
                 </Border>
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl x:Name="SensorsList">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,12">
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontSize="17" FontWeight="Bold"/>
-                                            <Border Background="{StaticResource Line}" CornerRadius="4" Padding="7,1" Margin="10,2,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Type}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold"/>
-                                            </Border>
-                                        </StackPanel>
-                                        <Grid Margin="0,8,0,4">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="1" Text="{local:T main.atual}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
-                                            <TextBlock Grid.Column="2" Text="{local:T main.min}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
-                                            <TextBlock Grid.Column="3" Text="{local:T main.max}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
-                                        </Grid>
-                                        <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,4"/>
-                                        <ItemsControl ItemsSource="{Binding Rows}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Margin="0,3,0,3">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="12"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{StaticResource Fg}" FontSize="12" TextAlignment="Right"/>
-                                                        <TextBlock Grid.Column="2" Text="{Binding Min}" Foreground="{StaticResource Muted}" FontSize="12" TextAlignment="Right"/>
-                                                        <TextBlock Grid.Column="3" Text="{Binding Max}" Foreground="{StaticResource Muted}" FontSize="12" TextAlignment="Right"/>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </local:TileBorder>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+
+                <!-- Fixed-column aligned table header -->
+                <Border Grid.Row="3" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1,1,1,0" CornerRadius="10,10,0,0" Padding="18,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="104"/>
+                            <ColumnDefinition Width="104"/>
+                            <ColumnDefinition Width="104"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{local:T sensors.col_sensor}" Style="{StaticResource Lbl}"/>
+                        <TextBlock Grid.Column="1" Text="{local:T main.atual}" Style="{StaticResource Lbl}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="2" Text="{local:T main.min}" Style="{StaticResource Lbl}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="3" Text="{local:T main.max}" Style="{StaticResource Lbl}" TextAlignment="Right"/>
+                    </Grid>
+                </Border>
+
+                <!-- Virtualized table body + calm loading state -->
+                <Border Grid.Row="4" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="0,0,10,10">
+                    <Grid>
+                        <TextBlock x:Name="SensorsLoadingTxt" Text="{local:T sensors.loading}" Foreground="{StaticResource Muted}" FontSize="13"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        <ListBox x:Name="SensorsList" Background="Transparent" BorderThickness="0" Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ScrollViewer.CanContentScroll="True"
+                                 VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="0"/>
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <!-- Hardware Group Header Row -->
+                                        <Border Visibility="{Binding HeaderVisibility}" Background="#1C1A17" BorderBrush="#26231F" BorderThickness="0,1,0,1" Padding="18,8">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                <Border Background="#26231F" CornerRadius="4" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Category}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+                                        <!-- Sensor Data Row -->
+                                        <Border Visibility="{Binding DataVisibility}" BorderBrush="#1F1C18" BorderThickness="0,0,0,1" Padding="18,0" MinHeight="32">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="104"/>
+                                                    <ColumnDefinition Width="104"/>
+                                                    <ColumnDefinition Width="104"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{Binding ValueBrush}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Min}" Foreground="{StaticResource Muted}" FontSize="12" TextAlignment="Right"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Max}" Foreground="{StaticResource Muted}" FontSize="12" TextAlignment="Right"/>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
             </Grid>
 
             <!-- SISTEMA: recursos do notebook (servico da Acer) + ficha do hardware -->

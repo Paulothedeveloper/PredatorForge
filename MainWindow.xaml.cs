@@ -68,9 +68,11 @@ public partial class MainWindow : Window
         if (_engine?.SettingsProblem is { } problem) SettingsBannerText.Text = problem + Loc.T("win.o_arquivo_continua_como_estava");
         if (_engine != null) try { Apply(_engine.Latest); } catch { }
         BuildAppRules();
+        FillBrainConfig();
         FillLanguages();
         DrawGraph();
         SyncFanCurveEditor();
+        if (_lastSensorGroups.Count > 0) RebuildSensorView(forceRebuild: true);
     }
 
     private static string ProfileLabel(AcerWmi.Profile p) => p switch
@@ -107,9 +109,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         StartupTrace.Mark("MainWindow: InitializeComponent done");
         _shownPanel = PanelDash;
+        SensorsList.ItemsSource = _sensorRows;
         Loc.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshLanguage));
         _engine = engine;
-        if (demoSensors != null) SensorsList.ItemsSource = demoSensors;
+        if (demoSensors != null) { _lastSensorGroups = demoSensors; RebuildSensorView(forceRebuild: true); }
 
         var supported = engine?.Supported ?? demo?.Supported
             ?? new[] { AcerWmi.Profile.Quiet, AcerWmi.Profile.Balanced, AcerWmi.Profile.Performance, AcerWmi.Profile.Turbo, AcerWmi.Profile.Eco };
@@ -173,7 +176,26 @@ public partial class MainWindow : Window
             if (_applying) return;
             _engine?.SetBrain(want);
             BrainSwitch.IsOn = want;
+            FansBrainSwitch.IsOn = want;
         };
+        FansBrainSwitch.Requested += want =>
+        {
+            if (_applying) return;
+            _engine?.SetBrain(want);
+            FansBrainSwitch.IsOn = want;
+            BrainSwitch.IsOn = want;
+        };
+        BrainLoadSlider.ValueChanged += (_, _) =>
+        {
+            BrainLoadLbl.Text = Loc.T("fans.brain_load_val", (int)BrainLoadSlider.Value);
+            if (!_brainInit) PushBrainConfig();
+        };
+        BrainCooldownSlider.ValueChanged += (_, _) =>
+        {
+            BrainCooldownLbl.Text = Loc.T("fans.brain_cooldown_val", (int)BrainCooldownSlider.Value);
+            if (!_brainInit) PushBrainConfig();
+        };
+        FillBrainConfig();
         AutostartSwitch.Requested += want =>
         {
             if (_settingsInit) return;
@@ -286,6 +308,7 @@ public partial class MainWindow : Window
         CustomFanPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
         AutoNotePanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
         BrainSwitch.IsOn = s.BrainOn;
+        FansBrainSwitch.IsOn = s.BrainOn;
         if (s.BatteryLimiter is { } lim) BatterySwitch.IsOn = lim;
         BatterySwitch.State = _engine != null && !_engine.BatteryAvailable ? SwitchState.Locked : SwitchState.Idle;
 
@@ -301,9 +324,9 @@ public partial class MainWindow : Window
         if (!_starting) SideStatus.Text = s.Status;
         _applying = false;
 
-        // HWMonitor ao vivo: atualiza a árvore só quando a aba Sensores está visível (lazy)
+        // Async virtualized Sensors refresh (never blocks UI thread, updates in-place)
         if (PanelSensors.Visibility == Visibility.Visible && _engine != null)
-            try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { }
+            RefreshSensorsAsync();
     }
 
     // ---- live motion (see LiveMotion): numbers roll, bars and arcs slide, colours pass between heat bands ----
@@ -334,7 +357,7 @@ public partial class MainWindow : Window
 
     private void SaveLog_Click(object sender, RoutedEventArgs e)
     {
-        var groups = _engine?.SensorTree() ?? SensorsList.ItemsSource as IEnumerable<SensorGroup>;
+        var groups = _lastSensorGroups.Count > 0 ? _lastSensorGroups : _engine?.SensorTree();
         if (groups == null) return;
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
@@ -506,12 +529,8 @@ public partial class MainWindow : Window
         if (tag == "Dash" && _graphDirty) Dispatcher.BeginInvoke(new Action(() => DrawGraph()), System.Windows.Threading.DispatcherPriority.Loaded);
         if (tag == "Sensors" && _engine != null)
         {
-            try
-            {
-                SensorsList.ItemsSource = _engine.SensorTree();
-                SensorsDiagBanner.Visibility = !_engine.HasLhmCpuTemp ? Visibility.Visible : Visibility.Collapsed;
-            }
-            catch { }
+            if (_sensorRows.Count == 0) SensorsLoadingTxt.Visibility = Visibility.Visible;
+            RefreshSensorsAsync();
         }
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
         if (tag == "System") BuildSystemPanel();
@@ -764,6 +783,159 @@ public partial class MainWindow : Window
             Grid.SetColumn(del, 3); row.Children.Add(del);
             AppRulesList.Children.Add(row);
         }
+    }
+
+    // ---- Async Virtualized Sensors Table (zero UI-thread freeze, in-place INotifyPropertyChanged updates) ----
+    private readonly System.Collections.ObjectModel.ObservableCollection<SensorRowVm> _sensorRows = new();
+    private readonly Dictionary<string, SensorRowVm> _sensorRowMap = new();
+    private List<SensorGroup> _lastSensorGroups = new();
+    private readonly List<(ToggleButton btn, string cat)> _sensorCatBtns = new();
+    private string _sensorCatFilter = "all";
+    private int _sensorsBusy;
+
+    private void SensorsSearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        SensorsSearchHint.Visibility = string.IsNullOrEmpty(SensorsSearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        RebuildSensorView(forceRebuild: true);
+    }
+
+    private void RefreshSensorsAsync()
+    {
+        if (_engine == null || Interlocked.CompareExchange(ref _sensorsBusy, 1, 0) != 0) return;
+        _ = Task.Run(() =>
+        {
+            try { return (_engine.SensorTree(), _engine.HasLhmCpuTemp); }
+            catch { return (new List<SensorGroup>(), true); }
+        }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                var (groups, hasCpu) = t.Result;
+                _lastSensorGroups = groups;
+                SensorsLoadingTxt.Visibility = Visibility.Collapsed;
+                SensorsDiagBanner.Visibility = !hasCpu ? Visibility.Visible : Visibility.Collapsed;
+                RebuildSensorCategories(groups);
+                RebuildSensorView(forceRebuild: false);
+            }
+            finally { Interlocked.Exchange(ref _sensorsBusy, 0); }
+        })));
+    }
+
+    private void RebuildSensorCategories(List<SensorGroup> groups)
+    {
+        var cats = groups.Select(g => g.Type).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var existing = _sensorCatBtns.Skip(1).Select(x => x.cat).ToList();
+        if (_sensorCatBtns.Count > 0 && existing.SequenceEqual(cats, StringComparer.OrdinalIgnoreCase)) return;
+
+        var seg = (Style)FindResource("Seg");
+        _sensorCatBtns.Clear();
+        SensorsCatPanel.Children.Clear();
+        void AddChip(string key, string label)
+        {
+            var k = key;
+            var b = new ToggleButton { Content = label, Style = seg, FontSize = 12, Padding = new Thickness(12, 5, 12, 5), IsChecked = k == _sensorCatFilter };
+            b.Click += (_, _) =>
+            {
+                _sensorCatFilter = k;
+                foreach (var (btn, c) in _sensorCatBtns) btn.IsChecked = c == k;
+                RebuildSensorView(forceRebuild: true);
+            };
+            _sensorCatBtns.Add((b, k));
+            SensorsCatPanel.Children.Add(b);
+        }
+        AddChip("all", Loc.T("light.filter_all"));
+        foreach (var c in cats) AddChip(c, c);
+    }
+
+    private void RebuildSensorView(bool forceRebuild)
+    {
+        string q = SensorsSearchBox?.Text.Trim() ?? "";
+        var desired = new List<(string key, string name, string cat, bool isHeader, string val, string min, string max, float? tempC)>();
+        int dataCount = 0;
+
+        foreach (var g in _lastSensorGroups)
+        {
+            if (_sensorCatFilter != "all" && !string.Equals(g.Type, _sensorCatFilter, StringComparison.OrdinalIgnoreCase)) continue;
+            var rows = q.Length == 0
+                ? g.Rows
+                : g.Rows.Where(r => r.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || g.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || g.Type.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (rows.Count == 0) continue;
+            desired.Add(($"H:{g.Name}", g.Name, g.Type, true, "", "", "", null));
+            foreach (var r in rows)
+            {
+                desired.Add(($"D:{g.Name}:{r.Name}", r.Name, g.Type, false, r.Value, r.Min, r.Max, r.TempC));
+                dataCount++;
+            }
+        }
+
+        SensorsCountTxt.Text = Loc.T("sensors.count", dataCount);
+
+        bool sameStructure = !forceRebuild && desired.Count == _sensorRows.Count;
+        if (sameStructure)
+        {
+            for (int i = 0; i < desired.Count; i++)
+                if (_sensorRows[i].Key != desired[i].key) { sameStructure = false; break; }
+        }
+
+        if (sameStructure)
+        {
+            for (int i = 0; i < desired.Count; i++)
+            {
+                if (desired[i].isHeader) continue;
+                var vm = _sensorRows[i];
+                vm.Value = desired[i].val;
+                vm.Min = desired[i].min;
+                vm.Max = desired[i].max;
+                vm.ValueBrush = SensorRowVm.BrushForTemp(desired[i].tempC);
+            }
+            return;
+        }
+
+        _sensorRows.Clear();
+        _sensorRowMap.Clear();
+        foreach (var d in desired)
+        {
+            var vm = new SensorRowVm(d.key, d.name, d.cat, d.isHeader, d.val, d.min, d.max, d.tempC);
+            _sensorRows.Add(vm);
+            _sensorRowMap[d.key] = vm;
+        }
+    }
+
+    // ---- Configurable Auto Performance (ThermalBrain) in Ventoinhas ----
+    private bool _brainInit;
+    private static readonly AcerWmi.Profile[] BoostChoices = { AcerWmi.Profile.Performance, AcerWmi.Profile.Turbo };
+    private static readonly AcerWmi.Profile[] CalmChoices = { AcerWmi.Profile.Balanced, AcerWmi.Profile.Quiet, AcerWmi.Profile.Eco };
+
+    private void FillBrainConfig()
+    {
+        if (BrainBoostBox == null || BrainCalmBox == null) return;
+        _brainInit = true;
+        BrainBoostBox.ItemsSource = BoostChoices.Select(ProfileLabel).ToList();
+        BrainCalmBox.ItemsSource = CalmChoices.Select(ProfileLabel).ToList();
+        string boost = _engine?.BrainBoostProfile ?? "Performance";
+        string calm = _engine?.BrainCalmProfile ?? "Balanced";
+        int load = _engine?.BrainLoadThreshold ?? 70;
+        int cool = _engine?.BrainCooldownSec ?? 30;
+        BrainBoostBox.SelectedIndex = Math.Max(0, Array.FindIndex(BoostChoices, p => string.Equals(p.ToString(), boost, StringComparison.OrdinalIgnoreCase)));
+        BrainCalmBox.SelectedIndex = Math.Max(0, Array.FindIndex(CalmChoices, p => string.Equals(p.ToString(), calm, StringComparison.OrdinalIgnoreCase)));
+        BrainLoadSlider.Value = Math.Clamp(load, 40, 95);
+        BrainCooldownSlider.Value = Math.Clamp(cool, 10, 120);
+        BrainLoadLbl.Text = Loc.T("fans.brain_load_val", (int)BrainLoadSlider.Value);
+        BrainCooldownLbl.Text = Loc.T("fans.brain_cooldown_val", (int)BrainCooldownSlider.Value);
+        _brainInit = false;
+    }
+
+    private void BrainConfig_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_brainInit) PushBrainConfig();
+    }
+
+    private void PushBrainConfig()
+    {
+        if (_engine == null || BrainBoostBox.SelectedIndex < 0 || BrainCalmBox.SelectedIndex < 0) return;
+        string boost = BoostChoices[Math.Clamp(BrainBoostBox.SelectedIndex, 0, BoostChoices.Length - 1)].ToString();
+        string calm = CalmChoices[Math.Clamp(BrainCalmBox.SelectedIndex, 0, CalmChoices.Length - 1)].ToString();
+        _engine.UpdateBrainConfig(boost, calm, (int)BrainLoadSlider.Value, (int)BrainCooldownSlider.Value);
     }
 
     private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

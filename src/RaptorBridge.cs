@@ -112,11 +112,60 @@ public sealed class RaptorZoneFx : ZoneFx
         lock (_sync)
         {
             _frame.Fill(RgbCore.Black);
+            if (_effect is PaintedEffect or AnimationEffect)
+            {
+                for (int z = 0; z < 4 && z < zones.Length; z++)
+                    zones[z] = Rgb4.Lerp(ctx.Settings.Color, ctx.Settings.Color2, z / 3.0);
+                return;
+            }
             try { _effect.Render(_frame, new EffectContext(ctx.Time, ctx.RealTime, ctx.DeltaTime, _settings, audio, _pressCells)); }
             catch { }
-            var avg = FourZoneLayout.Average(_frame.Cells);
-            for (int z = 0; z < 4 && z < zones.Length; z++)
-                zones[z] = new Rgb4(avg[z].R, avg[z].G, avg[z].B);
+            ProjectToFourZones(_frame.Cells, zones);
+        }
+    }
+
+    /// <summary>
+    /// Projects a per-key Frame onto 4 physical keyboard zones. Pure mean across all ~28 keys per zone
+    /// makes sparse effects (Terminal, Matrix, Fireworks, Rain, Stars) average down to near-black on hardware;
+    /// blending lit-key average with full-zone average preserves smooth gradients AND keeps sparse effects vivid.
+    /// </summary>
+    public static void ProjectToFourZones(ReadOnlySpan<RgbCore> cells, Rgb4[] dest)
+    {
+        Span<int> sumR = stackalloc int[4], sumG = stackalloc int[4], sumB = stackalloc int[4], totalN = stackalloc int[4];
+        Span<int> litR = stackalloc int[4], litG = stackalloc int[4], litB = stackalloc int[4], litN = stackalloc int[4];
+        for (int cell = 0; cell < cells.Length && cell < CoreFrame.CellCount; cell++)
+        {
+            int zone = FourZoneLayout.ZoneOf(cell);
+            if (zone is < 0 or >= 4) continue;
+            var c = cells[cell];
+            sumR[zone] += c.R; sumG[zone] += c.G; sumB[zone] += c.B; totalN[zone]++;
+            if (c.R + c.G + c.B > 12)
+            {
+                litR[zone] += c.R; litG[zone] += c.G; litB[zone] += c.B; litN[zone]++;
+            }
+        }
+        for (int z = 0; z < 4 && z < dest.Length; z++)
+        {
+            if (totalN[z] == 0) { dest[z] = Rgb4.Black; continue; }
+            double avgR = (double)sumR[z] / totalN[z];
+            double avgG = (double)sumG[z] / totalN[z];
+            double avgB = (double)sumB[z] / totalN[z];
+            if (litN[z] > 0 && litN[z] * 2 < totalN[z])
+            {
+                double lr = (double)litR[z] / litN[z];
+                double lg = (double)litG[z] / litN[z];
+                double lb = (double)litB[z] / litN[z];
+                // Weight lit keys strongly when an effect is sparse so physical zone LEDs actually show the pulse
+                double w = 0.65;
+                dest[z] = new Rgb4(
+                    (byte)Math.Clamp(Math.Round(avgR * (1 - w) + lr * w), 0, 255),
+                    (byte)Math.Clamp(Math.Round(avgG * (1 - w) + lg * w), 0, 255),
+                    (byte)Math.Clamp(Math.Round(avgB * (1 - w) + lb * w), 0, 255));
+            }
+            else
+            {
+                dest[z] = new Rgb4((byte)Math.Round(avgR), (byte)Math.Round(avgG), (byte)Math.Round(avgB));
+            }
         }
     }
 

@@ -376,5 +376,16 @@
  "fans.curve_custom_note": "Kurvenpunkte ziehen (25 % Mindestdrehzahl, 90 °C Hitzeschutz).",
  "nav.group_control": "STEUERUNG UND TELEMETRIE",
  "nav.group_system": "SYSTEM UND APP",
- "main.maximizar": "Maximieren / Wiederherstellen"
+ "main.maximizar": "Maximieren / Wiederherstellen",
+ "sensors.search_hint": "Sensor suchen...",
+ "sensors.count": "{0} Sensoren",
+ "sensors.col_sensor": "SENSOR",
+ "sensors.loading": "Sensoren werden gelesen...",
+ "fans.brain_title": "AUTOMATISCHE LEISTUNG",
+ "fans.brain_boost": "PROFIL BEI HOHER LAST",
+ "fans.brain_calm": "PROFIL BEI RUHE",
+ "fans.brain_load": "CPU-LASTSCHWELLE",
+ "fans.brain_load_val": "CPU-LASTSCHWELLE  {0}%",
+ "fans.brain_cooldown": "RÜCKKEHRZEIT",
+ "fans.brain_cooldown_val": "RÜCKKEHRZEIT  {0} s"
 }

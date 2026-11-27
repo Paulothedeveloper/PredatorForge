@@ -83,6 +83,7 @@ public sealed class ZoneStreamer : IDisposable
     /// </summary>
     public volatile bool WriteEnabled = true;
     public volatile bool Paused;
+    private volatile bool _forceSend;
     /// <summary>The effect being played, or null.</summary>
     public ZoneFx? Current { get { lock (_gate) return _fx; } }
 
@@ -116,6 +117,7 @@ public sealed class ZoneStreamer : IDisposable
                 else
                 {
                     _fx = fx; _overlay = overlay; _settings = settings;
+                    _forceSend = true;
                     if (audio && _audio == null) _audio = LoopbackBands.TryStart();
                     if (!audio) { _audio?.Dispose(); _audio = null; }
                     if (keys && _keys == null) { _keys = hook; hook = null; }
@@ -187,7 +189,9 @@ public sealed class ZoneStreamer : IDisposable
                 if (_write == null || !WriteEnabled) { sent = null; continue; }
                 long ms = clock.ElapsedMilliseconds;
                 if (ms < retryAt) continue;
-                if (sent != null && Close(frame, sent) && ms - sentAt < KeepAliveMs) continue;
+                bool force = _forceSend;
+                if (force) _forceSend = false;
+                if (!force && sent != null && Close(frame, sent) && ms - sentAt < KeepAliveMs) continue;
                 var watch = Stopwatch.StartNew();
                 bool ok;
                 lock (_writeLock)

@@ -16,6 +16,10 @@ public sealed class Settings
     /// <summary>"" = follow Windows; otherwise one of Loc.Languages.</summary>
     public string Language { get; set; } = "";
     public bool Brain { get; set; }
+    public string BrainBoostProfile { get; set; } = "Performance";   // Performance | Turbo
+    public string BrainCalmProfile { get; set; } = "Balanced";       // Balanced | Quiet | Eco
+    public int BrainLoadThreshold { get; set; } = 70;                // 40..95 %
+    public int BrainCooldownSec { get; set; } = 30;                  // 10..120 s
     public int CpuFanPct { get; set; } = 50;
     public int GpuFanPct { get; set; } = 50;
     public bool BatteryLimiter { get; set; }
@@ -68,6 +72,10 @@ public sealed class Settings
                 s.AppProfileRules = (s.AppProfileRules ?? new()).Where(r => r != null && !string.IsNullOrWhiteSpace(r.ProcessName) && !string.IsNullOrWhiteSpace(r.ProfileName)).ToList();
                 s.FanProfiles = (s.FanProfiles ?? new()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList();
                 s.FanProfile ??= "Equilibrado";
+                if (s.BrainBoostProfile is not ("Performance" or "Turbo")) s.BrainBoostProfile = "Performance";
+                if (s.BrainCalmProfile is not ("Balanced" or "Quiet" or "Eco")) s.BrainCalmProfile = "Balanced";
+                s.BrainLoadThreshold = Math.Clamp(s.BrainLoadThreshold, 40, 95);
+                s.BrainCooldownSec = Math.Clamp(s.BrainCooldownSec, 10, 120);
                 s.PathOverride = path;
                 return s;
             }

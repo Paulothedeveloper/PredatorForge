@@ -24,15 +24,16 @@ public sealed class ThermalBrain : IDisposable
 
     public AcerWmi.Profile HeavyProfile { get; set; } = AcerWmi.Profile.Performance;
     public AcerWmi.Profile IdleProfile { get; set; } = AcerWmi.Profile.Balanced;
-    public float HighLoadPercent { get; set; } = 55f;
+    public float HighLoadPercent { get; set; } = 70f;
+    public int CooldownSeconds { get; set; } = 30;
     /// <summary>Optional provider of explicit per-app rules (first matching enabled rule takes priority over generic heuristics).</summary>
     public Func<IReadOnlyList<AppProfileRule>>? RulesProvider { get; set; }
 
     private readonly SafetyGuard _guard;
     private readonly Timer _timer;
+    private readonly double _intervalMs;
     private AcerWmi.Profile? _applied;
     private int _calmTicks;
-    private const int CalmTicksBeforeIdle = 10;   // 30 s at the 3 s cadence: no flapping at the threshold
     private (ulong idle, ulong kernel, ulong user)? _prev;
 
     public event Action<string>? Decision;
@@ -40,7 +41,8 @@ public sealed class ThermalBrain : IDisposable
     public ThermalBrain(SafetyGuard guard, double intervalMs = 3000)
     {
         _guard = guard;
-        _timer = new Timer(intervalMs) { AutoReset = true };
+        _intervalMs = Math.Max(500, intervalMs);
+        _timer = new Timer(_intervalMs) { AutoReset = true };
         _timer.Elapsed += OnTick;
     }
 
@@ -94,7 +96,8 @@ public sealed class ThermalBrain : IDisposable
         {
             heavy = load >= HighLoadPercent || IsHeavyForeground();
             _calmTicks = heavy ? 0 : _calmTicks + 1;
-            if (!heavy && _applied == HeavyProfile && _calmTicks < CalmTicksBeforeIdle) return;
+            int calmTicksNeeded = Math.Max(1, (int)Math.Round(Math.Clamp(CooldownSeconds, 10, 120) / (_intervalMs / 1000.0)));
+            if (!heavy && _applied == HeavyProfile && _calmTicks < calmTicksNeeded) return;
             target = heavy ? HeavyProfile : IdleProfile;
         }
         if (target == _applied) return;

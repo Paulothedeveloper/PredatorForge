@@ -861,7 +861,10 @@ public sealed class LightingPanel : StackPanel
         SyncLiveEffectInstance();
         Reveal();
         BuildSidebarList();
-        Changed();
+        // Discrete effect click (Gallery or Sidebar): apply immediately without waiting 420 ms slider debounce
+        _debounce.Stop();
+        _engine?.SetLightPreview(_draft);
+        _ = ApplyAsync();
     }
 
     private void SyncLiveEffectInstance()

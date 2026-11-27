@@ -376,5 +376,16 @@
  "fans.curve_custom_note": "Drag curve points (25 % safety floor, 90 °C thermal protection).",
  "nav.group_control": "CONTROL AND TELEMETRY",
  "nav.group_system": "SYSTEM AND APP",
- "main.maximizar": "Maximize / Restore"
+ "main.maximizar": "Maximize / Restore",
+ "sensors.search_hint": "Search sensor...",
+ "sensors.count": "{0} sensors",
+ "sensors.col_sensor": "SENSOR",
+ "sensors.loading": "Reading sensors...",
+ "fans.brain_title": "AUTO PERFORMANCE",
+ "fans.brain_boost": "HIGH-LOAD PROFILE",
+ "fans.brain_calm": "CALM PROFILE",
+ "fans.brain_load": "CPU LOAD TRIGGER",
+ "fans.brain_load_val": "CPU LOAD TRIGGER  {0}%",
+ "fans.brain_cooldown": "RETURN COOLDOWN",
+ "fans.brain_cooldown_val": "RETURN COOLDOWN  {0} s"
 }

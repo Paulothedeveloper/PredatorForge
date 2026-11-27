@@ -376,5 +376,16 @@
  "fans.curve_custom_note": "Déplacez les points de la courbe (plancher 25 %, protection thermique à 90 °C).",
  "nav.group_control": "CONTRÔLE ET TÉLÉMÉTRIE",
  "nav.group_system": "SYSTÈME ET APP",
- "main.maximizar": "Agrandir / Restaurer"
+ "main.maximizar": "Agrandir / Restaurer",
+ "sensors.search_hint": "Rechercher un capteur...",
+ "sensors.count": "{0} capteurs",
+ "sensors.col_sensor": "CAPTEUR",
+ "sensors.loading": "Lecture des capteurs...",
+ "fans.brain_title": "PERFORMANCE AUTOMATIQUE",
+ "fans.brain_boost": "PROFIL EN FORTE CHARGE",
+ "fans.brain_calm": "PROFIL AU REPOS",
+ "fans.brain_load": "SEUIL DE CHARGE CPU",
+ "fans.brain_load_val": "SEUIL DE CHARGE CPU  {0}%",
+ "fans.brain_cooldown": "DÉLAI DE RETOUR",
+ "fans.brain_cooldown_val": "DÉLAI DE RETOUR  {0} s"
 }

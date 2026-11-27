@@ -157,7 +157,8 @@ public sealed class Sensors : IDisposable
                 rows.Add(new SensorRow(
                     s.Name, Fmt(s.SensorType, v),
                     s.Min is float mn ? Fmt(s.SensorType, mn) : "--",
-                    s.Max is float mx ? Fmt(s.SensorType, mx) : "--"));
+                    s.Max is float mx ? Fmt(s.SensorType, mx) : "--",
+                    s.SensorType == SensorType.Temperature ? v : null));
     }
 
     private static string Pretty(HardwareType t) => t switch
@@ -196,5 +197,5 @@ public sealed class Sensors : IDisposable
 
 public record Reading(float? CpuTemp, float? GpuTemp, List<float> FanRpm);
 public record GpuInfo(int Load, int ClockMHz, int Hotspot, int MemTemp, string ThrottleReason = "");
-public record SensorRow(string Name, string Value, string Min = "", string Max = "");
+public record SensorRow(string Name, string Value, string Min = "", string Max = "", float? TempC = null);
 public record SensorGroup(string Name, string Type, List<SensorRow> Rows);

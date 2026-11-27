@@ -376,5 +376,16 @@
  "fans.curve_custom_note": "拖动曲线节点（最低安全下限 25 %，90 °C 触发热保护）。",
  "nav.group_control": "控制与遥测",
  "nav.group_system": "系统与应用",
- "main.maximizar": "最大化 / 还原"
+ "main.maximizar": "最大化 / 还原",
+ "sensors.search_hint": "搜索传感器...",
+ "sensors.count": "{0} 个传感器",
+ "sensors.col_sensor": "传感器",
+ "sensors.loading": "正在读取传感器...",
+ "fans.brain_title": "自动性能调节",
+ "fans.brain_boost": "高负载模式",
+ "fans.brain_calm": "回落模式",
+ "fans.brain_load": "CPU 负载阈值",
+ "fans.brain_load_val": "CPU 负载阈值  {0}%",
+ "fans.brain_cooldown": "回落等待时间",
+ "fans.brain_cooldown_val": "回落等待时间  {0} 秒"
 }

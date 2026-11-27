@@ -301,6 +301,34 @@ public static class SelfChecks
         var zones = RaptorSense.Layout.FourZoneLayout.Average(frame.Cells);
         chk("FourZoneLayout.Average produz 4 zonas validas e acesas a partir do quadro por tecla",
             zones.Length == 4 && zones.Any(z => z.R > 0 || z.G > 0 || z.B > 0));
+
+        // End-to-end gallery -> RaptorBridge -> ZoneStreamer pipeline (including sparse Terminal, Fireworks, Rainbow, and keyboard-group kb-snake)
+        var settings = new FxSettings { Color = new Rgb(0xF2, 0x54, 0x2D), Color2 = new Rgb(0xEC, 0xE6, 0xDA), Speed = 1.0 };
+        foreach (var id in new[] { "sci-terminal", "rainbow", "cel-fireworks", "kb-snake" })
+        {
+            var created = RaptorBridge.CreateAny(id);
+            bool sentLit = false;
+            if (created != null)
+            {
+                var buf = new Rgb[4];
+                for (double t = 0.2; t <= 2.4 && !sentLit; t += 0.2)
+                {
+                    created.Render(buf, new FxContext(t, t, 0.05, settings, null, 0, Array.Empty<int>()));
+                    if (buf.Any(z => z.R + z.G + z.B > 20)) sentLit = true;
+                }
+            }
+            chk($"efeito da galeria '{id}' cria RaptorZoneFx e gera quadro aceso para as 4 zonas", created != null && sentLit);
+        }
+
+        // Verify ZoneStreamer actually invokes writer immediately when switching to a gallery effect
+        int writes = 0; Rgb[]? written = null;
+        var streamer = new ZoneStreamer(z => { Interlocked.Increment(ref writes); written = z; return true; });
+        streamer.Play(RaptorBridge.CreateAny("rainbow")!, null, settings);
+        Thread.Sleep(350);
+        streamer.Stop();
+        streamer.Dispose();
+        chk("ZoneStreamer envia quadros acesos de efeito da galeria ao escritor de 4 zonas",
+            writes >= 1 && written != null && written.Any(z => z.R + z.G + z.B > 20));
     }
 
     private static void StartupShowEnds(Action<string, bool> chk)

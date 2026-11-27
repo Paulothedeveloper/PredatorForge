@@ -376,5 +376,16 @@
  "fans.curve_custom_note": "Arrastra los puntos de la curva (mínimo 25 %, protección térmica a 90 °C).",
  "nav.group_control": "CONTROL Y TELEMETRÍA",
  "nav.group_system": "SISTEMA Y APP",
- "main.maximizar": "Maximizar / Restaurar"
+ "main.maximizar": "Maximizar / Restaurar",
+ "sensors.search_hint": "Buscar sensor...",
+ "sensors.count": "{0} sensores",
+ "sensors.col_sensor": "SENSOR",
+ "sensors.loading": "Leyendo sensores...",
+ "fans.brain_title": "RENDIMIENTO AUTOMÁTICO",
+ "fans.brain_boost": "PERFIL CON CARGA ALTA",
+ "fans.brain_calm": "PERFIL AL CALMARSE",
+ "fans.brain_load": "UMBRAL DE CARGA CPU",
+ "fans.brain_load_val": "UMBRAL DE CARGA CPU  {0}%",
+ "fans.brain_cooldown": "TIEMPO PARA VOLVER",
+ "fans.brain_cooldown_val": "TIEMPO PARA VOLVER  {0} s"
 }
