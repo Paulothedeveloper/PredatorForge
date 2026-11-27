@@ -404,10 +404,10 @@ public sealed class Engine : IDisposable
         {
             ZoneFx? fx = c.Id == SequenceFx.FxId
                 ? new SequenceFx(_settings.Read(x => x.LightPresets.Where(p => p.Config.Kind == "static").Select(p => p.Config.Zones).ToList()))
-                : ZoneFx.Create(c.Id);
+                : RaptorBridge.CreateAny(c.Id);
             if (fx == null) return (null, null, settings, Loc.T("eng.efeito_desconhecido"));
             if (fx is SequenceFx { FrameCount: < 2 }) return (null, null, settings, Loc.T("eng.salve_pelo_menos_dois_presets"));
-            var overlay = c.Overlay.Length > 0 && !fx.UsesKeys ? ZoneFx.Create(c.Overlay) : null;
+            var overlay = c.Overlay.Length > 0 && !fx.UsesKeys ? RaptorBridge.CreateAny(c.Overlay) : null;
             return (fx, overlay is { WorksAsOverlay: true } ? overlay : null, settings, null);
         }
         if (forPreview && c.Kind == "builtin")

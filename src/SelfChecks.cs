@@ -23,6 +23,7 @@ public static class SelfChecks
         PreviewAndHardwareShareTheFrames(chk);
         LightRulesDecide(chk);
         AppProfileRulesMatch(chk);
+        RaptorCore147EffectsWork(chk);
         StartupShowEnds(chk);
         LiveMotionRules(chk);
         TranslationsAreComplete(chk);
@@ -288,6 +289,18 @@ public static class SelfChecks
         var invalid = new List<AppProfileRule> { new("  ", "Turbo", true), new("obs64", "Inexistente", true) };
         running.Add("obs64");
         chk("processo em branco ou perfil desconhecido nunca casam", ThermalBrain.MatchAppRule(invalid, running) == null);
+    }
+
+    private static void RaptorCore147EffectsWork(Action<string, bool> chk)
+    {
+        var all = RaptorBridge.AllEffects;
+        chk($"motor de efeitos portado tem pelo menos 140 efeitos ({all.Count})", all.Count >= 140);
+        var frame = new RaptorSense.Lighting.Frame();
+        var fx = RaptorSense.Lighting.Effects.Find("rainbow") ?? all[0];
+        fx.Render(frame, new RaptorSense.Lighting.EffectContext(1.2, 1.2, 0.016, new RaptorSense.Lighting.EffectSettings(), new RaptorSense.Audio.DemoAudio { Time = 1.2 }, Array.Empty<int>()));
+        var zones = RaptorSense.Layout.FourZoneLayout.Average(frame.Cells);
+        chk("FourZoneLayout.Average produz 4 zonas validas e acesas a partir do quadro por tecla",
+            zones.Length == 4 && zones.Any(z => z.R > 0 || z.G > 0 || z.B > 0));
     }
 
     private static void StartupShowEnds(Action<string, bool> chk)

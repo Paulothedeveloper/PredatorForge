@@ -135,14 +135,21 @@ public sealed class KeyboardView : FrameworkElement
     private bool _haveFrame;
 
     // drawing state
-    // One fill brush and one ink brush per ZONE, shared by all its keys: a frame changes four brushes, not a hundred.
+    // One fill brush and one ink brush per ZONE (used in 4-zone mode) + per-cap brushes when PerKey mode is active.
     private readonly SolidColorBrush[] _zoneFill = new SolidColorBrush[4], _zoneInk = new SolidColorBrush[4], _barBrush = new SolidColorBrush[4];
+    private SolidColorBrush[]? _capFill, _capInk;
+    private int[]? _capCell, _lastCap;
+    private readonly RaptorSense.Lighting.Frame _perKeyFrame = new();
+    private bool _perKeyActive;
     private bool _drawn;
     private readonly int[] _lastZone = new int[4];   // last colour applied to each zone (packed), to skip identical writes
     private double _lastApplyMs;
     private bool _subscribed;
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private TimeSpan _lastRenderingTime;
+
+    /// <summary>Optional 60 fps per-key frame puller (when set, each key cap renders its own cell color and the bottom strip shows the 4-zone average).</summary>
+    public Action<RaptorSense.Lighting.Frame>? PullPerKey;
 
     /// <summary>Raised with the zone (0-3) of the key clicked and whether Ctrl was held (add to the selection).</summary>
     public event Action<int, bool>? ZoneClicked;
@@ -235,6 +242,18 @@ public sealed class KeyboardView : FrameworkElement
         if (RecordIntervals) { if (_lastCallbackMs > 0 && RenderIntervals.Count < 100000) RenderIntervals.Add(now - _lastCallbackMs); }
         _lastCallbackMs = now;
 
+        if (PullPerKey != null)
+        {
+            if (!_perKeyActive) { _perKeyActive = true; _drawn = false; InvalidateVisual(); return; }
+            if (now - _lastApplyMs >= 15.5)
+            {
+                _lastApplyMs = now;
+                try { PullPerKey(_perKeyFrame); ApplyPerKey(); } catch { }
+            }
+            return;
+        }
+        if (_perKeyActive) { _perKeyActive = false; _drawn = false; InvalidateVisual(); }
+
         if (Pull != null) { try { Pull(_pullBuf); Feed(_pullBuf); } catch { } }
         if (!_haveFrame) return;
         double t = _blendMs <= 0 ? 1 : Math.Clamp((now - _blendStart) / _blendMs, 0, 1);
@@ -272,6 +291,45 @@ public sealed class KeyboardView : FrameworkElement
         }
     }
 
+    private void ApplyPerKey()
+    {
+        if (!_drawn || _capFill == null || _capInk == null || _capCell == null || _lastCap == null) { InvalidateVisual(); return; }
+        double level = _brightness / 100.0;
+        var cells = _perKeyFrame.Cells;
+        for (int i = 0; i < _capFill.Length; i++)
+        {
+            int cell = _capCell[i];
+            var c = cell >= 0 && cell < cells.Length ? cells[cell] : RaptorSense.Lighting.Rgb.Black;
+            double r = c.R * level, g = c.G * level, b = c.B * level;
+            int packed = ((int)r << 16) | ((int)g << 8) | (int)b | 0x1000000;
+            if (_lastCap[i] == packed) continue;
+            _lastCap[i] = packed;
+            _capFill[i].Color = Color.FromRgb((byte)(18 + r * 0.87), (byte)(17 + g * 0.87), (byte)(16 + b * 0.87));
+            double lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            _capInk[i].Color = lum > 150 ? InkDark : lum > 40 ? InkLight : InkMuted;
+        }
+        var avg = RaptorSense.Layout.FourZoneLayout.Average(cells);
+        for (int z = 0; z < 4; z++)
+        {
+            double r = avg[z].R * level, g = avg[z].G * level, b = avg[z].B * level;
+            _barBrush[z].Color = Color.FromRgb((byte)r, (byte)g, (byte)b);
+        }
+    }
+
+    private static int NearestCell(double cx, double cy)
+    {
+        int best = 0;
+        double bestDist = double.MaxValue;
+        foreach (var k in RaptorSense.Layout.KeyMap.Keys)
+        {
+            if (RaptorSense.Layout.PhysicalLayout.For(k.Label) is not { } rect) continue;
+            double dx = rect.CenterX - cx, dy = rect.CenterY - cy;
+            double d = dx * dx + dy * dy;
+            if (d < bestDist) { bestDist = d; best = k.Cell; }
+        }
+        return best;
+    }
+
     private static Color InkDark = Colors.Black, InkLight = Colors.White, InkMuted = Colors.Gray;
 
     protected override void OnRender(DrawingContext dc)
@@ -288,15 +346,31 @@ public sealed class KeyboardView : FrameworkElement
 
         var caps = _layout.Caps;
         for (int z = 0; z < 4; z++) { _zoneFill[z] = new SolidColorBrush(Colors.Black); _zoneInk[z] = new SolidColorBrush(Colors.White); _barBrush[z] = new SolidColorBrush(Colors.Black); }
+        bool perKey = PullPerKey != null;
+        if (perKey)
+        {
+            _capFill = new SolidColorBrush[caps.Count];
+            _capInk = new SolidColorBrush[caps.Count];
+            _capCell = new int[caps.Count];
+            _lastCap = new int[caps.Count];
+            for (int i = 0; i < caps.Count; i++)
+            {
+                _capFill[i] = new SolidColorBrush(Color.FromRgb(18, 17, 16));
+                _capInk[i] = new SolidColorBrush(InkMuted);
+                _capCell[i] = NearestCell(caps[i].X + caps[i].W / 2, caps[i].Y + caps[i].H / 2);
+            }
+        }
         var linePen = new Pen(line, 1); var selPen = new Pen(accent, 1.5);
         for (int i = 0; i < caps.Count; i++)
         {
             var cap = caps[i];
             var rect = new Rect(ox + cap.X * k, cap.Y * k, cap.W * k, cap.H * k);
-            dc.DrawRoundedRectangle(_zoneFill[cap.Zone], _selected[cap.Zone] ? selPen : linePen, rect, 3, 3);
+            var fillB = perKey ? _capFill![i] : _zoneFill[cap.Zone];
+            var inkB = perKey ? _capInk![i] : _zoneInk[cap.Zone];
+            dc.DrawRoundedRectangle(fillB, _selected[cap.Zone] ? selPen : linePen, rect, 3, 3);
             if (cap.Label.Length == 0) continue;
             double fs = Math.Clamp(Math.Min(rect.Height * 0.42, (rect.Width - 6) / Math.Max(1, cap.Label.Length * 0.6)), 6, 14);
-            var ft = new FormattedText(cap.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, _face, fs, _zoneInk[cap.Zone], dpi);
+            var ft = new FormattedText(cap.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, _face, fs, inkB, dpi);
             dc.DrawText(ft, new Point(rect.X + (rect.Width - ft.Width) / 2, rect.Y + (rect.Height - ft.Height) / 2));
         }
 
@@ -312,7 +386,7 @@ public sealed class KeyboardView : FrameworkElement
         }
         _drawn = true;
         Array.Clear(_lastZone);
-        Apply();
+        if (perKey) ApplyPerKey(); else Apply();
     }
 
     private int ZoneAtPoint(Point p)

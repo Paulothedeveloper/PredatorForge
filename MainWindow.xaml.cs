@@ -57,7 +57,7 @@ public partial class MainWindow : Window
 
     private void RefreshLanguage()
     {
-        foreach (var (btn, p) in _profileBtns) btn.Content = ProfileLabel(p);
+        foreach (var (btn, p) in _profileBtns) btn.Content = BuildProfileCardContent(p);
         foreach (var (btn, m) in _fanBtns) btn.Content = FanLabel(m);
         if (_lightBuilt && LightZones.Children.Count > 0 && (_engine == null || _engine.ControlAvailable))
         {
@@ -69,7 +69,8 @@ public partial class MainWindow : Window
         if (_engine != null) try { Apply(_engine.Latest); } catch { }
         BuildAppRules();
         FillLanguages();
-        DrawGraph(); DrawCurve();
+        DrawGraph();
+        SyncFanCurveEditor();
     }
 
     private static string ProfileLabel(AcerWmi.Profile p) => p switch
@@ -81,6 +82,24 @@ public partial class MainWindow : Window
         AcerWmi.Profile.Eco => Loc.T("win.eco"),
         _ => p.ToString(),
     };
+
+    private static string ProfileTagline(AcerWmi.Profile p) => p switch
+    {
+        AcerWmi.Profile.Quiet => Loc.T("fans.tag_quiet"),
+        AcerWmi.Profile.Balanced => Loc.T("fans.tag_balanced"),
+        AcerWmi.Profile.Performance => Loc.T("fans.tag_performance"),
+        AcerWmi.Profile.Turbo => Loc.T("fans.tag_turbo"),
+        AcerWmi.Profile.Eco => Loc.T("fans.tag_eco"),
+        _ => "",
+    };
+
+    private static StackPanel BuildProfileCardContent(AcerWmi.Profile p)
+    {
+        var sp = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+        sp.Children.Add(new TextBlock { Text = ProfileLabel(p), FontSize = 14, FontWeight = FontWeights.Bold });
+        sp.Children.Add(new TextBlock { Text = ProfileTagline(p), FontSize = 12, Opacity = 0.78, Margin = new Thickness(0, 2, 0, 0) });
+        return sp;
+    }
 
     public MainWindow(Engine? engine = null, Snapshot? demo = null, string? startPanel = null, List<SensorGroup>? demoSensors = null)
     {
@@ -98,7 +117,12 @@ public partial class MainWindow : Window
         var seg = (Style)FindResource("Seg");
         foreach (var p in supported)
         {
-            var b = new ToggleButton { Content = ProfileLabel(p), Style = seg };
+            var b = new ToggleButton
+            {
+                Content = BuildProfileCardContent(p), Style = seg,
+                MinWidth = 152, Padding = new Thickness(14, 10, 14, 10),
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
+            };
             var prof = p;
             b.Click += (_, _) => { CheckOnly(_profileBtns, b); _engine?.SetProfile(prof); };
             _profileBtns.Add((b, p));
@@ -117,10 +141,9 @@ public partial class MainWindow : Window
                 CheckOnly(_fanBtns, b);
                 CustomFanPanel.Visibility = m == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
                 AutoNotePanel.Visibility = m == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
-                // Custom applies the current slider values immediately so the poll keeps it
-                // selected (otherwise _fanMode stayed unchanged and the next refresh reverted it).
                 if (m == AcerWmi.FanMode.Custom) _engine?.SetFanCustom((int)CpuFanSlider.Value, (int)GpuFanSlider.Value);
                 else _engine?.SetFans(m);
+                SyncFanCurveEditor(m == AcerWmi.FanMode.Custom);
             };
             _fanBtns.Add((b, m));
             FanPanel.Children.Add(b);
@@ -130,10 +153,11 @@ public partial class MainWindow : Window
         {
             var b = new ToggleButton { Content = name, Style = seg };
             var n = name;
-            b.Click += (_, _) => { CheckOnly(_presetBtns, b); var before = ActiveCurve(); _engine?.SelectFanProfile(n); MorphCurve(before, ActiveCurve()); };
+            b.Click += (_, _) => { CheckOnly(_presetBtns, b); _engine?.SelectFanProfile(n); SyncFanCurveEditor(); };
             _presetBtns.Add((b, name));
             PresetPanel.Children.Add(b);
         }
+        SyncFanCurveEditor();
 
         CpuFanSlider.ValueChanged += (_, _) => CpuSliderLbl.Text = Loc.T("win.cpu", (object)((int)CpuFanSlider.Value));
         GpuFanSlider.ValueChanged += (_, _) => GpuSliderLbl.Text = Loc.T("win.gpu", (object)((int)GpuFanSlider.Value));
@@ -220,9 +244,11 @@ public partial class MainWindow : Window
         if (s.CpuTempMissing || s.CpuTemp <= 0)
         {
             CpuTempTxt.Text = "--";
+            FansCpuTempTxt.Text = "--";
             _cpuDialTw!.To(0);
             LiveMotion.ColorTo(_cpuHeat!, LiveMotion.HeatColor(0));
             CpuSubTxt.Text = Loc.T("diag.cpu_temp_missing");
+            FanCurveView.LiveTemp = -1;
         }
         else
         {
@@ -230,7 +256,12 @@ public partial class MainWindow : Window
             _cpuDialTw!.To(s.CpuTemp);
             LiveMotion.ColorTo(_cpuHeat!, LiveMotion.HeatColor(s.CpuTemp));   // the band of the heat ruler, 250 ms between bands
             CpuSubTxt.Text = Loc.T("win.barra_carga_do_processador");
+            FanCurveView.LiveTemp = s.CpuTemp;
         }
+        FansCpuMark.Rpm = s.CpuFan;
+        FansGpuMark.Rpm = s.GpuFan;
+        FanCurveView.InvalidateVisual();
+        SyncFanCurveEditor(s.CpuFanMode == AcerWmi.FanMode.Custom);
         _gpuTempTw!.To(s.GpuTemp);
         _gpuDialTw!.To(s.GpuTemp);
         _cpuBarTw!.To(s.CpuLoad); _gpuBarTw!.To(s.GpuLoad);
@@ -280,16 +311,17 @@ public partial class MainWindow : Window
         _cpuHeat = new SolidColorBrush(LiveMotion.HeatColor(0)); _gpuHeat = new SolidColorBrush(LiveMotion.HeatColor(0));
         CpuDial.Stroke = _cpuHeat; GpuDial.Stroke = _gpuHeat;
         CpuTempTxt.Foreground = _cpuHeat; GpuTempTxt.Foreground = _gpuHeat;
-        _cpuTempTw = new(v => CpuTempTxt.Text = ((int)Math.Round(v)).ToString(), LiveMotion.NumberMs);
-        _gpuTempTw = new(v => GpuTempTxt.Text = ((int)Math.Round(v)).ToString(), LiveMotion.NumberMs);
+        FansCpuTempTxt.Foreground = _cpuHeat; FansGpuTempTxt.Foreground = _gpuHeat;
+        _cpuTempTw = new(v => { string t = ((int)Math.Round(v)).ToString(); CpuTempTxt.Text = t; FansCpuTempTxt.Text = t; }, LiveMotion.NumberMs);
+        _gpuTempTw = new(v => { string t = ((int)Math.Round(v)).ToString(); GpuTempTxt.Text = t; FansGpuTempTxt.Text = t; }, LiveMotion.NumberMs);
         _cpuDialTw = new(v => SetDial(CpuDial, v), LiveMotion.SlideMs);
         _gpuDialTw = new(v => SetDial(GpuDial, v), LiveMotion.SlideMs);
         _cpuBarTw = new(v => SetBar(CpuLoadBar, v), LiveMotion.SlideMs);
         _gpuBarTw = new(v => SetBar(GpuLoadBar, v), LiveMotion.SlideMs);
-        _cpuLoadTw = new(v => CpuLoadTxt.Text = $"{(int)Math.Round(v)} %", LiveMotion.NumberMs);
-        _gpuLoadTw = new(v => GpuLoadTxt.Text = $"{(int)Math.Round(v)} %", LiveMotion.NumberMs);
-        _cpuFanTw = new(v => CpuFanTxt.Text = $"{Math.Round(v):N0} rpm", LiveMotion.NumberMs);
-        _gpuFanTw = new(v => GpuFanTxt.Text = $"{Math.Round(v):N0} rpm", LiveMotion.NumberMs);
+        _cpuLoadTw = new(v => { string l = $"{(int)Math.Round(v)} %"; CpuLoadTxt.Text = l; FansCpuLoadTxt.Text = l; }, LiveMotion.NumberMs);
+        _gpuLoadTw = new(v => { string l = $"{(int)Math.Round(v)} %"; GpuLoadTxt.Text = l; FansGpuLoadTxt.Text = l; }, LiveMotion.NumberMs);
+        _cpuFanTw = new(v => { string r = $"{Math.Round(v):N0} rpm"; CpuFanTxt.Text = r; FansCpuRpmTxt.Text = r; }, LiveMotion.NumberMs);
+        _gpuFanTw = new(v => { string r = $"{Math.Round(v):N0} rpm"; GpuFanTxt.Text = r; FansGpuRpmTxt.Text = r; }, LiveMotion.NumberMs);
     }
 
     private static void Push(Queue<int> q, int v) { q.Enqueue(v); while (q.Count > HistLen) q.Dequeue(); }
@@ -599,98 +631,23 @@ public partial class MainWindow : Window
         catch { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:personalization-lighting") { UseShellExecute = true }); } catch { } }
     }
 
-    // ---- editor gráfico da curva de fan ----
-    private int _dragIndex = -1;
-    private readonly List<(Point center, int index)> _handles = new();
-
-    private (int t, int pct)[] ActiveCurve()
-        => ((_engine?.FindFanProfile(_engine.ActiveFanProfile) ?? FanCurve.DefaultProfiles()[1]).Cpu).Select(p => (p[0], p[1])).ToArray();
-
-    private (int t, int pct)[]? _curveMorph;
-    private LiveMotion.Tween? _curveTw;
-
-    /// <summary>Changing profile: the curve glides from the old one to the new one in 400 ms (--e-std) instead of jumping. Points are matched by index.</summary>
-    private void MorphCurve((int t, int pct)[] from, (int t, int pct)[] to)
+    // ---- Fan Curve Editor (Forge UI v2 CurveEditor with safety floor + 90C thermal protection + live dot) ----
+    private void SyncFanCurveEditor(bool? editableOverride = null)
     {
-        if (!LiveMotion.Motion || from.Length != to.Length || from.SequenceEqual(to)) { _curveMorph = null; DrawCurve(); return; }
-        _curveTw = new LiveMotion.Tween(v =>
-        {
-            if (v >= 1) { _curveMorph = null; DrawCurve(); return; }
-            _curveMorph = from.Zip(to, (a, b) => ((int)Math.Round(a.t + (b.t - a.t) * v), (int)Math.Round(a.pct + (b.pct - a.pct) * v))).ToArray();
-            DrawCurve();
-        }, LiveMotion.SlideMs);
-        _curveTw.To(0); _curveTw.To(1);
-    }
-
-    private void Curve_SizeChanged(object sender, SizeChangedEventArgs e) => DrawCurve();
-
-    private void DrawCurve()
-    {
-        var cv = CurveCanvas;
-        double w = cv.ActualWidth, h = cv.ActualHeight;
-        if (w < 40 || h < 40) return;
-        cv.Children.Clear();
-        _handles.Clear();
-        const double padL = 34, padR = 12, padT = 10, padB = 20;
-        const int tMin = 35, tMax = 100;
-        double PX(double t) => padL + (t - tMin) / (double)(tMax - tMin) * (w - padL - padR);
-        double PY(double d) => padT + (1 - d / 100.0) * (h - padT - padB);
-
-        Brush grid = new SolidColorBrush(Color.FromRgb(0x38, 0x33, 0x2C));
-        Brush muted = MutedB;
-        Brush accent = AccentB;
-
-        foreach (int d in new[] { 0, 25, 50, 75, 100 })
-        {
-            double y = PY(d);
-            cv.Children.Add(new Line { X1 = padL, Y1 = y, X2 = w - padR, Y2 = y, Stroke = grid, StrokeThickness = 1 });
-            cv.Children.Add(Lbl($"{d}%", 2, y - 8, muted));
-        }
-        foreach (int t in new[] { 40, 55, 70, 85, 100 })
-            cv.Children.Add(Lbl($"{t}°", PX(t) - 8, h - 15, muted));
-
-        var pts = _curveMorph ?? ActiveCurve();
-        var poly = new Polyline { Stroke = accent, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
-        foreach (var p in pts) poly.Points.Add(new Point(PX(p.t), PY(p.pct)));
-        cv.Children.Add(poly);
-
-        for (int i = 0; i < pts.Length; i++)
-        {
-            double x = PX(pts[i].t), y = PY(pts[i].pct);
-            var e = new Ellipse { Width = 13, Height = 13, Fill = accent, Stroke = new SolidColorBrush(Color.FromRgb(0x12, 0x11, 0x10)), StrokeThickness = 2 };
-            Canvas.SetLeft(e, x - 6.5); Canvas.SetTop(e, y - 6.5);
-            cv.Children.Add(e);
-            _handles.Add((new Point(x, y), i));
-        }
-    }
-
-    private static TextBlock Lbl(string s, double x, double y, Brush b)
-    {
-        var t = new TextBlock { Text = s, Foreground = b, FontSize = 10 };
-        Canvas.SetLeft(t, x); Canvas.SetTop(t, y); return t;
-    }
-
-    private void Curve_Down(object sender, MouseButtonEventArgs e)
-    {
-        var p = e.GetPosition(CurveCanvas);
-        foreach (var (c, i) in _handles)
-            if ((c - p).Length <= 16) { _dragIndex = i; CurveCanvas.CaptureMouse(); break; }
-    }
-
-    private void Curve_Move(object sender, System.Windows.Input.MouseEventArgs e)
-    {
-        if (_dragIndex < 0) return;
-        double h = CurveCanvas.ActualHeight; const double padT = 10, padB = 20;
-        double y = e.GetPosition(CurveCanvas).Y;
-        int duty = (int)Math.Round((1 - (y - padT) / (h - padT - padB)) * 100);
-        if (_engine != null) { var pts = ActiveCurve(); _engine.MoveFanPoint(_engine.ActiveFanProfile, "cpu", _dragIndex, pts[_dragIndex].t, duty); }
-        DrawCurve();
-    }
-
-    private void Curve_Up(object sender, MouseButtonEventArgs e)
-    {
-        _dragIndex = -1;
-        CurveCanvas.ReleaseMouseCapture();
+        if (FanCurveView == null) return;
+        var prof = _engine?.FindFanProfile(_engine.ActiveFanProfile) ?? FanCurve.DefaultProfiles()[1];
+        FanCurveView.Points = prof.Cpu.Select(p => new[] { p[0], p[1] }).ToArray();
+        bool editable = editableOverride ?? (_engine?.Latest.CpuFanMode == AcerWmi.FanMode.Custom);
+        FansCurveModeNote.Text = editable ? Loc.T("fans.curve_custom_note") : Loc.T("fans.curve_auto_note");
+        FanCurveView.Move = editable && _engine != null
+            ? (idx, temp, duty) =>
+            {
+                _engine.MoveFanPoint(_engine.ActiveFanProfile, "cpu", idx, temp, duty);
+                var updated = _engine.FindFanProfile(_engine.ActiveFanProfile)?.Cpu;
+                return updated != null && idx < updated.Length ? (updated[idx][0], updated[idx][1]) : (temp, duty);
+            }
+            : null;
+        FanCurveView.InvalidateVisual();
     }
 
     private IntPtr _powerNotifyHandle;

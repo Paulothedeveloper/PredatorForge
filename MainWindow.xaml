@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:PredatorForge"
+        xmlns:ui="clr-namespace:PredatorForge.Ui"
         Title="{local:T main.predatorforge}" Icon="/predatorforge.ico" Height="760" Width="1080"
         WindowStartupLocation="CenterScreen" MinHeight="620" MinWidth="1000"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
@@ -406,29 +407,52 @@
             <ScrollViewer x:Name="PanelFans" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
                 <TextBlock Text="{local:T main.ventoinhas}" Style="{StaticResource PageTitle}"/>
-                <TextBlock Text="{local:T main.perfil_termico}" Style="{StaticResource SectionTitle}"/>
-                <WrapPanel x:Name="ProfilePanel" Margin="0,0,0,16"/>
-                <TextBlock Text="{local:T main.modo_da_ventoinha}" Style="{StaticResource SectionTitle}"/>
-                <WrapPanel x:Name="FanPanel"/>
-                <local:TileBorder x:Name="AutoNotePanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
-                    <StackPanel>
-                        <TextBlock Text="{local:T main.como_o_ruido_funciona}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
-                        <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
-                                   Text="{local:T main.automatico_segue_o_perfil_termico}"/>
-                    </StackPanel>
-                </local:TileBorder>
-                <StackPanel x:Name="CurvePresetPanel" Margin="0,8,0,0" Visibility="Collapsed">
-                    <TextBlock Text="{local:T main.curva_silencioso_resfriamento}" Style="{StaticResource SectionTitle}"/>
-                    <WrapPanel x:Name="PresetPanel"/>
-                    <local:TileBorder Style="{StaticResource Tile}" Margin="0,10,0,0">
-                        <StackPanel>
-                            <TextBlock Text="{local:T main.editor_da_curva_arraste_os}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
-                            <Canvas x:Name="CurveCanvas" Height="180" Background="Transparent" ClipToBounds="True"
-                                    MouseLeftButtonDown="Curve_Down" MouseMove="Curve_Move" MouseLeftButtonUp="Curve_Up" SizeChanged="Curve_SizeChanged"/>
-                        </StackPanel>
+
+                <!-- Live telemetry bar: always visible so Ventoinhas is a live hardware instrument -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <local:TileBorder Grid.Column="0" Style="{StaticResource Tile}" Padding="20,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ui:FanMark x:Name="FansCpuMark" Grid.Column="0" Width="46" Height="46" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{local:T main.cpu_i9_14900hx}" Style="{StaticResource Lbl}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <TextBlock x:Name="FansCpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="34" FontWeight="Bold" VerticalAlignment="Bottom"/>
+                                    <TextBlock Text=" °C" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <TextBlock x:Name="FansCpuRpmTxt" Text="-- rpm" Style="{StaticResource Num}" HorizontalAlignment="Right"/>
+                                <TextBlock x:Name="FansCpuLoadTxt" Text="-- %" Foreground="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Right" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Grid>
                     </local:TileBorder>
-                </StackPanel>
-                <local:TileBorder x:Name="CustomFanPanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
+                    <local:TileBorder Grid.Column="2" Style="{StaticResource Tile}" Padding="20,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ui:FanMark x:Name="FansGpuMark" Grid.Column="0" Width="46" Height="46" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{local:T main.gpu_rtx_4070}" Style="{StaticResource Lbl}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <TextBlock x:Name="FansGpuTempTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="34" FontWeight="Bold" VerticalAlignment="Bottom"/>
+                                    <TextBlock Text=" °C" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <TextBlock x:Name="FansGpuRpmTxt" Text="-- rpm" Style="{StaticResource Num}" HorizontalAlignment="Right"/>
+                                <TextBlock x:Name="FansGpuLoadTxt" Text="-- %" Foreground="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Right" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </local:TileBorder>
+                </Grid>
+
+                <TextBlock Text="{local:T main.perfil_termico}" Style="{StaticResource SectionTitle}"/>
+                <WrapPanel x:Name="ProfilePanel" Margin="0,0,0,14"/>
+                <TextBlock Text="{local:T main.modo_da_ventoinha}" Style="{StaticResource SectionTitle}"/>
+                <WrapPanel x:Name="FanPanel" Margin="0,0,0,6"/>
+
+                <local:TileBorder x:Name="CustomFanPanel" Style="{StaticResource Tile}" Margin="0,6,0,12" Visibility="Collapsed">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
@@ -441,6 +465,26 @@
                         </StackPanel>
                         <Button Grid.Column="4" Style="{StaticResource PrimaryBtn}" Content="{local:T main.aplicar}" VerticalAlignment="Bottom" Click="ApplyCustomFan"/>
                     </Grid>
+                </local:TileBorder>
+
+                <!-- Always-visible Fan Curve & Safety Zone instrument panel -->
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,6,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="{local:T main.curva_silencioso_resfriamento}" Style="{StaticResource Lbl}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="FansCurveModeNote" Text="{local:T fans.curve_auto_note}" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap"/>
+                        </Grid>
+                        <WrapPanel x:Name="PresetPanel" Margin="0,0,0,8"/>
+                        <ui:CurveEditor x:Name="FanCurveView" Height="210" Floor="25" CriticalTemp="90" Unit="CPU"/>
+                    </StackPanel>
+                </local:TileBorder>
+
+                <local:TileBorder x:Name="AutoNotePanel" Style="{StaticResource Tile}" Margin="0,0,0,12" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="{local:T main.como_o_ruido_funciona}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
+                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
+                                   Text="{local:T main.automatico_segue_o_perfil_termico}"/>
+                    </StackPanel>
                 </local:TileBorder>
             </StackPanel>
             </ScrollViewer>
