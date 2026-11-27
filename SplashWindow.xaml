@@ -4,26 +4,18 @@
         xmlns:local="clr-namespace:PredatorForge"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         WindowStartupLocation="CenterScreen" Width="440" Height="240" ShowInTaskbar="False" Topmost="True">
-    <Border Background="#121110" CornerRadius="16" BorderBrush="#514B42" BorderThickness="1">
+    <Border Background="#121110" CornerRadius="14" BorderBrush="#514B42" BorderThickness="1">
         <Grid>
-            <!-- brilho de fundo: gradiente radial (um BlurEffect de raio 150 numa janela em camadas custava ~1,5 s de congelamento) -->
-            <Ellipse Width="360" Height="360" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#2AF2542D" Offset="0"/>
-                        <GradientStop Color="#00F2542D" Offset="1"/>
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Border Width="14" Height="14" CornerRadius="7" Background="#F2542D" VerticalAlignment="Center"/>
+                    <Path Width="34" Height="34" Stretch="Uniform" Fill="#F2542D" VerticalAlignment="Center"
+                          Data="F0 M128.0 24.0 L218.1 76.0 L218.1 180.0 L128.0 232.0 L37.9 180.0 L37.9 76.0 Z M147.1 117.0 A60 60 0 0 1 193.4 118.8 A66 66 0 0 1 168.6 180.0 A44 44 0 0 0 147.1 139.0 A22 22 0 0 0 147.1 117.0 Z M128.0 150.0 A60 60 0 0 1 103.3 189.2 A66 66 0 0 1 62.6 137.2 A44 44 0 0 0 108.9 139.0 A22 22 0 0 0 128.0 150.0 Z M108.9 117.0 A60 60 0 0 1 87.4 76.0 A66 66 0 0 1 152.7 66.8 A44 44 0 0 0 128.0 106.0 A22 22 0 0 0 108.9 117.0 Z"/>
                     <TextBlock Text="{local:T splash.predatorforge}" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI" FontWeight="Bold"
-                               FontSize="38" Foreground="#ECE6DA" Margin="13,0,0,-3" VerticalAlignment="Center"/>
+                               FontSize="34" Foreground="#ECE6DA" Margin="12,0,0,-2" VerticalAlignment="Center"/>
                 </StackPanel>
                 <TextBlock Text="{local:T splash.helios_neo_16_phn16_72}" Foreground="#9C9588" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI"
                            FontSize="12" HorizontalAlignment="Center" Margin="0,10,0,0"/>
-                <Border Width="190" Height="3" Margin="0,24,0,0" CornerRadius="2" Background="#514B42" ClipToBounds="True">
+                <Border Width="190" Height="3" Margin="0,24,0,0" CornerRadius="2" Background="#38332C" ClipToBounds="True">
                     <Border x:Name="SplashBar" Width="64" Height="3" CornerRadius="2" Background="#F2542D" HorizontalAlignment="Left">
                         <Border.RenderTransform><TranslateTransform x:Name="SplashBarT" X="-64"/></Border.RenderTransform>
                     </Border>

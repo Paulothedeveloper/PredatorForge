@@ -326,5 +326,8 @@
  "lang.auto": "Auto (Windows language)",
  "lang.hint": "Changes apply immediately, no restart. Chinese font: Microsoft YaHei UI.",
  "lang.detected": "detected: {0}",
- "app.sair": "Exit"
+ "app.sair": "Exit",
+ "diag.cpu_temp_missing": "CPU temperature unavailable: Windows blocked kernel sensor access.",
+ "diag.lhm_cpu_missing": "Direct CPU temperature sensors were not reported locally (Windows driver blocklist may restrict kernel sensor access). All other sensors remain readable.",
+ "diag.gpu_limit": "GPU limit: {0}"
 }

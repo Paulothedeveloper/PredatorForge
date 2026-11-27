@@ -22,6 +22,10 @@
     <Color x:Key="C.warn">#E8B931</Color>
     <Color x:Key="C.danger">#FF6B5A</Color>
     <Color x:Key="C.info">#B9C4CC</Color>
+    <Color x:Key="C.heat-1">#B9C4CC</Color>
+    <Color x:Key="C.heat-2">#E8B931</Color>
+    <Color x:Key="C.heat-3">#F2542D</Color>
+    <Color x:Key="C.heat-4">#FF6B5A</Color>
     <Color x:Key="C.hazard-a">#2A2622</Color>
     <Color x:Key="C.hazard-b">#171513</Color>
     <Color x:Key="C.bevel-light">#3A352E</Color>
@@ -44,6 +48,10 @@
     <SolidColorBrush x:Key="T.warn" Color="{StaticResource C.warn}"/>
     <SolidColorBrush x:Key="T.danger" Color="{StaticResource C.danger}"/>
     <SolidColorBrush x:Key="T.info" Color="{StaticResource C.info}"/>
+    <SolidColorBrush x:Key="T.heat-1" Color="{StaticResource C.heat-1}"/>
+    <SolidColorBrush x:Key="T.heat-2" Color="{StaticResource C.heat-2}"/>
+    <SolidColorBrush x:Key="T.heat-3" Color="{StaticResource C.heat-3}"/>
+    <SolidColorBrush x:Key="T.heat-4" Color="{StaticResource C.heat-4}"/>
     <SolidColorBrush x:Key="T.hazard-a" Color="{StaticResource C.hazard-a}"/>
     <SolidColorBrush x:Key="T.hazard-b" Color="{StaticResource C.hazard-b}"/>
     <SolidColorBrush x:Key="T.bevel-light" Color="{StaticResource C.bevel-light}"/>

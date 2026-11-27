@@ -25,11 +25,15 @@ public sealed class Sensors : IDisposable
         _c.Open();
     }
 
+    /// <summary>True when LibreHardwareMonitor reported at least one direct CPU temperature sensor (read-only diagnostic).</summary>
+    public bool HasLhmCpuTemp { get; private set; }
+
     public Reading Read()
     {
         float? cpu = null, gpu = null;
         var fans = new List<float>();
         foreach (var hw in _c.Hardware) Walk(hw, ref cpu, ref gpu, fans);
+        HasLhmCpuTemp = cpu.HasValue;
         // LHM can't read Intel CPU temp here (ring0 driver blocked by the Win11
         // vulnerable-driver blocklist). Fall back to the ACPI thermal zone — no driver.
         cpu ??= ReadThermalZoneC();
@@ -77,10 +81,11 @@ public sealed class Sensors : IDisposable
         foreach (var sub in hw.SubHardware) Walk(sub, ref cpu, ref gpu, fans);
     }
 
-    /// <summary>GPU detail from LHM (NVAPI, no driver): load %, core clock MHz, hotspot/mem temp.</summary>
+    /// <summary>GPU detail from LHM (NVAPI, no driver): load %, core clock MHz, hotspot/mem temp, and read-only throttle/limit reasons if active.</summary>
     public GpuInfo ReadGpu()
     {
         int load = 0, clock = 0, hot = 0, mem = 0;
+        var limits = new List<string>();
         foreach (var hw in _c.Hardware)
         {
             if (hw.HardwareType is not (HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel))
@@ -95,10 +100,14 @@ public sealed class Sensors : IDisposable
                     case SensorType.Clock when s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase): clock = (int)v; break;
                     case SensorType.Temperature when s.Name.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase): hot = (int)v; break;
                     case SensorType.Temperature when s.Name.Contains("Memory", StringComparison.OrdinalIgnoreCase): mem = (int)v; break;
+                    case SensorType.Factor when v >= 1f &&
+                        (s.Name.Contains("Throttle", StringComparison.OrdinalIgnoreCase) || s.Name.Contains("Limit", StringComparison.OrdinalIgnoreCase)):
+                        limits.Add(s.Name);
+                        break;
                 }
             }
         }
-        return new GpuInfo(load, clock, hot, mem);
+        return new GpuInfo(load, clock, hot, mem, limits.Count > 0 ? string.Join(", ", limits) : "");
     }
 
     /// <summary>Diagnostic: list every hardware + its temp/fan sensors (names + values).</summary>
@@ -123,16 +132,21 @@ public sealed class Sensors : IDisposable
     public List<SensorGroup> ReadAllGroups()
     {
         var groups = new List<SensorGroup>();
+        bool cpuTempFound = false;
         foreach (var hw in _c.Hardware)
         {
             hw.Update();
             foreach (var sub in hw.SubHardware) sub.Update();
+            if (hw.HardwareType == HardwareType.Cpu &&
+                hw.Sensors.Any(s => s.SensorType == SensorType.Temperature && s.Value.HasValue))
+                cpuTempFound = true;
             var rows = new List<SensorRow>();
             Collect(hw, rows);
             foreach (var sub in hw.SubHardware) Collect(sub, rows);
             if (rows.Count > 0)
                 groups.Add(new SensorGroup(hw.Name, Pretty(hw.HardwareType), rows));
         }
+        HasLhmCpuTemp = cpuTempFound;
         return groups;
     }
 
@@ -142,8 +156,8 @@ public sealed class Sensors : IDisposable
             if (s.Value is float v)
                 rows.Add(new SensorRow(
                     s.Name, Fmt(s.SensorType, v),
-                    s.Min is float mn ? Fmt(s.SensorType, mn) : "—",
-                    s.Max is float mx ? Fmt(s.SensorType, mx) : "—"));
+                    s.Min is float mn ? Fmt(s.SensorType, mn) : "--",
+                    s.Max is float mx ? Fmt(s.SensorType, mx) : "--"));
     }
 
     private static string Pretty(HardwareType t) => t switch
@@ -181,6 +195,6 @@ public sealed class Sensors : IDisposable
 }
 
 public record Reading(float? CpuTemp, float? GpuTemp, List<float> FanRpm);
-public record GpuInfo(int Load, int ClockMHz, int Hotspot, int MemTemp);
+public record GpuInfo(int Load, int ClockMHz, int Hotspot, int MemTemp, string ThrottleReason = "");
 public record SensorRow(string Name, string Value, string Min = "", string Max = "");
 public record SensorGroup(string Name, string Type, List<SensorRow> Rows);

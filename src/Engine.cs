@@ -18,6 +18,10 @@ public record Snapshot(
     public int GpuDuty { get; init; }
     /// <summary>Last write the firmware refused ("" = none), for the screen to show as an error state.</summary>
     public string WriteError { get; init; } = "";
+    /// <summary>True when no CPU temperature reading was available (neither WMI nor LHM/ACPI).</summary>
+    public bool CpuTempMissing { get; init; }
+    /// <summary>Read-only GPU throttle/limit reason reported by LHM ("" when none active).</summary>
+    public string GpuLimit { get; init; } = "";
 }
 
 /// <summary>
@@ -174,11 +178,15 @@ public sealed class Engine : IDisposable
         {
             FanKind = FanKindNow, Panicked = _guard?.Panicked ?? false, Control = ControlAvailable,
             CpuDuty = driving ? _guard!.CpuPercent : 0, GpuDuty = driving ? _guard!.GpuPercent : 0, WriteError = _writeError,
+            CpuTempMissing = cpuT <= 0, GpuLimit = gpu.ThrottleReason,
         };
     }
 
     /// <summary>Full live sensor tree for the HWMonitor panel (always — monitor mode too).</summary>
     public List<SensorGroup> SensorTree() => _sensors.ReadAllGroups();
+
+    /// <summary>True when LibreHardwareMonitor reported a direct CPU temperature sensor.</summary>
+    public bool HasLhmCpuTemp => _sensors.HasLhmCpuTemp;
 
     public bool BatteryAvailable => _battery?.Available ?? false;
 

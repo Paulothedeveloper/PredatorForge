@@ -8,20 +8,21 @@
     <Border Background="#171513" CornerRadius="14" BorderBrush="#514B42" BorderThickness="1" Padding="24,22">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
-                <Border Width="10" Height="10" CornerRadius="5" Background="#F2542D" VerticalAlignment="Center"/>
+                <Path Width="22" Height="22" Stretch="Uniform" Fill="#F2542D" VerticalAlignment="Center"
+                      Data="F0 M128.0 24.0 L218.1 76.0 L218.1 180.0 L128.0 232.0 L37.9 180.0 L37.9 76.0 Z M147.1 117.0 A60 60 0 0 1 193.4 118.8 A66 66 0 0 1 168.6 180.0 A44 44 0 0 0 147.1 139.0 A22 22 0 0 0 147.1 117.0 Z M128.0 150.0 A60 60 0 0 1 103.3 189.2 A66 66 0 0 1 62.6 137.2 A44 44 0 0 0 108.9 139.0 A22 22 0 0 0 128.0 150.0 Z M108.9 117.0 A60 60 0 0 1 87.4 76.0 A66 66 0 0 1 152.7 66.8 A44 44 0 0 0 128.0 106.0 A22 22 0 0 0 108.9 117.0 Z"/>
                 <TextBlock x:Name="TitleTxt" Text="{local:T dialog.predatorforge}" Foreground="#ECE6DA"
-                           FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI" FontWeight="Bold" FontSize="22" Margin="10,0,0,-2" VerticalAlignment="Center"/>
+                           FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI" FontWeight="Bold" FontSize="20" Margin="10,0,0,-1" VerticalAlignment="Center"/>
             </StackPanel>
             <TextBlock x:Name="MsgTxt" Foreground="#9C9588" FontSize="13" TextWrapping="Wrap" Margin="0,14,0,0"/>
             <Button x:Name="OkBtn" Content="{local:T dialog.ok}" HorizontalAlignment="Right" Margin="0,20,0,0" Cursor="Hand"
-                    Foreground="#ECE6DA" Click="Ok_Click">
+                    Foreground="#121110" FontWeight="Bold" Click="Ok_Click" FocusVisualStyle="{x:Null}">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" CornerRadius="9" Background="#F2542D" Padding="22,9">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <local:Chamfer x:Name="b" Fill="#F2542D" Cut="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="22,9"/>
+                        </local:Chamfer>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.88"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Stroke" Value="#ECE6DA"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Button.Template>

@@ -137,6 +137,31 @@ public partial class MainWindow : Window
         CpuFanSlider.ValueChanged += (_, _) => CpuSliderLbl.Text = Loc.T("win.cpu", (object)((int)CpuFanSlider.Value));
         GpuFanSlider.ValueChanged += (_, _) => GpuSliderLbl.Text = Loc.T("win.gpu", (object)((int)GpuFanSlider.Value));
 
+        BatterySwitch.Requested += want =>
+        {
+            if (_applying) return;
+            try { _engine?.SetBatteryLimiter(want); BatterySwitch.IsOn = want; BatterySwitch.State = SwitchState.Idle; }
+            catch (Exception ex) { BatterySwitch.State = SwitchState.Refused; SideStatus.Text = "bateria: " + ex.Message; }
+        };
+        BrainSwitch.Requested += want =>
+        {
+            if (_applying) return;
+            _engine?.SetBrain(want);
+            BrainSwitch.IsOn = want;
+        };
+        AutostartSwitch.Requested += want =>
+        {
+            if (_settingsInit) return;
+            try { if (want) Autostart.Enable(); else Autostart.Disable(); AutostartSwitch.IsOn = want; AutostartSwitch.State = SwitchState.Idle; }
+            catch { AutostartSwitch.State = SwitchState.Refused; }
+        };
+        ClosePsSwitch.Requested += want =>
+        {
+            if (_settingsInit || _engine == null) return;
+            _engine.ClosePredatorSenseOn = want;
+            ClosePsSwitch.IsOn = want;
+        };
+
         if (engine?.SettingsProblem is { } problem)
         {
             SettingsBannerText.Text = problem + Loc.T("win.o_arquivo_continua_como_estava");
@@ -188,15 +213,29 @@ public partial class MainWindow : Window
         _applying = true;
         EnsureMotion();
         _live = s.Control && _engine != null;
-        _cpuTempTw!.To(s.CpuTemp); _gpuTempTw!.To(s.GpuTemp);
-        _cpuDialTw!.To(s.CpuTemp); _gpuDialTw!.To(s.GpuTemp);
+        if (s.CpuTempMissing || s.CpuTemp <= 0)
+        {
+            CpuTempTxt.Text = "--";
+            _cpuDialTw!.To(0);
+            LiveMotion.ColorTo(_cpuHeat!, LiveMotion.HeatColor(0));
+            CpuSubTxt.Text = Loc.T("diag.cpu_temp_missing");
+        }
+        else
+        {
+            _cpuTempTw!.To(s.CpuTemp);
+            _cpuDialTw!.To(s.CpuTemp);
+            LiveMotion.ColorTo(_cpuHeat!, LiveMotion.HeatColor(s.CpuTemp));   // the band of the heat ruler, 250 ms between bands
+            CpuSubTxt.Text = Loc.T("win.barra_carga_do_processador");
+        }
+        _gpuTempTw!.To(s.GpuTemp);
+        _gpuDialTw!.To(s.GpuTemp);
         _cpuBarTw!.To(s.CpuLoad); _gpuBarTw!.To(s.GpuLoad);
         _cpuLoadTw!.To(s.CpuLoad); _gpuLoadTw!.To(s.GpuLoad);
         _cpuFanTw!.To(s.CpuFan); _gpuFanTw!.To(s.GpuFan);
-        LiveMotion.ColorTo(_cpuHeat!, LiveMotion.HeatColor(s.CpuTemp));   // the band of the heat ruler, 250 ms between bands
         LiveMotion.ColorTo(_gpuHeat!, LiveMotion.HeatColor(s.GpuTemp));
-        CpuSubTxt.Text = Loc.T("win.barra_carga_do_processador");
-        GpuSubTxt.Text = s.GpuHotspot > 0 ? Loc.T("win.mhz_ponto_mais_quente_c", (object)(s.GpuClock), (object)(s.GpuHotspot)) : $"{s.GpuClock} MHz";
+        string gpuSub = s.GpuHotspot > 0 ? Loc.T("win.mhz_ponto_mais_quente_c", (object)(s.GpuClock), (object)(s.GpuHotspot)) : $"{s.GpuClock} MHz";
+        if (!string.IsNullOrEmpty(s.GpuLimit)) gpuSub += "   ·   " + Loc.T("diag.gpu_limit", s.GpuLimit);
+        GpuSubTxt.Text = gpuSub;
 
         Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
         Push(_cpuLoadHist, s.CpuLoad); Push(_gpuLoadHist, s.GpuLoad);
@@ -207,8 +246,9 @@ public partial class MainWindow : Window
         foreach (var (btn, name) in _presetBtns) btn.IsChecked = name == s.CurvePreset;
         CustomFanPanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
         AutoNotePanel.Visibility = s.CpuFanMode == AcerWmi.FanMode.Auto ? Visibility.Visible : Visibility.Collapsed;
-        BrainChk.IsChecked = s.BrainOn;
-        if (s.BatteryLimiter is { } lim) BatteryChk.IsChecked = lim;
+        BrainSwitch.IsOn = s.BrainOn;
+        if (s.BatteryLimiter is { } lim) BatterySwitch.IsOn = lim;
+        BatterySwitch.State = _engine != null && !_engine.BatteryAvailable ? SwitchState.Locked : SwitchState.Idle;
 
         string fanLabel = s.CpuFanMode == AcerWmi.FanMode.Auto ? Loc.T("win.automatico")
                         : s.CpuFanMode == AcerWmi.FanMode.Turbo ? Loc.T("win.turbo") : Loc.T("win.personalizado");
@@ -406,23 +446,6 @@ public partial class MainWindow : Window
         => _engine?.SetFanCustom((int)CpuFanSlider.Value, (int)GpuFanSlider.Value);
 
     private bool _settingsInit;
-    private void Autostart_Toggle(object sender, RoutedEventArgs e)
-    {
-        if (_settingsInit) return;
-        try { if (AutostartChk.IsChecked == true) Autostart.Enable(); else Autostart.Disable(); } catch { }
-    }
-
-    private void ClosePs_Toggle(object sender, RoutedEventArgs e)
-    {
-        if (_settingsInit || _engine == null) return;
-        _engine.ClosePredatorSenseOn = ClosePsChk.IsChecked == true;
-    }
-
-    private void Brain_Toggle(object sender, RoutedEventArgs e)
-    {
-        if (_applying) return;
-        _engine?.SetBrain(BrainChk.IsChecked == true);
-    }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
     {
@@ -439,7 +462,15 @@ public partial class MainWindow : Window
             panel.Visibility = panel == target || (panel == leaving && LiveMotion.Motion) ? Visibility.Visible : Visibility.Collapsed;
 
         if (tag == "Dash" && _graphDirty) Dispatcher.BeginInvoke(new Action(() => DrawGraph()), System.Windows.Threading.DispatcherPriority.Loaded);
-        if (tag == "Sensors" && _engine != null) { try { SensorsList.ItemsSource = _engine.SensorTree(); } catch { } }
+        if (tag == "Sensors" && _engine != null)
+        {
+            try
+            {
+                SensorsList.ItemsSource = _engine.SensorTree();
+                SensorsDiagBanner.Visibility = !_engine.HasLhmCpuTemp ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch { }
+        }
         if (tag == "System" && SystemList.ItemsSource == null) { try { SystemList.ItemsSource = SystemInfo.Read(); } catch { } }
         if (tag == "System") BuildSystemPanel();
         if (tag == "Battery") { try { BatteryStatsList.ItemsSource = BatteryInfo.Read(); } catch { } }
@@ -447,10 +478,10 @@ public partial class MainWindow : Window
         if (tag == "Settings")
         {
             _settingsInit = true;
-            _ = Task.Run(() => { try { return (bool?)Autostart.IsEnabled(); } catch { return null; } }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { _settingsInit = true; AutostartChk.IsChecked = t.Result; _settingsInit = false; })));   // schtasks.exe: not on the UI thread
-            ClosePsChk.IsChecked = _engine?.ClosePredatorSenseOn ?? true;
-            ClosePsChk.IsEnabled = _engine != null;
-            try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = Loc.T("win.predatorforge_v", (object)(v?.Major), (object)(v?.Minor), (object)(v?.Build)); } catch { }
+            _ = Task.Run(() => { try { return (bool?)Autostart.IsEnabled(); } catch { return null; } }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { _settingsInit = true; AutostartSwitch.IsOn = t.Result == true; _settingsInit = false; })));   // schtasks.exe: not on the UI thread
+            ClosePsSwitch.IsOn = _engine?.ClosePredatorSenseOn ?? true;
+            ClosePsSwitch.State = _engine != null ? SwitchState.Idle : SwitchState.Locked;
+            try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = Loc.T("win.predatorforge_v", v?.Major ?? 0, v?.Minor ?? 0, v?.Build ?? 0); } catch { }
             _settingsInit = false;
         }
 
@@ -659,11 +690,4 @@ public partial class MainWindow : Window
 
     private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void WinClose_Click(object sender, RoutedEventArgs e) => Close(); // interceptado pelo App -> bandeja
-
-    private void Battery_Toggle(object sender, RoutedEventArgs e)
-    {
-        if (_applying) return;
-        try { _engine?.SetBatteryLimiter(BatteryChk.IsChecked == true); }
-        catch (Exception ex) { SideStatus.Text = "bateria: " + ex.Message; }
-    }
 }

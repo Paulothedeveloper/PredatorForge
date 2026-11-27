@@ -9,6 +9,12 @@ namespace PredatorForge;
 
 public partial class App : Application
 {
+    static App()
+    {
+        // High DPI PerMonitorV2 configured via API (avoids WFAC010 manifest conflict while keeping crisp scaling on 2K/4K displays).
+        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.PerMonitorV2);
+    }
+
     private System.Windows.Forms.NotifyIcon? _tray;
     private MainWindow? _win;
     private Engine? _engine;
@@ -138,7 +144,7 @@ public partial class App : Application
         _win.Closing += (_, ev) => { ev.Cancel = true; _win.Hide(); };  // X = esconde na bandeja
         if (showWindow) _win.Show();
         StartupTrace.Mark("window shown");
-        _win.Dispatcher.BeginInvoke(new Action(() => StartupTrace.Mark("window answered input (Input priority)")), System.Windows.Threading.DispatcherPriority.Input);
+        _ = _win.Dispatcher.BeginInvoke(new Action(() => StartupTrace.Mark("window answered input (Input priority)")), System.Windows.Threading.DispatcherPriority.Input);
         SetupTray();
 
         _engine.Updated += s =>

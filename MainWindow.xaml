@@ -51,14 +51,9 @@
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
             <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
-        <Style x:Key="Eyebrow" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
-            <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0,0,0,2"/>
-        </Style>
         <Style x:Key="PageTitle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="FontSize" Value="32"/><Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="28"/><Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Margin" Value="0,0,0,18"/>
         </Style>
         <Style x:Key="Num" TargetType="TextBlock">
@@ -167,12 +162,13 @@
             </Setter>
         </Style>
 
-        <!-- aviso / estado -->
+        <!-- aviso / estado (sem faixa colorida grossa na borda esquerda) -->
         <Style x:Key="Notice" TargetType="Border">
-            <Setter Property="Background" Value="#201C17"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
-            <Setter Property="BorderThickness" Value="6,0,0,0"/>
-            <Setter Property="Padding" Value="18,13"/>
+            <Setter Property="Background" Value="{StaticResource Control}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16,12"/>
         </Style>
 
         <!-- zona do teclado: a cor da zona fica na borda de baixo (BorderBrush) -->
@@ -306,7 +302,7 @@
             <!-- PAINEL -->
             <ScrollViewer x:Name="PanelDash" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                <StackPanel><TextBlock Text="{local:T main.predatorforge_visao_geral}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.painel}"/></TextBlock></StackPanel>
+                <TextBlock Text="{local:T main.painel}" Style="{StaticResource PageTitle}"/>
                 <Grid Margin="0,0,0,20">
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
 
@@ -390,14 +386,14 @@
                         <Grid Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                 <TextBlock x:Name="GraphTitle" Text="{local:T main.historico}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                <ToggleButton x:Name="GraphTempBtn" Content="{local:T main.temperatura}" Style="{StaticResource Seg}" IsChecked="True" Click="GraphMode_Click" Tag="temp" FontSize="11" Padding="10,5"/>
-                                <ToggleButton x:Name="GraphLoadBtn" Content="{local:T main.carga}" Style="{StaticResource Seg}" Click="GraphMode_Click" Tag="load" FontSize="11" Padding="10,5"/>
+                                <ToggleButton x:Name="GraphTempBtn" Content="{local:T main.temperatura}" Style="{StaticResource Seg}" IsChecked="True" Click="GraphMode_Click" Tag="temp" FontSize="12" Padding="10,5"/>
+                                <ToggleButton x:Name="GraphLoadBtn" Content="{local:T main.carga}" Style="{StaticResource Seg}" Click="GraphMode_Click" Tag="load" FontSize="12" Padding="10,5"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Ellipse Width="9" Height="9" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{local:T main.cpu}" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,16,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{local:T main.cpu}" Foreground="{StaticResource Muted}" FontSize="12" Margin="5,0,16,0" VerticalAlignment="Center"/>
                                 <Ellipse Width="9" Height="9" Fill="{StaticResource Cool}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{local:T main.gpu}" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{local:T main.gpu}" Foreground="{StaticResource Muted}" FontSize="12" Margin="5,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
                         <Canvas x:Name="GraphCanvas" Height="170" Background="Transparent" ClipToBounds="True" SizeChanged="Graph_SizeChanged"/>
@@ -409,7 +405,7 @@
             <!-- VENTOINHAS -->
             <ScrollViewer x:Name="PanelFans" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                <StackPanel><TextBlock Text="{local:T main.predatorforge_perfil_e_refrigeracao}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.ventoinhas}"/></TextBlock></StackPanel>
+                <TextBlock Text="{local:T main.ventoinhas}" Style="{StaticResource PageTitle}"/>
                 <TextBlock Text="{local:T main.perfil_termico}" Style="{StaticResource SectionTitle}"/>
                 <WrapPanel x:Name="ProfilePanel" Margin="0,0,0,16"/>
                 <TextBlock Text="{local:T main.modo_da_ventoinha}" Style="{StaticResource SectionTitle}"/>
@@ -451,7 +447,7 @@
 
             <!-- BATERIA -->
             <StackPanel x:Name="PanelBattery" Visibility="Collapsed" Margin="0,0,14,0">
-                <StackPanel><TextBlock Text="{local:T main.predatorforge_carga_e_saude}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.bateria}"/></TextBlock></StackPanel>
+                <TextBlock Text="{local:T main.bateria}" Style="{StaticResource PageTitle}"/>
                 <local:TileBorder Style="{StaticResource Tile}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -459,10 +455,16 @@
                             <TextBlock x:Name="BatteryBigTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="26" FontWeight="Bold" Margin="14,0,0,0"/>
                         </StackPanel>
                         <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,12"/>
-                        <CheckBox x:Name="BatteryChk" Content="{local:T main.limitar_carga_a_80_preserva}" Foreground="{StaticResource Fg}"
-                                  Checked="Battery_Toggle" Unchecked="Battery_Toggle"/>
-                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="{local:T main.mantem_a_carga_em_80}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T main.limitar_carga_a_80_preserva}" Foreground="{StaticResource Fg}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="{local:T main.mantem_a_carga_em_80}"/>
+                            </StackPanel>
+                            <local:RockerSwitch x:Name="BatterySwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                                ToolTip="{local:T main.limitar_carga_a_80_preserva}"/>
+                        </Grid>
                     </StackPanel>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,14,0,0">
@@ -485,7 +487,7 @@
             <!-- ILUMINACAO -->
             <ScrollViewer x:Name="PanelLight" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                    <StackPanel><TextBlock Text="{local:T main.predatorforge_quatro_zonas}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.iluminacao}"/></TextBlock></StackPanel>
+                    <TextBlock Text="{local:T main.iluminacao}" Style="{StaticResource PageTitle}"/>
 
                     <!-- teclado de 4 zonas pelo firmware Acer (provado no PHN16-72) -->
                     <StackPanel x:Name="LightZones" Visibility="Collapsed"/>
@@ -511,18 +513,20 @@
             </ScrollViewer>
 
             <!-- AJUSTES -->
-            <StackPanel x:Name="PanelSettings" Visibility="Collapsed" Margin="0,0,14,0">
-                <StackPanel><TextBlock Text="{local:T main.predatorforge_preferencias}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.ajustes}"/></TextBlock></StackPanel>
+            <ScrollViewer x:Name="PanelSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="{local:T main.ajustes}" Style="{StaticResource PageTitle}"/>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{local:T main.cerebro_auto}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                            <CheckBox x:Name="BrainChk" Content="{local:T main.ligar}" Foreground="{StaticResource Fg}" Margin="14,0,0,0" VerticalAlignment="Center"
-                                      Checked="Brain_Toggle" Unchecked="Brain_Toggle"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{local:T main.cerebro_auto}" Style="{StaticResource Lbl}"/>
+                            <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="{local:T main.app_pesado_no_foco_davinci}"/>
                         </StackPanel>
-                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="{local:T main.app_pesado_no_foco_davinci}"/>
-                    </StackPanel>
+                        <local:RockerSwitch x:Name="BrainSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                            ToolTip="{local:T main.cerebro_auto}"/>
+                    </Grid>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <StackPanel>
@@ -533,16 +537,28 @@
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="{local:T main.inicializacao}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
-                        <CheckBox x:Name="AutostartChk" Content="{local:T main.iniciar_com_o_windows_na}" Foreground="{StaticResource Fg}"
-                                  Checked="Autostart_Toggle" Unchecked="Autostart_Toggle"/>
-                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="{local:T main.abre_junto_com_o_windows}"/>
+                        <TextBlock Text="{local:T main.inicializacao}" Style="{StaticResource Lbl}" Margin="0,0,0,10"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T main.iniciar_com_o_windows_na}" Foreground="{StaticResource Fg}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="{local:T main.abre_junto_com_o_windows}"/>
+                            </StackPanel>
+                            <local:RockerSwitch x:Name="AutostartSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                                ToolTip="{local:T main.iniciar_com_o_windows_na}"/>
+                        </Grid>
                         <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,16"/>
-                        <CheckBox x:Name="ClosePsChk" Content="{local:T main.fechar_as_janelas_do_predatorsense}" Foreground="{StaticResource Fg}"
-                                  Checked="ClosePs_Toggle" Unchecked="ClosePs_Toggle"/>
-                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="{local:T main.os_dois_gravam_perfil_e}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T main.fechar_as_janelas_do_predatorsense}" Foreground="{StaticResource Fg}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="{local:T main.os_dois_gravam_perfil_e}"/>
+                            </StackPanel>
+                            <local:RockerSwitch x:Name="ClosePsSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                                ToolTip="{local:T main.fechar_as_janelas_do_predatorsense}"/>
+                        </Grid>
                     </StackPanel>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}">
@@ -554,16 +570,20 @@
                     </StackPanel>
                 </local:TileBorder>
             </StackPanel>
+            </ScrollViewer>
 
             <!-- SENSORES (HWMonitor) -->
             <Grid x:Name="PanelSensors" Visibility="Collapsed" Margin="0,0,14,0">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <Grid Margin="0,0,0,14">
-                    <StackPanel><TextBlock Text="{local:T main.predatorforge_todos_os_sensores}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.sensores}"/></TextBlock></StackPanel>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,14">
+                    <TextBlock Text="{local:T main.sensores}" Style="{StaticResource PageTitle}" Margin="0"/>
                     <Button Content="{local:T main.salvar_log_csv}" Style="{StaticResource Ghost}" Click="SaveLog_Click"
                             HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
                 </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Border x:Name="SensorsDiagBanner" Grid.Row="1" Style="{StaticResource Notice}" Margin="0,0,0,12" Visibility="Collapsed">
+                    <TextBlock Text="{local:T diag.lhm_cpu_missing}" Foreground="{StaticResource Fg}" FontSize="12" TextWrapping="Wrap"/>
+                </Border>
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="SensorsList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -572,16 +592,16 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                             <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontSize="17" FontWeight="Bold"/>
                                             <Border Background="{StaticResource Line}" CornerRadius="4" Padding="7,1" Margin="10,2,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Type}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Type}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold"/>
                                             </Border>
                                         </StackPanel>
                                         <Grid Margin="0,8,0,4">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="1" Text="{local:T main.atual}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
-                                            <TextBlock Grid.Column="2" Text="{local:T main.min}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
-                                            <TextBlock Grid.Column="3" Text="{local:T main.max}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="1" Text="{local:T main.atual}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="2" Text="{local:T main.min}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="3" Text="{local:T main.max}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
                                         </Grid>
                                         <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,4"/>
                                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -610,7 +630,7 @@
             <!-- SISTEMA: recursos do notebook (servico da Acer) + ficha do hardware -->
             <ScrollViewer x:Name="PanelSystem" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                    <StackPanel><TextBlock Text="{local:T main.predatorforge_recursos_do_notebook}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.sistema}"/></TextBlock></StackPanel>
+                    <TextBlock Text="{local:T main.sistema}" Style="{StaticResource PageTitle}"/>
                     <Border Style="{StaticResource Notice}" Margin="0,0,0,14">
                         <TextBlock x:Name="AgentStatus" Text="{local:T main.consultando_o_servico_de_controle}" Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
                     </Border>

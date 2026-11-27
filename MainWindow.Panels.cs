@@ -18,18 +18,18 @@ public partial class MainWindow
     // ======================= SISTEMA =======================
     private bool _sysBuilt;
 
-    private static readonly (string fn, string title, string desc)[] SysToggles =
+    private static readonly (string fn, string titleKey, string descKey)[] SysToggles =
     {
-        ("LCD_OVERDRIVE", Loc.T("sys.lcd_overdrive"), Loc.T("sys.acelera_a_resposta_dos_pixels")),
-        ("BOOT_SOUND", Loc.T("sys.som_e_animacao_de_boot"), Loc.T("sys.o_som_e_a_animacao")),
-        ("WIN_KEY", Loc.T("sys.tecla_windows_e_menu"), Loc.T("sys.desligado_tecla_windows_e_tecla")),
-        ("STICKY_KEY", Loc.T("sys.teclas_de_aderencia"), Loc.T("sys.o_atalho_de_teclas_de")),
-        ("BATTERY_BOOST", Loc.T("sys.battery_boost"), Loc.T("sys.recurso_de_economia_na_bateria")),
+        ("LCD_OVERDRIVE", "sys.lcd_overdrive", "sys.acelera_a_resposta_dos_pixels"),
+        ("BOOT_SOUND", "sys.som_e_animacao_de_boot", "sys.o_som_e_a_animacao"),
+        ("WIN_KEY", "sys.tecla_windows_e_menu", "sys.desligado_tecla_windows_e_tecla"),
+        ("STICKY_KEY", "sys.teclas_de_aderencia", "sys.o_atalho_de_teclas_de"),
+        ("BATTERY_BOOST", "sys.battery_boost", "sys.recurso_de_economia_na_bateria"),
     };
 
     /// <summary>
-    /// Liga um CheckBox a um ajuste liga/desliga do servico da Acer: le o estado, e a cada clique
-    /// grava e confere por leitura. Se a leitura nao confirmar, a caixa volta ao que o servico diz.
+    /// Liga um RockerSwitch a um ajuste liga/desliga do servico da Acer: le o estado, e a cada clique
+    /// grava e confere por leitura. Se a leitura nao confirmar, a chave volta ao que o servico diz.
     /// </summary>
     private async void WireAgentToggle(RockerSwitch sw, TextBlock note, string fn)
     {
@@ -78,8 +78,9 @@ public partial class MainWindow
         if (_sysBuilt) return;
         _sysBuilt = true;
 
-        foreach (var (fn, title, desc) in SysToggles)
+        foreach (var (fn, titleKey, descKey) in SysToggles)
         {
+            string title = Loc.T(titleKey), desc = Loc.T(descKey);
             var chk = new RockerSwitch { ToolTip = title };
             System.Windows.Automation.AutomationProperties.SetName(chk, title);
             AgentList.Children.Add(AgentRow(title, desc, out var note, chk));

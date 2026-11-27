@@ -18,6 +18,12 @@ source, whenever it is distributed to anyone else.
 retry after a refused write) and its `SpectrumAnalyzer.cs` (log-spaced bands, slow automatic
 gain). `src/KbZones.cs` uses the byte layouts documented in its `FourZoneKeyboard.cs`.
 
+## LibreHardwareMonitor
+
+`LibreHardwareMonitorLib` 0.9.6 (hardware sensor telemetry: GPU clocks/temperatures, motherboard, storage, memory, battery, and CPU sensors when kernel access is available).
+- Source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+- Licence: MPL-2.0 (Mozilla Public License 2.0)
+
 ## NAudio
 
 `NAudio.Wasapi` 2.2.1 (loopback capture for the two music effects). Licence: MIT.

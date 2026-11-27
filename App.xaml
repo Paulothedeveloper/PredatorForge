@@ -8,47 +8,23 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Tokens.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-        <!-- paleta + fonte aprovadas (carvao, papel, cinza quente, Brasa; Chakra Petch) para os controles do app inteiro -->
+        <!-- paleta Forge UI v2 + fonte aprovadas (carvao, papel, cinza quente, Brasa; Chakra Petch) para os controles do app inteiro -->
+        <SolidColorBrush x:Key="A.Bg" Color="#121110"/>
+        <SolidColorBrush x:Key="A.Pit" Color="#0B0A09"/>
         <SolidColorBrush x:Key="A.Fg" Color="#ECE6DA"/>
         <SolidColorBrush x:Key="A.Muted" Color="#9C9588"/>
-        <SolidColorBrush x:Key="A.Card" Color="#1C1A17"/>
+        <SolidColorBrush x:Key="A.Card" Color="#171513"/>
+        <SolidColorBrush x:Key="A.Control" Color="#1C1A17"/>
+        <SolidColorBrush x:Key="A.Raised" Color="#24211D"/>
+        <SolidColorBrush x:Key="A.Line" Color="#38332C"/>
         <SolidColorBrush x:Key="A.Stroke" Color="#716A5E"/>
         <SolidColorBrush x:Key="A.Track" Color="#514B42"/>
         <SolidColorBrush x:Key="A.Accent" Color="#F2542D"/>
+        <SolidColorBrush x:Key="A.Heat1" Color="#B9C4CC"/>
+        <SolidColorBrush x:Key="A.Heat2" Color="#E8B931"/>
+        <SolidColorBrush x:Key="A.Heat3" Color="#F2542D"/>
+        <SolidColorBrush x:Key="A.Heat4" Color="#FF6B5A"/>
         <FontFamily x:Key="A.Body">/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI</FontFamily>
-
-        <!-- CHECKBOX custom (default WPF = cara de Windows) -->
-        <Style TargetType="CheckBox">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Foreground" Value="{StaticResource A.Fg}"/>
-            <Setter Property="FontFamily" Value="{StaticResource A.Body}"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal" Background="Transparent">
-                            <Border x:Name="box" Width="22" Height="22" CornerRadius="4"
-                                    Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Stroke}" BorderThickness="1" VerticalAlignment="Center">
-                                <Path x:Name="chk" Data="M3,7 L7.5,11.5 L15,3" Stroke="#121110" StrokeThickness="2.4"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0"/>
-                        </StackPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="box" Property="Background" Value="{StaticResource A.Accent}"/>
-                                <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource A.Accent}"/>
-                                <Setter TargetName="chk" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource A.Accent}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <!-- SLIDER custom (thumb laranja, trilha fina) -->
         <Style TargetType="Thumb" x:Key="FanThumb">
@@ -125,7 +101,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
-                        <Border x:Name="b" Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Stroke}" BorderThickness="1" CornerRadius="8">
+                        <Border x:Name="b" Background="{StaticResource A.Control}" BorderBrush="{StaticResource A.Stroke}" BorderThickness="1" CornerRadius="8">
                             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -146,7 +122,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToolTip">
-                        <Border Background="{StaticResource A.Card}" BorderBrush="{StaticResource A.Accent}" BorderThickness="1" CornerRadius="8" Padding="10,6">
+                        <Border Background="{StaticResource A.Control}" BorderBrush="{StaticResource A.Accent}" BorderThickness="1" CornerRadius="8" Padding="10,6">
                             <ContentPresenter/>
                         </Border>
                     </ControlTemplate>

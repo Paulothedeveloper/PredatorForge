@@ -326,5 +326,8 @@
  "lang.auto": "Automático (idioma do Windows)",
  "lang.hint": "A troca vale na hora, sem reiniciar. Fonte para chinês: Microsoft YaHei UI.",
  "lang.detected": "detectado: {0}",
- "app.sair": "Sair"
+ "app.sair": "Sair",
+ "diag.cpu_temp_missing": "Temperatura da CPU indisponível: o Windows bloqueou o acesso de kernel ao sensor.",
+ "diag.lhm_cpu_missing": "Sensores diretos de temperatura da CPU não apareceram na leitura local (o bloqueio de driver do Windows pode impedir o acesso de kernel). Os demais sensores seguem em leitura normal.",
+ "diag.gpu_limit": "Limite GPU: {0}"
 }

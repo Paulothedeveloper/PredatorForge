@@ -326,5 +326,8 @@
  "lang.auto": "Automatisch (Windows-Sprache)",
  "lang.hint": "Die Umstellung gilt sofort, ohne Neustart. Schrift für Chinesisch: Microsoft YaHei UI.",
  "lang.detected": "erkannt: {0}",
- "app.sair": "Beenden"
+ "app.sair": "Beenden",
+ "diag.cpu_temp_missing": "CPU-Temperatur nicht verfügbar: Windows hat den Kernel-Sensorzugriff blockiert.",
+ "diag.lhm_cpu_missing": "Direkte CPU-Temperatursensoren wurden lokal nicht gemeldet (die Windows-Treiberblockliste kann den Kernel-Zugriff einschränken). Alle anderen Sensoren bleiben lesbar.",
+ "diag.gpu_limit": "GPU-Limit: {0}"
 }
