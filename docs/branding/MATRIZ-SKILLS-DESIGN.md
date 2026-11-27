@@ -50,7 +50,7 @@ Curvas de Motion, nunca linear; entrada E saída; respeitar `prefers-reduced-mot
 ## Fase 7. Validação e crítica (SEMPRE medir, nunca no olho)
 | Dono | Complemento |
 |---|---|
-| Revisor Codex separado e adversarial (gate de aprovação) | agente `design-motion-critico` (P), agente `ui-ux-designer` (T), `playwright-skill` (T; capturas), `~/.claude/tools/measure-ui/measure-ui.mjs` (P; medição de layout), `adversarial-fire-test` (P), `exhaustive-qa` (P), agente `webview-native-enforcer` (P; cara de navegador na janela), Antigravity `agy` (T; crítico visual com screenshot real contra o mock), agentes GAN `ecc:gan-planner` / `ecc:gan-generator` / `ecc:gan-evaluator` (T; ciclo gerador e avaliador quando um componente não converge) |
+| Revisor separado e adversarial (somente leitura, sem Codex; gate de aprovação) | agente `design-motion-critico` (P), agente `ui-ux-designer` (T), `playwright-skill` (T; capturas), `~/.claude/tools/measure-ui/measure-ui.mjs` (P; medição de layout), `adversarial-fire-test` (P), `exhaustive-qa` (P), agente `webview-native-enforcer` (P; cara de navegador na janela), Antigravity `agy` (T; crítico visual com screenshot real contra o mock), agentes GAN `ecc:gan-planner` / `ecc:gan-generator` / `ecc:gan-evaluator` (T; ciclo gerador e avaliador quando um componente não converge) |
 
 ## Fase 8. Apresentação e venda (depois do produto pronto)
 | Dono | Complemento |
@@ -64,5 +64,5 @@ Higgsfield MCP, Magnific, Google Flow: só com custo estimado mostrado e referê
 - `forge-design-director` (novo, ver `~/.claude/agents/forge-design-director.md`): escolhe o dono de cada fase, evita sobreposição, registra o log, aciona os agentes abaixo.
 - `design-motion-architect` (P): implementa visual e movimento no stack do projeto.
 - `design-motion-critico` (P): audita medindo.
-- Revisor Codex: portão de aprovação, separado de quem desenha.
+- Revisor separado (somente leitura, sem Codex): portão de aprovação, separado de quem desenha.
 - `ui-ux-designer` e `ecc:a11y-architect`: segunda opinião de UX e acessibilidade.

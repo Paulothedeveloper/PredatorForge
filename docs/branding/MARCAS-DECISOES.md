@@ -39,7 +39,7 @@ Poucas e reais. Cada uma já tem um padrão sensato adotado até haver resposta.
 ## 2b. Respostas do dono (2026-11-22)
 
 - **Pergunta 1:** manter o nome PredatorForge.
-- **Portão de entrevista (regra nova):** os primeiros modelos de UI dos dois apps só são considerados validados depois de uma entrevista com o dono. O revisor Codex continua sendo o filtro técnico, mas NÃO substitui essa validação. Ordem: primeiros modelos aprovados pelo Codex, depois entrevista, depois adequação e implementação final.
+- **Portão de entrevista (regra nova):** os primeiros modelos de UI dos dois apps só são considerados validados depois de uma entrevista com o dono. O revisor separado (somente leitura, sem Codex em nenhuma etapa) continua sendo o filtro técnico, mas NÃO substitui essa validação. Ordem: revisão técnica separada, depois entrevista com o dono nos portões G0–G4, depois adequação e implementação final.
 - **Pergunta 7:** autorizada a medição de peso. Sem frase de leveza no produto até haver medição publicada.
 - **Anti-IA:** reforçar a regra com pesquisa na internet (ANTI-IA-VICIOS.md, scan automático e critério A8 na rubrica), porque a regra atual deixa passar vícios de design de IA.
 
