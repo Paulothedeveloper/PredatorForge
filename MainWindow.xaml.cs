@@ -67,6 +67,7 @@ public partial class MainWindow : Window
         if (_sysBuilt) { AgentList.Children.Clear(); AgentReadOnlyList.Children.Clear(); _sysBuilt = false; BuildSystemPanel(); }
         if (_engine?.SettingsProblem is { } problem) SettingsBannerText.Text = problem + Loc.T("win.o_arquivo_continua_como_estava");
         if (_engine != null) try { Apply(_engine.Latest); } catch { }
+        BuildAppRules();
         FillLanguages();
         DrawGraph(); DrawCurve();
     }
@@ -169,6 +170,9 @@ public partial class MainWindow : Window
         }
 
         FillLanguages();
+        BuildAppRules();
+        SourceInitialized += OnSourceInitializedPowerHook;
+        Closed += OnClosedPowerHook;
         StartupTrace.Mark("MainWindow: controls built");
         IsVisibleChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
         StateChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
@@ -481,6 +485,7 @@ public partial class MainWindow : Window
             _ = Task.Run(() => { try { return (bool?)Autostart.IsEnabled(); } catch { return null; } }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { _settingsInit = true; AutostartSwitch.IsOn = t.Result == true; _settingsInit = false; })));   // schtasks.exe: not on the UI thread
             ClosePsSwitch.IsOn = _engine?.ClosePredatorSenseOn ?? true;
             ClosePsSwitch.State = _engine != null ? SwitchState.Idle : SwitchState.Locked;
+            BuildAppRules();
             try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = Loc.T("win.predatorforge_v", v?.Major ?? 0, v?.Minor ?? 0, v?.Build ?? 0); } catch { }
             _settingsInit = false;
         }
@@ -686,6 +691,116 @@ public partial class MainWindow : Window
     {
         _dragIndex = -1;
         CurveCanvas.ReleaseMouseCapture();
+    }
+
+    private IntPtr _powerNotifyHandle;
+    private System.Windows.Interop.HwndSource? _hwndSource;
+
+    private void OnSourceInitializedPowerHook(object? sender, EventArgs e)
+    {
+        _hwndSource = System.Windows.Interop.HwndSource.FromVisual(this) as System.Windows.Interop.HwndSource;
+        if (_hwndSource == null) return;
+        _hwndSource.AddHook(PowerWndProc);
+        _powerNotifyHandle = LightAutomation.RegisterDisplayPower(_hwndSource.Handle);
+    }
+
+    private void OnClosedPowerHook(object? sender, EventArgs e)
+    {
+        LightAutomation.UnregisterDisplayPower(_powerNotifyHandle);
+        _powerNotifyHandle = IntPtr.Zero;
+        if (_hwndSource != null) { _hwndSource.RemoveHook(PowerWndProc); _hwndSource = null; }
+    }
+
+    private static IntPtr PowerWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        LightAutomation.HandlePowerMessage(msg, wParam, lParam);
+        return IntPtr.Zero;
+    }
+
+    // ---- Per-app thermal profile rules (Settings) ----
+    private readonly List<AppProfileRule> _demoAppRules = new();
+    private static readonly AcerWmi.Profile[] AllProfiles =
+    {
+        AcerWmi.Profile.Quiet, AcerWmi.Profile.Balanced, AcerWmi.Profile.Performance, AcerWmi.Profile.Turbo, AcerWmi.Profile.Eco,
+    };
+
+    private List<AppProfileRule> ReadAppRules() => _engine != null ? _engine.AppProfileRules.ToList() : _demoAppRules.ToList();
+    private void SaveAppRules(List<AppProfileRule> list)
+    {
+        if (_engine != null) _engine.SetAppProfileRules(list);
+        else { _demoAppRules.Clear(); _demoAppRules.AddRange(list); }
+    }
+
+    private void AddAppRule_Click(object sender, RoutedEventArgs e)
+    {
+        var list = ReadAppRules();
+        if (list.Count >= 24) return;
+        list.Add(new AppProfileRule("", AcerWmi.Profile.Performance.ToString(), Enabled: true));
+        SaveAppRules(list);
+        BuildAppRules();
+    }
+
+    private void BuildAppRules()
+    {
+        if (AppRulesList == null) return;
+        AppRulesList.Children.Clear();
+        var list = ReadAppRules();
+        if (list.Count == 0)
+        {
+            AppRulesList.Children.Add(new TextBlock
+            {
+                Text = Loc.T("apprule.none"), Foreground = (Brush)FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 0, 0, 6),
+            });
+            return;
+        }
+        var profiles = (_engine?.Supported is { Count: > 0 } sup ? sup.ToArray() : AllProfiles);
+        var profileLabels = profiles.Select(ProfileLabel).ToList();
+        var ghost = (Style)FindResource("Ghost");
+        for (int idx = 0; idx < list.Count; idx++)
+        {
+            int i = idx;
+            var r = list[i];
+            var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var sw = new RockerSwitch { IsOn = r.Enabled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(sw, Loc.T("apprule.on"));
+            sw.Requested += want => { list[i] = list[i] with { Enabled = want }; sw.IsOn = want; SaveAppRules(list); };
+
+            var procBox = new System.Windows.Controls.TextBox
+            {
+                Text = r.ProcessName, MinWidth = 140, Margin = new Thickness(0, 0, 10, 0),
+                ToolTip = Loc.T("apprule.process_hint"),
+            };
+            procBox.LostFocus += (_, _) => { list[i] = list[i] with { ProcessName = procBox.Text.Trim() }; SaveAppRules(list); };
+
+            int selIdx = Array.FindIndex(profiles, p => string.Equals(p.ToString(), r.ProfileName, StringComparison.OrdinalIgnoreCase));
+            var profBox = new System.Windows.Controls.ComboBox
+            {
+                ItemsSource = profileLabels, SelectedIndex = Math.Max(0, selIdx), MinWidth = 150, Margin = new Thickness(0, 0, 10, 0),
+            };
+            LiveMotion.AnimateDropdown(profBox);
+            profBox.SelectionChanged += (_, _) =>
+            {
+                if (profBox.SelectedIndex >= 0 && profBox.SelectedIndex < profiles.Length)
+                {
+                    list[i] = list[i] with { ProfileName = profiles[profBox.SelectedIndex].ToString() };
+                    SaveAppRules(list);
+                }
+            };
+
+            var del = new System.Windows.Controls.Button { Content = Loc.T("light.remover"), Style = ghost, FontSize = 12 };
+            del.Click += (_, _) => { list.RemoveAt(i); SaveAppRules(list); BuildAppRules(); };
+
+            Grid.SetColumn(sw, 0); row.Children.Add(sw);
+            Grid.SetColumn(procBox, 1); row.Children.Add(procBox);
+            Grid.SetColumn(profBox, 2); row.Children.Add(profBox);
+            Grid.SetColumn(del, 3); row.Children.Add(del);
+            AppRulesList.Children.Add(row);
+        }
     }
 
     private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

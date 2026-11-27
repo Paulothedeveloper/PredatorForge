@@ -530,6 +530,16 @@
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <StackPanel>
+                        <TextBlock Text="{local:T apprule.title}" Style="{StaticResource Lbl}"/>
+                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,10"
+                                   Text="{local:T apprule.desc}"/>
+                        <StackPanel x:Name="AppRulesList"/>
+                        <Button Content="{local:T apprule.add}" Style="{StaticResource Ghost}" Click="AddAppRule_Click"
+                                HorizontalAlignment="Left" Margin="0,8,0,0" FontSize="12"/>
+                    </StackPanel>
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
+                    <StackPanel>
                         <TextBlock Text="{local:T lang.label}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                         <ComboBox x:Name="LangBox" MinWidth="260" HorizontalAlignment="Left" SelectionChanged="LangBox_Changed"/>
                         <TextBlock x:Name="LangNote" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Text="{local:T lang.hint}"/>

@@ -41,7 +41,7 @@ do app neste PC (pendente).
 | Trava da tecla Windows / teclas de aderencia | sim | nao | sim, as duas, gravacao provada e restaurada | misc ou AcerGenericMethod | baixo |
 | Modo de GPU (Optimus / so dedicada) | sim, pede reinicio | nao | so leitura (valor atual 1); gravar exige OK do dono | AcerBiosConfigurationTool ou NVAPI | **alto**: erro pode deixar sem video |
 | Overclock de CPU / GPU | sim (Turbo) | marcado "nao tocar" | nao existe neste modelo (result 3) | SetCPUOverclockingProfile / NVAPI | **alto**, e este PC ja reinicia sozinho |
-| Perfil por aplicativo | sim | sim (automacoes) | parcial ("Cerebro auto" sobe o perfil com app pesado); regra por aplicativo escolhida pelo dono ainda nao existe | proprio | nenhum |
+| Perfil por aplicativo | sim | sim (automacoes) | sim: regras explicitas por processo (`AppProfileRules`) com prioridade sobre a heuristica do Cerebro Auto, configuraveis em Ajustes | proprio (`ThermalBrain.MatchAppRule`, provado em `--selftest`; troca real de perfil no hardware pendente de teste com o dono) | nenhum |
 | Bluelight Shield | sim | nao | nao: e ajuste de cor do Windows (Luz noturna), fora do firmware | fora do firmware (cor do Windows) | nenhum |
 | Efeitos de teclado por audio / digitacao | parcial | sim | sim: 2 de musica e 4 de digitacao, gravacao provada | proprio, sobre o caminho de zonas | baixo |
 
@@ -240,8 +240,8 @@ Prova no hardware: `docs/evidencias/lightproof-20261122.txt` (`--lightproof`, 36
 | Botão "Hand back" (onda de fábrica) | sim | aceito |
 | Apagar luzes (regra "Lights off") | sim | 4 zonas lidas como 000000 |
 | Automações de luz: programa aberto, bateria, tomada, som, sem uso | sim, até 12 regras, a primeira que vale ganha | regra de energia aplicada e removida, lido |
-| Automação "tela desligada" | NÃO | faltou: precisa de gancho de energia da tela |
-| Galeria com busca, favoritos e miniaturas animadas | NÃO: seletor agrupado por categoria; sem busca, favoritos e miniaturas | faltou: depende do desenho de `pf-iluminacao.html` |
+| Automação "tela desligada" | sim: gatilho `screen_off` via `WM_POWERBROADCAST` (`GUID_CONSOLE_DISPLAY_STATE`) | lógica provada em `--selftest`; evento real de tela desligando pendente de observação a olho |
+| Galeria com busca, favoritos e miniaturas | sim: busca ao vivo, filtros por categoria/favoritos, faixa de prévia de 4 zonas por efeito e chave física `RockerSwitch` de favorito (sem estrela) | UI implementada e compilada; aparência e uso a olho pendentes |
 | Efeitos Ambient/Patterns/Space/Retro/Sci-fi/Celebrations/Handy | não se aplica: no RaptorSense são só do teclado por tecla (Helios); o teclado de 4 zonas tem a lista acima | - |
 | Barra de luz | não: `lightbar_type = 1` sem mapa | não testado |
 | Tecla Predator / tecla de modo | não: precisa do dono apertando a tecla | não testado |

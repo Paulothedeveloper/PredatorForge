@@ -329,5 +329,19 @@
  "app.sair": "Salir",
  "diag.cpu_temp_missing": "Temperatura de la CPU no disponible: Windows bloqueó el acceso de kernel al sensor.",
  "diag.lhm_cpu_missing": "Los sensores directos de temperatura de la CPU no aparecieron en la lectura local (la lista de bloqueo de controladores de Windows puede impedir el acceso de kernel). Los demás sensores siguen disponibles.",
- "diag.gpu_limit": "Límite de GPU: {0}"
+ "diag.gpu_limit": "Límite de GPU: {0}",
+ "rule.screen_off": "Pantalla apagada",
+ "light.search_hint": "Buscar efecto o categoría...",
+ "light.filter_all": "Todos",
+ "light.filter_fav": "Favoritos",
+ "light.fav_label": "Favorito",
+ "light.fav_desc": "Marca el efecto seleccionado para que aparezca en el filtro Favoritos.",
+ "light.fav_badge": "FAV",
+ "light.no_effects_match": "No hay efectos para este filtro.",
+ "apprule.title": "PERFIL POR APLICACIÓN",
+ "apprule.desc": "Con Cerebro Auto activado, las reglas activas tienen prioridad mientras el programa está abierto (gana la primera).",
+ "apprule.add": "Añadir regla",
+ "apprule.none": "Aún no hay reglas por aplicación.",
+ "apprule.process_hint": "Proceso (p. ej.: Resolve o Resolve.exe)",
+ "apprule.on": "Regla de perfil activa"
 }

@@ -32,6 +32,7 @@ public sealed class LightingPanel : StackPanel
 {
     private sealed record EffectItem(string Kind, string Id, string Name, string Group, int Colors, bool Audio, bool Keys)
     {
+        public string Key => Kind == "static" ? "static" : $"{Kind}:{Id}";
         public string GroupLabel => ZoneFx.GroupLabel(Group);
         public override string ToString() => Name;
     }
@@ -48,8 +49,14 @@ public sealed class LightingPanel : StackPanel
     private LightConfig _draft;
     private readonly KeyboardView _view = new() { MinHeight = 150 };
     private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(450) };
-    private readonly ComboBox _effect = new() { MinWidth = 260, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-    private readonly TextBlock _effectNote = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 6, 0, 10) };
+    private readonly TextBox _search = new() { MinWidth = 240, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+    private readonly WrapPanel _filterBar = new() { Margin = new Thickness(0, 8, 0, 6) };
+    private readonly WrapPanel _gallery = new();
+    private readonly RockerSwitch _favSwitch = new();
+    private readonly HashSet<string> _localFavs = new(StringComparer.OrdinalIgnoreCase);
+    private string _activeFilter = "all";
+    private readonly List<(System.Windows.Controls.Primitives.ToggleButton btn, string filter)> _filterBtns = new();
+    private readonly TextBlock _effectNote = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 8, 0, 10) };
     private readonly ComboBox _paintTarget = new() { MinWidth = 130 };
     private readonly Slider _bright = new() { Minimum = 0, Maximum = 100, Value = 100 };
     private readonly Slider _speed = new() { Minimum = 1, Maximum = 9, Value = 5, IsSnapToTickEnabled = true, TickFrequency = 1 };
@@ -74,7 +81,7 @@ public sealed class LightingPanel : StackPanel
         _status.Foreground = Fg();
 
         BuildEffectList();
-        foreach (var cb in new[] { _effect, _paintTarget, _direction, _overlay, _presets }) LiveMotion.AnimateDropdown(cb);
+        foreach (var cb in new[] { _paintTarget, _direction, _overlay, _presets }) LiveMotion.AnimateDropdown(cb);
         Children.Add(Tile(PreviewTile()));
         Children.Add(Tile(EffectTile()));
         Children.Add(Tile(ProfilesTile()));
@@ -149,6 +156,8 @@ public sealed class LightingPanel : StackPanel
         };
     }
 
+    private bool IsFavorite(string key) => _engine != null ? _engine.IsFavoriteEffect(key) : _localFavs.Contains(key);
+
     private void BuildEffectList()
     {
         _items = new List<EffectItem> { new("static", "", Loc.T("light.cor_fixa_por_zona"), GroupOrder[0], 0, false, false) };
@@ -156,24 +165,153 @@ public sealed class LightingPanel : StackPanel
             _items.Add(new("builtin", mode.ToString(), label, GroupOrder[1], KbZones.UsesColor(mode) ? 1 : 0, false, false));
         foreach (var fx in ZoneFx.CreateAll()) _items.Add(new("fx", fx.Id, fx.Name, fx.Group, fx.ColorsUsed, fx.UsesAudio, fx.UsesKeys));
         _items.Add(new("fx", SequenceFx.FxId, Loc.T("light.sequencia_dos_seus_perfis"), GroupOrder[6], 0, false, false));
-        _effect.ItemsSource = _items.OrderBy(i => Array.IndexOf(GroupOrder, i.Group)).ToList();
-        var cv = new ListCollectionView((System.Collections.IList)_effect.ItemsSource);
-        cv.GroupDescriptions.Add(new PropertyGroupDescription(nameof(EffectItem.GroupLabel)));
-        _effect.ItemsSource = cv;
-        _effect.GroupStyle.Add(new GroupStyle
+        _items = _items.OrderBy(i => Array.IndexOf(GroupOrder, i.Group)).ToList();
+    }
+
+    private void SelectEffect(EffectItem it)
+    {
+        if (_loading) return;
+        _view.Crossfade();   // a different effect: blend to it instead of jumping
+        _draft.Kind = it.Kind; _draft.Id = it.Id;
+        if (it.Kind == "fx" && it.Id.StartsWith("nitro-type")) _draft.Overlay = "";
+        Changed();
+        Reveal();
+        RenderGallery();
+    }
+
+    private Rgb[] SampleSwatch(EffectItem it)
+    {
+        var z = new Rgb[4];
+        try
         {
-            HeaderTemplate = (DataTemplate)System.Windows.Markup.XamlReader.Parse(
-                "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><TextBlock Text='{Binding Name}' FontWeight='Bold' FontSize='11' Margin='4,8,0,2' Opacity='0.7'/></DataTemplate>"),
-        });
-        _effect.SelectionChanged += (_, _) =>
+            if (it.Kind == "static")
+            {
+                for (int i = 0; i < 4; i++) z[i] = Rgb.Parse(_draft.Zones[i]);
+                return z;
+            }
+            var settings = new FxSettings
+            {
+                Color = Rgb.Parse(_draft.Color1), Color2 = Rgb.Parse(_draft.Color2),
+                AutoColor = _draft.AutoColor, Speed = 1.0, Direction = _draft.Direction,
+            };
+            var bands = new float[] { 0.75f, 0.55f, 0.85f, 0.45f };
+            var ctx = new FxContext(0.5, 0.5, 0.05, settings, bands, 0.7f, new[] { 1 });
+            if (it.Kind == "builtin" && Enum.TryParse<AcerWmi.KbMode>(it.Id, out var mode))
+                new KbPreviewFx(mode).Render(z, ctx);
+            else if (ZoneFx.Create(it.Id) is { } fx)
+                fx.Render(z, ctx);
+            else
+                for (int i = 0; i < 4; i++) z[i] = Rgb.Parse(_draft.Zones[i]);
+        }
+        catch { for (int i = 0; i < 4; i++) z[i] = Rgb.Parse(_draft.Color1); }
+        return z;
+    }
+
+    private void RenderGallery()
+    {
+        _gallery.Children.Clear();
+        string q = _search.Text.Trim();
+        var current = CurrentItem;
+        var filtered = _items.Where(it =>
         {
-            if (_loading || _effect.SelectedItem is not EffectItem it) return;
-            _view.Crossfade();   // a different effect: blend to it instead of jumping
-            _draft.Kind = it.Kind; _draft.Id = it.Id;
-            if (it.Kind == "fx" && it.Id.StartsWith("nitro-type") ) _draft.Overlay = "";
-            Changed();
-            Reveal();
-        };
+            bool catOk = _activeFilter switch
+            {
+                "all" => true,
+                "fav" => IsFavorite(it.Key),
+                "kb" => it.Group is "basic" or "kb" or "Seus",
+                _ => it.Group == _activeFilter,
+            };
+            if (!catOk) return false;
+            if (q.Length == 0) return true;
+            return it.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || it.GroupLabel.Contains(q, StringComparison.OrdinalIgnoreCase);
+        }).ToList();
+
+        if (filtered.Count == 0)
+        {
+            _gallery.Children.Add(new TextBlock
+            {
+                Text = Loc.T("light.no_effects_match"),
+                Foreground = (Brush)_res.FindResource("Muted"),
+                FontSize = 12, Margin = new Thickness(2, 6, 0, 6),
+            });
+            return;
+        }
+
+        var bgNormal = (Brush)_res.FindResource("Control");
+        var bgActive = Tok.B("raised");
+        var strokeNormal = (Brush)_res.FindResource("Stroke");
+        var strokeActive = (Brush)_res.FindResource("Accent");
+        var fg = (Brush)_res.FindResource("Fg");
+        var muted = (Brush)_res.FindResource("Muted");
+
+        foreach (var item in filtered)
+        {
+            var it = item;
+            bool selected = it.Key == current.Key;
+            bool fav = IsFavorite(it.Key);
+            var swatch = SampleSwatch(it);
+
+            var strip = new Grid { Height = 8, Margin = new Thickness(0, 0, 0, 6) };
+            for (int i = 0; i < 4; i++)
+            {
+                strip.ColumnDefinitions.Add(new ColumnDefinition());
+                var c = swatch[i];
+                var seg = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)),
+                    Margin = new Thickness(i == 0 ? 0 : 1, 0, 0, 0),
+                };
+                Grid.SetColumn(seg, i);
+                strip.Children.Add(seg);
+            }
+
+            var header = new Grid();
+            header.ColumnDefinitions.Add(new ColumnDefinition());
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var nameTxt = new TextBlock { Text = it.Name, Foreground = fg, FontSize = 13, FontWeight = selected ? FontWeights.Bold : FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            Grid.SetColumn(nameTxt, 0);
+            header.Children.Add(nameTxt);
+            if (fav)
+            {
+                var badge = new TextBlock { Text = Loc.T("light.fav_badge"), Foreground = strokeActive, FontSize = 12, FontWeight = FontWeights.Bold, Margin = new Thickness(8, 0, 0, 0) };
+                Grid.SetColumn(badge, 1);
+                header.Children.Add(badge);
+            }
+
+            var grpTxt = new TextBlock { Text = it.GroupLabel, Foreground = muted, FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            var body = new StackPanel();
+            body.Children.Add(strip);
+            body.Children.Add(header);
+            body.Children.Add(grpTxt);
+
+            var card = new Button
+            {
+                Width = 196, Margin = new Thickness(0, 0, 8, 8), Cursor = Cursors.Hand, FocusVisualStyle = null,
+                Background = selected ? bgActive : bgNormal,
+                BorderBrush = selected ? strokeActive : strokeNormal,
+                BorderThickness = new Thickness(selected ? 1.5 : 1),
+                Content = body,
+            };
+            card.Template = GalleryCardTemplate();
+            card.Click += (_, _) => SelectEffect(it);
+            _gallery.Children.Add(card);
+        }
+    }
+
+    private static ControlTemplate GalleryCardTemplate()
+    {
+        var t = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
+        border.SetValue(Border.PaddingProperty, new Thickness(10, 8, 10, 8));
+        border.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = RelativeSource.TemplatedParent });
+        border.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = RelativeSource.TemplatedParent });
+        border.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding("BorderThickness") { RelativeSource = RelativeSource.TemplatedParent });
+        var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+        border.AppendChild(cp);
+        t.VisualTree = border;
+        return t;
     }
 
     private UIElement PreviewTile()
@@ -202,7 +340,71 @@ public sealed class LightingPanel : StackPanel
     {
         var s = new StackPanel();
         s.Children.Add(Label("EFEITO"));
-        s.Children.Add(_effect);
+
+        // Search box with inline placeholder hint
+        var searchGrid = new Grid { HorizontalAlignment = System.Windows.HorizontalAlignment.Left, MinWidth = 280 };
+        var hint = new TextBlock
+        {
+            Text = Loc.T("light.search_hint"), Foreground = (Brush)_res.FindResource("Muted"), FontSize = 13,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 0, 0), IsHitTestVisible = false,
+        };
+        _search.Width = 280;
+        _search.ToolTip = Loc.T("light.search_hint");
+        _search.TextChanged += (_, _) => { hint.Visibility = string.IsNullOrEmpty(_search.Text) ? Visibility.Visible : Visibility.Collapsed; RenderGallery(); };
+        searchGrid.Children.Add(_search);
+        searchGrid.Children.Add(hint);
+        s.Children.Add(searchGrid);
+
+        // Mutually exclusive category filter chips (no stars, no checkmarks)
+        var segStyle = (Style)_res.FindResource("Seg");
+        var filters = new (string key, string label)[]
+        {
+            ("all", Loc.T("light.filter_all")),
+            ("fav", Loc.T("light.filter_fav")),
+            ("kb", Loc.T("group.kb")),
+            ("Animados", Loc.T("group.Animados")),
+            ("Natureza", Loc.T("group.Natureza")),
+            ("Música", Loc.T("group.Música")),
+            ("Digitação", Loc.T("group.Digitação")),
+        };
+        _filterBtns.Clear();
+        _filterBar.Children.Clear();
+        foreach (var (key, label) in filters)
+        {
+            var fk = key;
+            var btn = new System.Windows.Controls.Primitives.ToggleButton
+            {
+                Content = label, Style = segStyle, FontSize = 12, Padding = new Thickness(12, 6, 12, 6), IsChecked = fk == _activeFilter,
+            };
+            btn.Click += (_, _) =>
+            {
+                _activeFilter = fk;
+                foreach (var (b, f) in _filterBtns) b.IsChecked = f == fk;
+                RenderGallery();
+            };
+            _filterBtns.Add((btn, fk));
+            _filterBar.Children.Add(btn);
+        }
+        s.Children.Add(_filterBar);
+
+        var galleryScroll = new ScrollViewer
+        {
+            MaxHeight = 230, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = _gallery, Margin = new Thickness(0, 2, 0, 6),
+        };
+        s.Children.Add(galleryScroll);
+
+        // Favorite RockerSwitch for the currently selected effect (NO star icons!)
+        s.Children.Add(SwitchRow(Loc.T("light.fav_label"), Loc.T("light.fav_desc"), _favSwitch, out _));
+        _favSwitch.Requested += want =>
+        {
+            var key = CurrentItem.Key;
+            if (_engine != null) _engine.SetFavoriteEffect(key, want);
+            else { if (want) _localFavs.Add(key); else _localFavs.Remove(key); }
+            _favSwitch.IsOn = want;
+            RenderGallery();
+        };
+
         s.Children.Add(_effectNote);
 
         // colours
@@ -394,7 +596,7 @@ public sealed class LightingPanel : StackPanel
     {
         _loading = true;
         var item = CurrentItem;
-        _effect.SelectedItem = item;
+        _favSwitch.IsOn = IsFavorite(item.Key);
         _bright.Value = _draft.Brightness; _brightLbl.Text = Loc.T("light.brilho", (object)(_draft.Brightness)); _view.Brightness = _draft.Brightness;
         _auto.IsOn = _draft.AutoColor;
         _direction.SelectedIndex = _draft.Direction == 2 ? 1 : 0;
@@ -403,6 +605,7 @@ public sealed class LightingPanel : StackPanel
         _view.SetSelection(new[] { 0, 1, 2, 3 });
         _loading = false;
         Reveal();
+        RenderGallery();
         _engine?.SetLightPreview(_draft);
     }
 
@@ -411,6 +614,7 @@ public sealed class LightingPanel : StackPanel
     {
         _loading = true;
         var it = CurrentItem;
+        _favSwitch.IsOn = IsFavorite(it.Key);
         bool fx = it.Kind == "fx", builtin = it.Kind == "builtin", stat = it.Kind == "static";
         _colorBox.Visibility = stat || it.Colors > 0 || fx && it.Colors > 0 ? Visibility.Visible : Visibility.Collapsed;
         _paintTarget.ItemsSource = stat ? new[] { Loc.T("light.zonas_marcadas_2") } : it.Colors >= 2 ? new[] { Loc.T("light.cor_1"), Loc.T("light.cor_2") } : new[] { Loc.T("light.cor_1") };

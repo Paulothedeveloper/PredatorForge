@@ -22,6 +22,7 @@ public static class SelfChecks
         EmptySettingsFileIsNotAProblem(chk);
         PreviewAndHardwareShareTheFrames(chk);
         LightRulesDecide(chk);
+        AppProfileRulesMatch(chk);
         StartupShowEnds(chk);
         LiveMotionRules(chk);
         TranslationsAreComplete(chk);
@@ -247,16 +248,21 @@ public static class SelfChecks
     private static void LightRulesDecide(Action<string, bool> chk)
     {
         var apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Resolve", "chrome" };
-        AutomationState St(bool battery = false, bool sound = false, int idle = 0) => new(apps, battery, sound, TimeSpan.FromMinutes(idle));
+        AutomationState St(bool battery = false, bool sound = false, int idle = 0, bool displayOff = false) => new(apps, battery, sound, TimeSpan.FromMinutes(idle), displayOff);
         var rules = new List<LightRule>
         {
             new() { Trigger = "app", App = "resolve.exe", Preset = "Edicao" },
+            new() { Trigger = "screen_off", Preset = LightAutomation.LightsOff },
             new() { Trigger = "battery", Preset = LightAutomation.LightsOff },
             new() { Trigger = "idle", IdleMinutes = 5, Preset = LightAutomation.LightsOff },
         };
         chk("regra de programa aberto vale mesmo com .exe e maiusculas", LightAutomation.Decide(rules, St()) == "Edicao");
         apps.Remove("Resolve");
         chk("sem programa e sem outra condicao nenhuma regra vale (volta a escolha do usuario)", LightAutomation.Decide(rules, St()) == null);
+        chk("tela desligada (screen_off) dispara regra", LightAutomation.Decide(rules, St(displayOff: true)) == LightAutomation.LightsOff);
+        rules[1].Enabled = false;
+        chk("regra screen_off desligada e ignorada", LightAutomation.Decide(rules, St(displayOff: true)) == null);
+        rules[1].Enabled = true;
         chk("na bateria apaga", LightAutomation.Decide(rules, St(battery: true)) == LightAutomation.LightsOff);
         chk("sem uso 4 min nao vale, 5 vale", LightAutomation.Decide(rules, St(idle: 4)) == null && LightAutomation.Decide(rules, St(idle: 5)) == LightAutomation.LightsOff);
         apps.Add("resolve");
@@ -264,6 +270,24 @@ public static class SelfChecks
         rules[0].Enabled = false;
         chk("regra desligada e ignorada", LightAutomation.Decide(rules, St(battery: true)) == LightAutomation.LightsOff);
         chk("programa em branco nunca casa", !LightAutomation.IsActive(new LightRule { Trigger = "app", App = "  " }, St()));
+    }
+
+    private static void AppProfileRulesMatch(Action<string, bool> chk)
+    {
+        var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Resolve", "obs64" };
+        var rules = new List<AppProfileRule>
+        {
+            new("resolve.exe", "Turbo", Enabled: true),
+            new("obs64", "Performance", Enabled: true),
+        };
+        chk("regra de perfil por app casa sem diferenciar maiusculas nem .exe", ThermalBrain.MatchAppRule(rules, running) == AcerWmi.Profile.Turbo);
+        rules[0] = rules[0] with { Enabled = false };
+        chk("regra de perfil desligada e pulada e a proxima vence", ThermalBrain.MatchAppRule(rules, running) == AcerWmi.Profile.Performance);
+        running.Clear();
+        chk("sem processo aberto nenhuma regra de perfil casa (volta a heuristica)", ThermalBrain.MatchAppRule(rules, running) == null);
+        var invalid = new List<AppProfileRule> { new("  ", "Turbo", true), new("obs64", "Inexistente", true) };
+        running.Add("obs64");
+        chk("processo em branco ou perfil desconhecido nunca casam", ThermalBrain.MatchAppRule(invalid, running) == null);
     }
 
     private static void StartupShowEnds(Action<string, bool> chk)

@@ -329,5 +329,19 @@
  "app.sair": "Beenden",
  "diag.cpu_temp_missing": "CPU-Temperatur nicht verfügbar: Windows hat den Kernel-Sensorzugriff blockiert.",
  "diag.lhm_cpu_missing": "Direkte CPU-Temperatursensoren wurden lokal nicht gemeldet (die Windows-Treiberblockliste kann den Kernel-Zugriff einschränken). Alle anderen Sensoren bleiben lesbar.",
- "diag.gpu_limit": "GPU-Limit: {0}"
+ "diag.gpu_limit": "GPU-Limit: {0}",
+ "rule.screen_off": "Bildschirm aus",
+ "light.search_hint": "Effekt oder Kategorie suchen...",
+ "light.filter_all": "Alle",
+ "light.filter_fav": "Favoriten",
+ "light.fav_label": "Favorit",
+ "light.fav_desc": "Markiert den gewählten Effekt für den Filter Favoriten.",
+ "light.fav_badge": "FAV",
+ "light.no_effects_match": "Kein Effekt passt zu diesem Filter.",
+ "apprule.title": "PROFIL PRO ANWENDUNG",
+ "apprule.desc": "Bei aktiver Auto-Steuerung haben aktive Regeln Vorrang, solange das Programm läuft (erster Treffer gewinnt).",
+ "apprule.add": "Regel hinzufügen",
+ "apprule.none": "Noch keine Regel pro Anwendung.",
+ "apprule.process_hint": "Prozess (z. B. Resolve oder Resolve.exe)",
+ "apprule.on": "Profilregel aktiv"
 }

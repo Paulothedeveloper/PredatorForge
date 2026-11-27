@@ -18,16 +18,21 @@ public sealed class LightRule
     public string Preset { get; set; } = LightAutomation.LightsOff;
 }
 
-public readonly record struct AutomationState(IReadOnlySet<string> OpenApps, bool OnBattery, bool SoundPlaying, TimeSpan Idle);
+public readonly record struct AutomationState(IReadOnlySet<string> OpenApps, bool OnBattery, bool SoundPlaying, TimeSpan Idle, bool DisplayOff = false);
 
 public static class LightAutomation
 {
     public const string LightsOff = "@off";
-    public static readonly string[] Triggers = { "app", "battery", "ac", "sound", "idle" };
+    public static readonly string[] Triggers = { "app", "battery", "ac", "sound", "idle", "screen_off" };
     public static string TriggerLabel(string t) => t switch
     {
-        "app" => Loc.T("rule.app"), "battery" => Loc.T("rule.battery"), "ac" => Loc.T("rule.ac"), "sound" => Loc.T("rule.sound"), "idle" => Loc.T("rule.idle"), _ => t,
+        "app" => Loc.T("rule.app"), "battery" => Loc.T("rule.battery"), "ac" => Loc.T("rule.ac"),
+        "sound" => Loc.T("rule.sound"), "idle" => Loc.T("rule.idle"), "screen_off" => Loc.T("rule.screen_off"), _ => t,
     };
+
+    private static volatile bool _displayOff;
+    /// <summary>Updated by MainWindow's WM_POWERBROADCAST hook (GUID_CONSOLE_DISPLAY_STATE).</summary>
+    public static bool DisplayOff { get => _displayOff; set => _displayOff = value; }
 
     private static string AppName(string a) { a = a.Trim(); return a.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? a[..^4] : a; }
 
@@ -38,6 +43,7 @@ public static class LightAutomation
         "ac" => !s.OnBattery,
         "sound" => s.SoundPlaying,
         "idle" => s.Idle >= TimeSpan.FromMinutes(Math.Clamp(r.IdleMinutes, 1, 240)),
+        "screen_off" => s.DisplayOff,
         _ => false,
     };
 
@@ -74,6 +80,51 @@ public static class LightAutomation
         if (needApps)
             foreach (var p in Process.GetProcesses()) using (p) { try { apps.Add(p.ProcessName); } catch { } }
         bool battery = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline;
-        return new AutomationState(apps, battery, needSound && SoundPlaying(), needIdle ? IdleTime() : TimeSpan.Zero);
+        return new AutomationState(apps, battery, needSound && SoundPlaying(), needIdle ? IdleTime() : TimeSpan.Zero, _displayOff);
+    }
+
+    // ---- Win32 display power state notification (read-only OS broadcast, zero hardware writes) ----
+
+    public const int WmPowerBroadcast = 0x0218;
+    public const int PbtPowerSettingChange = 0x8013;
+    public static readonly Guid GuidConsoleDisplayState = new("6FE69556-704A-47A0-8F24-C28D936FDA47");
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PowerBroadcastHeader
+    {
+        public Guid PowerSetting;
+        public uint DataLength;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr RegisterPowerSettingNotification(IntPtr hRecipient, ref Guid powerSettingGuid, uint flags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnregisterPowerSettingNotification(IntPtr handle);
+
+    public static IntPtr RegisterDisplayPower(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return IntPtr.Zero;
+        var g = GuidConsoleDisplayState;
+        try { return RegisterPowerSettingNotification(hwnd, ref g, 0); } catch { return IntPtr.Zero; }
+    }
+
+    public static void UnregisterDisplayPower(IntPtr handle)
+    {
+        if (handle == IntPtr.Zero) return;
+        try { UnregisterPowerSettingNotification(handle); } catch { }
+    }
+
+    /// <summary>Handles WM_POWERBROADCAST; updates <see cref="DisplayOff"/> when GUID_CONSOLE_DISPLAY_STATE arrives (0 = off, 1 = on, 2 = dimmed).</summary>
+    public static void HandlePowerMessage(int msg, IntPtr wParam, IntPtr lParam)
+    {
+        if (msg != WmPowerBroadcast || wParam.ToInt64() != PbtPowerSettingChange || lParam == IntPtr.Zero) return;
+        try
+        {
+            var hdr = Marshal.PtrToStructure<PowerBroadcastHeader>(lParam);
+            if (hdr.PowerSetting == GuidConsoleDisplayState && hdr.DataLength >= 4)
+                _displayOff = Marshal.ReadInt32(lParam, 20) == 0;
+        }
+        catch { }
     }
 }

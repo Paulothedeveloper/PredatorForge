@@ -63,7 +63,7 @@ public sealed class Engine : IDisposable
         {
             _wmi = new AcerWmi();
             _guard = new SafetyGuard(_wmi, _sensors);
-            _brain = new ThermalBrain(_guard);
+            _brain = new ThermalBrain(_guard) { RulesProvider = () => _settings.Read(x => x.AppProfileRules.ToList()) };
             _fanCurve = new FanCurveController(_wmi, _guard);
             ControlAvailable = true;
         }
@@ -545,7 +545,30 @@ public sealed class Engine : IDisposable
         return true;
     }
 
-    // ---- lighting rules ----
+    // ---- lighting rules, favorites & per-app thermal rules ----
+
+    public IReadOnlyList<string> FavoriteEffects => _settings.Read(x => x.FavoriteEffects.ToList());
+    public bool IsFavoriteEffect(string key) => _settings.Read(x => x.FavoriteEffects.Contains(key, StringComparer.OrdinalIgnoreCase));
+    public void SetFavoriteEffect(string key, bool on)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+        _settings.Edit(x =>
+        {
+            x.FavoriteEffects.RemoveAll(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase));
+            if (on) x.FavoriteEffects.Add(key);
+        });
+        _settings.Save();
+    }
+
+    public IReadOnlyList<AppProfileRule> AppProfileRules => _settings.Read(x => x.AppProfileRules.ToList());
+    public void SetAppProfileRules(IEnumerable<AppProfileRule> rules)
+    {
+        _settings.Edit(x => x.AppProfileRules = rules
+            .Where(r => r != null && !string.IsNullOrWhiteSpace(r.ProfileName))
+            .Take(24)
+            .ToList());
+        _settings.Save();
+    }
 
     public IReadOnlyList<LightRule> LightRules => _settings.Read(x => x.LightRules.ToList());
     public void SetLightRules(IEnumerable<LightRule> rules)

@@ -329,5 +329,19 @@
  "app.sair": "Quitter",
  "diag.cpu_temp_missing": "Température CPU indisponible : Windows a bloqué l'accès noyau au capteur.",
  "diag.lhm_cpu_missing": "Les capteurs directs de température CPU ne sont pas remontés localement (la liste de blocage de pilotes Windows peut restreindre l'accès noyau). Les autres capteurs restent lisibles.",
- "diag.gpu_limit": "Limite GPU : {0}"
+ "diag.gpu_limit": "Limite GPU : {0}",
+ "rule.screen_off": "Écran éteint",
+ "light.search_hint": "Rechercher un effet ou une catégorie...",
+ "light.filter_all": "Tous",
+ "light.filter_fav": "Favoris",
+ "light.fav_label": "Favori",
+ "light.fav_desc": "Marque l'effet sélectionné pour l'afficher dans le filtre Favoris.",
+ "light.fav_badge": "FAV",
+ "light.no_effects_match": "Aucun effet ne correspond à ce filtre.",
+ "apprule.title": "PROFIL PAR APPLICATION",
+ "apprule.desc": "Avec le Pilotage Auto activé, les règles actives sont prioritaires lorsque le programme est ouvert (la première gagne).",
+ "apprule.add": "Ajouter une règle",
+ "apprule.none": "Aucune règle par application pour le moment.",
+ "apprule.process_hint": "Processus (ex. : Resolve ou Resolve.exe)",
+ "apprule.on": "Règle de profil active"
 }

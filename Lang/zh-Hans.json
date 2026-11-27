@@ -329,5 +329,19 @@
  "app.sair": "退出",
  "diag.cpu_temp_missing": "CPU 温度不可用：Windows 阻止了内核传感器访问。",
  "diag.lhm_cpu_missing": "本地未读取到直接 CPU 温度传感器（Windows 驱动程序阻止列表可能限制了内核传感器访问）。其余传感器仍可正常读取。",
- "diag.gpu_limit": "GPU 限制：{0}"
+ "diag.gpu_limit": "GPU 限制：{0}",
+ "rule.screen_off": "屏幕关闭",
+ "light.search_hint": "搜索灯效或分类...",
+ "light.filter_all": "全部",
+ "light.filter_fav": "收藏",
+ "light.fav_label": "收藏",
+ "light.fav_desc": "标记当前灯效以便在“收藏”筛选中快速找到。",
+ "light.fav_badge": "收藏",
+ "light.no_effects_match": "没有符合此筛选条件的灯效。",
+ "apprule.title": "按应用散热模式",
+ "apprule.desc": "开启自动调度后，程序运行时启用中的规则优先（按列表顺序第一条生效）。",
+ "apprule.add": "添加规则",
+ "apprule.none": "暂无按应用规则。",
+ "apprule.process_hint": "进程名（如 Resolve 或 Resolve.exe）",
+ "apprule.on": "模式规则已启用"
 }

@@ -25,6 +25,8 @@ public sealed class ThermalBrain : IDisposable
     public AcerWmi.Profile HeavyProfile { get; set; } = AcerWmi.Profile.Performance;
     public AcerWmi.Profile IdleProfile { get; set; } = AcerWmi.Profile.Balanced;
     public float HighLoadPercent { get; set; } = 55f;
+    /// <summary>Optional provider of explicit per-app rules (first matching enabled rule takes priority over generic heuristics).</summary>
+    public Func<IReadOnlyList<AppProfileRule>>? RulesProvider { get; set; }
 
     private readonly SafetyGuard _guard;
     private readonly Timer _timer;
@@ -45,20 +47,65 @@ public sealed class ThermalBrain : IDisposable
     public void Start() => _timer.Start();
     public void Stop() => _timer.Stop();
 
+    private static string NormalizeProcess(string name)
+    {
+        name = name.Trim();
+        return name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+    }
+
+    /// <summary>Pure rule matcher: returns the profile of the first enabled rule whose process is running, or null.</summary>
+    public static AcerWmi.Profile? MatchAppRule(IEnumerable<AppProfileRule> rules, IReadOnlySet<string> runningProcesses)
+    {
+        foreach (var r in rules)
+        {
+            if (r == null || !r.Enabled) continue;
+            string proc = NormalizeProcess(r.ProcessName);
+            if (proc.Length == 0) continue;
+            if (!runningProcesses.Contains(proc) && !runningProcesses.Contains(proc + ".exe")) continue;
+            if (Enum.TryParse<AcerWmi.Profile>(r.ProfileName, ignoreCase: true, out var prof) && Enum.IsDefined(typeof(AcerWmi.Profile), prof))
+                return prof;
+        }
+        return null;
+    }
+
     private void OnTick(object? sender, ElapsedEventArgs e)
     {
         float load = CpuLoadPercent();
-        bool heavy = load >= HighLoadPercent || IsHeavyForeground();
-        _calmTicks = heavy ? 0 : _calmTicks + 1;
-        if (!heavy && _applied == HeavyProfile && _calmTicks < CalmTicksBeforeIdle) return;
-        var target = heavy ? HeavyProfile : IdleProfile;
+        AcerWmi.Profile? ruleProfile = null;
+        if (RulesProvider != null)
+        {
+            var rules = RulesProvider();
+            if (rules.Any(r => r.Enabled && !string.IsNullOrWhiteSpace(r.ProcessName)))
+            {
+                var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var p in Process.GetProcesses()) using (p) { try { running.Add(p.ProcessName); } catch { } }
+                ruleProfile = MatchAppRule(rules, running);
+            }
+        }
+
+        AcerWmi.Profile target;
+        bool heavy = false;
+        if (ruleProfile is { } explicitProfile)
+        {
+            _calmTicks = 0;
+            target = explicitProfile;
+        }
+        else
+        {
+            heavy = load >= HighLoadPercent || IsHeavyForeground();
+            _calmTicks = heavy ? 0 : _calmTicks + 1;
+            if (!heavy && _applied == HeavyProfile && _calmTicks < CalmTicksBeforeIdle) return;
+            target = heavy ? HeavyProfile : IdleProfile;
+        }
         if (target == _applied) return;
 
         try
         {
             _guard.SetProfile(target);
             _applied = target;
-            Decision?.Invoke($"load={load:0}% heavy={heavy} -> profile {target}");
+            Decision?.Invoke(ruleProfile != null
+                ? $"rule -> profile {target}"
+                : $"load={load:0}% heavy={heavy} -> profile {target}");
         }
         catch { /* transient WMI failure; retry next tick */ }
     }

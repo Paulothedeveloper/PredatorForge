@@ -3,6 +3,9 @@ using System.Text.Json;
 
 namespace PredatorForge;
 
+/// <summary>Per-app thermal profile rule evaluated by ThermalBrain (case-insensitive process name, .exe optional).</summary>
+public record AppProfileRule(string ProcessName, string ProfileName, bool Enabled = true);
+
 /// <summary>User prefs persisted to %APPDATA%\PredatorForge\prefs.json so a background/autostart
 /// instance restores the last setup. ponytail: plain JSON, no settings framework.</summary>
 public sealed class Settings
@@ -28,6 +31,8 @@ public sealed class Settings
     /// <summary>Layout drawn on screen: "ABNT2" (default) or "ANSI". Only the drawing; the hardware zones are the same.</summary>
     public string KeyboardLayoutName { get; set; } = "ABNT2";
     public List<LightRule> LightRules { get; set; } = new();
+    public List<string> FavoriteEffects { get; set; } = new();
+    public List<AppProfileRule> AppProfileRules { get; set; } = new();
     public List<FanProfileData> FanProfiles { get; set; } = new();   // empty = the shipped ones are created at start
     public string FanProfile { get; set; } = "Equilibrado";  // the profile used when FanMode is "Curve"
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
@@ -59,6 +64,8 @@ public sealed class Settings
                 if (!s.Light.IsValid()) s.Light = new LightConfig();
                 s.LightPresets = (s.LightPresets ?? new()).Where(p => p?.Config != null && p.Config.IsValid() && !string.IsNullOrWhiteSpace(p.Name)).ToList();
                 s.LightRules = (s.LightRules ?? new()).Where(r => r != null && LightAutomation.Triggers.Contains(r.Trigger)).ToList();
+                s.FavoriteEffects = (s.FavoriteEffects ?? new()).Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                s.AppProfileRules = (s.AppProfileRules ?? new()).Where(r => r != null && !string.IsNullOrWhiteSpace(r.ProcessName) && !string.IsNullOrWhiteSpace(r.ProfileName)).ToList();
                 s.FanProfiles = (s.FanProfiles ?? new()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList();
                 s.FanProfile ??= "Equilibrado";
                 s.PathOverride = path;

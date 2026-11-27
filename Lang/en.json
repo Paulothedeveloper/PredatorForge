@@ -329,5 +329,19 @@
  "app.sair": "Exit",
  "diag.cpu_temp_missing": "CPU temperature unavailable: Windows blocked kernel sensor access.",
  "diag.lhm_cpu_missing": "Direct CPU temperature sensors were not reported locally (Windows driver blocklist may restrict kernel sensor access). All other sensors remain readable.",
- "diag.gpu_limit": "GPU limit: {0}"
+ "diag.gpu_limit": "GPU limit: {0}",
+ "rule.screen_off": "Display off",
+ "light.search_hint": "Search effect or category...",
+ "light.filter_all": "All",
+ "light.filter_fav": "Favorites",
+ "light.fav_label": "Favorite",
+ "light.fav_desc": "Marks the selected effect to appear in the Favorites filter.",
+ "light.fav_badge": "FAV",
+ "light.no_effects_match": "No effects match this filter.",
+ "apprule.title": "PER-APP THERMAL PROFILE",
+ "apprule.desc": "When Auto Brain is on, active rules take priority while the program is running (first match wins).",
+ "apprule.add": "Add rule",
+ "apprule.none": "No per-app rules yet.",
+ "apprule.process_hint": "Process (e.g. Resolve or Resolve.exe)",
+ "apprule.on": "Profile rule on"
 }
