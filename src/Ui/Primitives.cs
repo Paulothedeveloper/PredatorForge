@@ -295,7 +295,7 @@ public sealed class CurveEditor : FrameworkElement
         var floorRect = new Rect(plot.Left, Y(Floor), plot.Width, plot.Bottom - Y(Floor));
         dc.DrawRectangle(hazard, null, floorRect);
         dc.DrawLine(new Pen(Tok.B("control-stroke"), Tok.N("w-hair")), floorRect.TopLeft, floorRect.TopRight);
-        var fl = Tok.Text($"BLOQUEADO · PISO DE {Floor} %", Tok.N("t-label") - 1, muted, FontWeights.SemiBold, this);
+        var fl = Tok.Text(Loc.T("curve.floor", (object)Floor), Tok.N("t-label") - 1, muted, FontWeights.SemiBold, this);
         if (fl.Width + 16 < floorRect.Width && fl.Height + 4 < floorRect.Height) dc.DrawText(fl, new Point(floorRect.Right - fl.Width - 8, floorRect.Bottom - fl.Height - 3));
 
         // zona em que a protecao termica assume
@@ -303,7 +303,7 @@ public sealed class CurveEditor : FrameworkElement
         {
             var danger = new Pen(Tok.B("danger"), Tok.N("w-hair")) { DashStyle = new DashStyle(new double[] { 4, 4 }, 0) };
             dc.DrawLine(danger, new Point(X(CriticalTemp), plot.Top), new Point(X(CriticalTemp), plot.Bottom));
-            var dl = Tok.Text($"{CriticalTemp} °C · PROTEÇÃO ASSUME", Tok.N("t-label") - 1, Tok.B("danger"), FontWeights.SemiBold, this);
+            var dl = Tok.Text(Loc.T("curve.guard", (object)CriticalTemp), Tok.N("t-label") - 1, Tok.B("danger"), FontWeights.SemiBold, this);
             double lx = X(CriticalTemp) - dl.Width - 6;
             if (lx > plot.Left) dc.DrawText(dl, new Point(lx, plot.Top + 4));
         }

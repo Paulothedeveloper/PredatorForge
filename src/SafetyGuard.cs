@@ -144,7 +144,7 @@ public sealed class SafetyGuard : IDisposable
             catch
             {
                 if (++_failures >= FailuresBeforeTurbo && Requested == AcerWmi.FanMode.Custom && !Panicked)
-                    ForceTurbo("leitura de sensor falhou");
+                    ForceTurbo(Loc.T("guard.leitura_de_sensor_falhou"));
                 return;
             }
 
@@ -189,7 +189,7 @@ public sealed class SafetyGuard : IDisposable
     {
         Panicked = true;
         WriteTurbo();
-        Panic?.Invoke($"Seguranca ({why}): ventoinhas em Turbo ate baixar de {RecoverTemp:0} C");
+        Panic?.Invoke(Loc.T("guard.seguranca_ventoinhas_em_turbo_ate", (object)(why), (object)(RecoverTemp)));
     }
 
     private void WriteTurbo()

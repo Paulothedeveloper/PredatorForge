@@ -102,6 +102,8 @@ public abstract class ZoneFx
     }
 
     public const string Animated = "Animados", Nature = "Natureza", Music = "Música", Typing = "Digitação", Own = "Seus";
+    /// <summary>The text shown for a group id (the ids stay Portuguese: they are identities, not text).</summary>
+    public static string GroupLabel(string id) => Loc.T("group." + id);
 
     /// <summary>Every software effect, in gallery order. New instances each call: effects keep state.</summary>
     public static List<ZoneFx> CreateAll() => new()
@@ -119,14 +121,14 @@ public abstract class ZoneFx
 
 public sealed class DriftFx : ZoneFx
 {
-    public override string Id => "nitro-drift"; public override string Name => "Deriva de cores"; public override string Group => Animated;
+    public override string Id => "nitro-drift"; public override string Name => Loc.T("fx.deriva_de_cores"); public override string Group => Animated;
     public override int ColorsUsed => 0;
     public override void Render(Rgb[] z, in FxContext c) { for (int i = 0; i < Zones; i++) z[i] = Rgb.FromHsv(c.Time * 24 - i * 35); }
 }
 
 public sealed class SweepFx : ZoneFx
 {
-    public override string Id => "nitro-sweep"; public override string Name => "Varredura de duas cores"; public override string Group => Animated;
+    public override string Id => "nitro-sweep"; public override string Name => Loc.T("fx.varredura_de_duas_cores"); public override string Group => Animated;
     public override int ColorsUsed => 2;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -154,7 +156,7 @@ public sealed class ScannerFx : ZoneFx
 
 public sealed class FillFx : ZoneFx
 {
-    public override string Id => "nitro-fill"; public override string Name => "Encher e esvaziar"; public override string Group => Animated;
+    public override string Id => "nitro-fill"; public override string Name => Loc.T("fx.encher_e_esvaziar"); public override string Group => Animated;
     public override int ColorsUsed => 2;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -172,7 +174,7 @@ public sealed class FillFx : ZoneFx
 
 public sealed class LavaFx : ZoneFx
 {
-    public override string Id => "nitro-lava"; public override string Name => "Lâmpada de lava"; public override string Group => Animated;
+    public override string Id => "nitro-lava"; public override string Name => Loc.T("fx.lampada_de_lava"); public override string Group => Animated;
     public override int ColorsUsed => 2;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -261,7 +263,7 @@ public sealed class DayNightFx : ZoneFx
         (0.55, new Rgb(120, 200, 255)), (0.70, new Rgb(255, 150, 60)), (0.80, new Rgb(200, 30, 110)), (0.90, new Rgb(30, 10, 80)),
         (1.00, new Rgb(8, 8, 50)),
     };
-    public override string Id => "nitro-day"; public override string Name => "Dia e noite"; public override string Group => Nature;
+    public override string Id => "nitro-day"; public override string Name => Loc.T("fx.dia_e_noite"); public override string Group => Nature;
     public override int ColorsUsed => 0;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -290,7 +292,7 @@ public sealed class DayNightFx : ZoneFx
 public sealed class MusicZonesFx : ZoneFx
 {
     private readonly double[] _shown = new double[Zones];
-    public override string Id => "nitro-music-zones"; public override string Name => "Zonas da música"; public override string Group => Music;
+    public override string Id => "nitro-music-zones"; public override string Name => Loc.T("fx.zonas_da_musica"); public override string Group => Music;
     public override int ColorsUsed => 2; public override bool UsesAudio => true;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -309,7 +311,7 @@ public sealed class BeatFx : ZoneFx
 {
     private double _hue, _flash, _average, _sinceBeat = 0.2;
     private bool _armed = true;
-    public override string Id => "nitro-beat"; public override string Name => "Cor na batida"; public override string Group => Music;
+    public override string Id => "nitro-beat"; public override string Name => Loc.T("fx.cor_na_batida"); public override string Group => Music;
     public override int ColorsUsed => 2; public override bool UsesAudio => true;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -340,7 +342,7 @@ public sealed class TypeFlashFx : ZoneFx
 {
     private readonly double[] _level = new double[Zones], _hues = new double[Zones];
     private readonly Random _random = new();
-    public override string Id => "nitro-type-flash"; public override string Name => "Clarão na zona"; public override string Group => Typing;
+    public override string Id => "nitro-type-flash"; public override string Name => Loc.T("fx.clarao_na_zona"); public override string Group => Typing;
     public override int ColorsUsed => 2; public override bool UsesKeys => true; public override bool WorksAsOverlay => true;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -358,7 +360,7 @@ public sealed class TypeRippleFx : ZoneFx
 {
     private readonly List<(int Zone, double Start, double Hue)> _active = new();
     private readonly Random _random = new();
-    public override string Id => "nitro-type-ripple"; public override string Name => "Onda da tecla"; public override string Group => Typing;
+    public override string Id => "nitro-type-ripple"; public override string Name => Loc.T("fx.onda_da_tecla"); public override string Group => Typing;
     public override int ColorsUsed => 2; public override bool UsesKeys => true; public override bool WorksAsOverlay => true;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -383,7 +385,7 @@ public sealed class TypeRippleFx : ZoneFx
 public sealed class TypeHeatFx : ZoneFx
 {
     private readonly double[] _heat = new double[Zones];
-    public override string Id => "nitro-type-heat"; public override string Name => "Calor da zona"; public override string Group => Typing;
+    public override string Id => "nitro-type-heat"; public override string Name => Loc.T("fx.calor_da_zona"); public override string Group => Typing;
     public override int ColorsUsed => 0; public override bool UsesKeys => true; public override bool WorksAsOverlay => true;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -402,7 +404,7 @@ public sealed class TypeSpeedFx : ZoneFx
 {
     private readonly Queue<double> _presses = new();
     private double _shown;
-    public override string Id => "nitro-type-speed"; public override string Name => "Velocidade da digitação"; public override string Group => Typing;
+    public override string Id => "nitro-type-speed"; public override string Name => Loc.T("fx.velocidade_da_digitacao"); public override string Group => Typing;
     public override int ColorsUsed => 2; public override bool UsesKeys => true;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -426,7 +428,7 @@ public sealed class SequenceFx : ZoneFx
     public SequenceFx(IEnumerable<string[]> frames) =>
         _frames = frames.Where(f => f.Length == Zones && f.All(KbZones.IsHex)).Select(f => f.Select(Rgb.Parse).ToArray()).ToList();
     public int FrameCount => _frames.Count;
-    public override string Id => FxId; public override string Name => "Sequência dos seus presets"; public override string Group => Own;
+    public override string Id => FxId; public override string Name => Loc.T("fx.sequencia_dos_seus_presets"); public override string Group => Own;
     public override int ColorsUsed => 0;
     public override void Render(Rgb[] z, in FxContext c)
     {
@@ -452,7 +454,7 @@ public sealed class StartupShowFx : ZoneFx
     public const string FxId = "startup-show";
     public const double Duration = 6.6, Strobe = 1.5, Scanner = 2.7, Pops = 4.2, Finale = 5.4;
     private double? _start;
-    public override string Id => FxId; public override string Name => "Show de abertura"; public override string Group => Own;
+    public override string Id => FxId; public override string Name => Loc.T("fx.show_de_abertura"); public override string Group => Own;
     public override int ColorsUsed => 0;
     public double Elapsed { get; private set; }
     public bool Finished => Elapsed >= Duration;

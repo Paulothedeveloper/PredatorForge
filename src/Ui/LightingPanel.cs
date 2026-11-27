@@ -32,14 +32,15 @@ public sealed class LightingPanel : StackPanel
 {
     private sealed record EffectItem(string Kind, string Id, string Name, string Group, int Colors, bool Audio, bool Keys)
     {
+        public string GroupLabel => ZoneFx.GroupLabel(Group);
         public override string ToString() => Name;
     }
 
-    private static readonly string[] GroupOrder = { "Básico", "Do teclado (roda sozinho)", "Animados", "Natureza", "Música", "Digitação", "Seus" };
+    private static readonly string[] GroupOrder = { "basic", "kb", "Animados", "Natureza", "Música", "Digitação", "Seus" };
     private static readonly (string name, string hex)[] Palette =
     {
-        ("Brasa", "F2542D"), ("Papel", "ECE6DA"), ("Vermelho", "FF0000"), ("Amarelo", "FFC800"), ("Verde", "00FF00"),
-        ("Ciano", "00FFFF"), ("Azul", "0050FF"), ("Roxo", "A000FF"), ("Rosa", "FF00A0"), ("Preto", "000000"),
+        ("light.brasa", "F2542D"), ("light.papel", "ECE6DA"), ("light.vermelho", "FF0000"), ("light.amarelo", "FFC800"), ("light.verde", "00FF00"),
+        ("light.ciano", "00FFFF"), ("light.azul", "0050FF"), ("light.roxo", "A000FF"), ("light.rosa", "FF00A0"), ("light.preto", "000000"),
     };
 
     private readonly Engine? _engine;
@@ -98,11 +99,11 @@ public sealed class LightingPanel : StackPanel
             var sel = _view.Selection.ToList();
             if (add) { if (!sel.Remove(zone)) sel.Add(zone); } else { sel.Clear(); sel.Add(zone); }
             _view.SetSelection(sel);
-            _status.Text = sel.Count == 0 ? "Nenhuma zona marcada." : "Zonas marcadas: " + string.Join(", ", sel.Select(z => z + 1).OrderBy(z => z)) + ". Escolha uma cor para pintá-las (Ctrl+clique marca várias).";
+            _status.Text = sel.Count == 0 ? Loc.T("light.nenhuma_zona_marcada") : Loc.T("light.zonas_marcadas") + string.Join(", ", sel.Select(z => z + 1).OrderBy(z => z)) + Loc.T("light.escolha_uma_cor_para_pinta");
         };
-        if (engine == null) _status.Text = "Modo demonstração: o teclado desenhado mostra a escolha, nada é gravado.";
-        else if (!engine.KeyboardAvailable) _status.Text = "Sem o controle Acer neste PC: a prévia funciona, o teclado não é alterado.";
-        else _status.Text = "Escolha um efeito: ele aparece no teclado desenhado e é aplicado no teclado real em instantes.";
+        if (engine == null) _status.Text = Loc.T("light.modo_demonstracao_o_teclado_desenhado");
+        else if (!engine.KeyboardAvailable) _status.Text = Loc.T("light.sem_o_controle_acer_neste");
+        else _status.Text = Loc.T("light.escolha_um_efeito_ele_aparece");
     }
 
     // ---------------- building blocks ----------------
@@ -150,14 +151,14 @@ public sealed class LightingPanel : StackPanel
 
     private void BuildEffectList()
     {
-        _items = new List<EffectItem> { new("static", "", "Cor fixa por zona", GroupOrder[0], 0, false, false) };
-        foreach (var (label, mode) in new[] { ("Respirar", AcerWmi.KbMode.Breath), ("Neon", AcerWmi.KbMode.Neon), ("Onda", AcerWmi.KbMode.Wave), ("Shifting", AcerWmi.KbMode.Shifting), ("Zoom", AcerWmi.KbMode.Zoom) })
+        _items = new List<EffectItem> { new("static", "", Loc.T("light.cor_fixa_por_zona"), GroupOrder[0], 0, false, false) };
+        foreach (var (label, mode) in new[] { (Loc.T("light.respirar"), AcerWmi.KbMode.Breath), (Loc.T("light.neon"), AcerWmi.KbMode.Neon), (Loc.T("light.onda"), AcerWmi.KbMode.Wave), (Loc.T("light.shifting"), AcerWmi.KbMode.Shifting), (Loc.T("light.zoom"), AcerWmi.KbMode.Zoom) })
             _items.Add(new("builtin", mode.ToString(), label, GroupOrder[1], KbZones.UsesColor(mode) ? 1 : 0, false, false));
         foreach (var fx in ZoneFx.CreateAll()) _items.Add(new("fx", fx.Id, fx.Name, fx.Group, fx.ColorsUsed, fx.UsesAudio, fx.UsesKeys));
-        _items.Add(new("fx", SequenceFx.FxId, "Sequência dos seus perfis", GroupOrder[6], 0, false, false));
+        _items.Add(new("fx", SequenceFx.FxId, Loc.T("light.sequencia_dos_seus_perfis"), GroupOrder[6], 0, false, false));
         _effect.ItemsSource = _items.OrderBy(i => Array.IndexOf(GroupOrder, i.Group)).ToList();
         var cv = new ListCollectionView((System.Collections.IList)_effect.ItemsSource);
-        cv.GroupDescriptions.Add(new PropertyGroupDescription(nameof(EffectItem.Group)));
+        cv.GroupDescriptions.Add(new PropertyGroupDescription(nameof(EffectItem.GroupLabel)));
         _effect.ItemsSource = cv;
         _effect.GroupStyle.Add(new GroupStyle
         {
@@ -178,9 +179,9 @@ public sealed class LightingPanel : StackPanel
     private UIElement PreviewTile()
     {
         var s = new StackPanel();
-        s.Children.Add(Label("TECLADO · PRÉVIA AO VIVO"));
+        s.Children.Add(Label(Loc.T("light.teclado_previa_ao_vivo")));
         var layoutRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        layoutRow.Children.Add(new TextBlock { Text = "Layout desenhado:", Foreground = (Brush)_res.FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+        layoutRow.Children.Add(new TextBlock { Text = Loc.T("light.layout_label"), Foreground = (Brush)_res.FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
         var layoutBox = new ComboBox { ItemsSource = KeyboardLayout.Names, MinWidth = 110 };
         _view.LayoutName = _engine?.KeyboardLayoutName ?? "ABNT2";
         layoutBox.SelectedItem = _view.LayoutName;
@@ -191,8 +192,8 @@ public sealed class LightingPanel : StackPanel
         s.Children.Add(new TextBlock
         {
             Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0),
-            Text = "As teclas mostram a cor da zona em que estão (quatro zonas, da esquerda para a direita; setas e bloco numérico na zona 4). Os limites das zonas no desenho ainda não foram conferidos neste teclado. "
-                 + "Os efeitos do aplicativo usam os mesmos quadros que vão ao teclado. Os efeitos do próprio teclado (grupo \"roda sozinho\") têm prévia aproximada: o resultado real só se vê no teclado.",
+            Text = Loc.T("light.as_teclas_mostram_a_cor")
+                 + Loc.T("light.os_efeitos_do_aplicativo_usam"),
         });
         return s;
     }
@@ -211,7 +212,7 @@ public sealed class LightingPanel : StackPanel
         {
             var b = new Button
             {
-                Width = 44, Height = 30, Margin = new Thickness(0, 0, 8, 8), ToolTip = name, Cursor = System.Windows.Input.Cursors.Hand, FocusVisualStyle = null,
+                Width = 44, Height = 30, Margin = new Thickness(0, 0, 8, 8), ToolTip = Loc.T(name), Cursor = System.Windows.Input.Cursors.Hand, FocusVisualStyle = null,
                 Background = new SolidColorBrush(Color.FromRgb(Convert.ToByte(hex[..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..], 16))),
                 BorderBrush = (Brush)_res.FindResource("Stroke"), BorderThickness = new Thickness(1),
             };
@@ -221,16 +222,16 @@ public sealed class LightingPanel : StackPanel
         }
         _colorBox.Children.Add(wrap);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-        _paintTarget.ItemsSource = new[] { "Zonas marcadas", "Cor 1", "Cor 2" };
+        _paintTarget.ItemsSource = new[] { Loc.T("light.zonas_marcadas_2"), Loc.T("light.cor_1"), Loc.T("light.cor_2") };
         _paintTarget.SelectedIndex = 0;
         row.Children.Add(new TextBlock { Text = "Pintar:", Foreground = (Brush)_res.FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
         row.Children.Add(_paintTarget);
         row.Children.Add(new TextBlock { Text = "#", Foreground = (Brush)_res.FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 4, 0) });
         row.Children.Add(_hex);
-        row.Children.Add(Btn("Usar esta cor", () => { if (KbZones.IsHex(_hex.Text)) Paint(_hex.Text); else _status.Text = "Use 6 dígitos hexadecimais, ex.: F2542D."; }));
+        row.Children.Add(Btn(Loc.T("light.usar_esta_cor"), () => { if (KbZones.IsHex(_hex.Text)) Paint(_hex.Text); else _status.Text = Loc.T("light.use_6_digitos_hexadecimais_ex"); }));
         _hex.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && KbZones.IsHex(_hex.Text)) Paint(_hex.Text); };
         _colorBox.Children.Add(row);
-        var autoRow = SwitchRow("Cor automática", "Arco-íris que flui em vez da cor 1 (efeitos que usam cor).", _auto, out var autoNote);
+        var autoRow = SwitchRow(Loc.T("light.cor_automatica"), Loc.T("light.arco_iris_que_flui_em"), _auto, out var autoNote);
         Wire(_auto, autoNote, want => { _draft.AutoColor = want; Dispatcher.Invoke(Changed); return null; });
         _colorBox.Children.Add(autoRow);
         s.Children.Add(_colorBox);
@@ -243,7 +244,7 @@ public sealed class LightingPanel : StackPanel
         _speedBox.Children.Add(_speedLbl); _speedBox.Children.Add(_speed);
         Grid.SetColumn(_speedBox, 2); grid.Children.Add(_speedBox);
         s.Children.Add(grid);
-        _bright.ValueChanged += (_, _) => { _brightLbl.Text = $"BRILHO  {(int)_bright.Value}%"; if (_loading) return; _draft.Brightness = (int)_bright.Value; _view.Brightness = _draft.Brightness; Changed(); };
+        _bright.ValueChanged += (_, _) => { _brightLbl.Text = Loc.T("light.brilho", (object)((int)_bright.Value)); if (_loading) return; _draft.Brightness = (int)_bright.Value; _view.Brightness = _draft.Brightness; Changed(); };
         _speed.ValueChanged += (_, _) =>
         {
             if (_loading) return;
@@ -251,14 +252,14 @@ public sealed class LightingPanel : StackPanel
             _speedLbl.Text = SpeedText(); Changed();
         };
 
-        _dirBox.Children.Add(Label("DIREÇÃO DA ONDA"));
-        _direction.ItemsSource = new[] { "Para a esquerda", "Para a direita" };
+        _dirBox.Children.Add(Label(Loc.T("light.direcao_da_onda")));
+        _direction.ItemsSource = new[] { Loc.T("light.para_a_esquerda"), Loc.T("light.para_a_direita") };
         _direction.SelectionChanged += (_, _) => { if (_loading) return; _draft.Direction = _direction.SelectedIndex == 1 ? 2 : 1; Changed(); };
         _dirBox.Children.Add(_direction);
         s.Children.Add(_dirBox);
 
-        _overlayBox.Children.Add(Label("DIGITAÇÃO POR CIMA"));
-        _overlay.ItemsSource = new[] { "Nenhuma" }.Concat(ZoneFx.CreateAll().Where(f => f.Group == ZoneFx.Typing).Select(f => f.Name)).ToList();
+        _overlayBox.Children.Add(Label(Loc.T("light.digitacao_por_cima")));
+        _overlay.ItemsSource = new[] { Loc.T("light.nenhuma") }.Concat(ZoneFx.CreateAll().Where(f => f.Group == ZoneFx.Typing).Select(f => f.Name)).ToList();
         _overlay.SelectionChanged += (_, _) =>
         {
             if (_loading) return;
@@ -267,7 +268,7 @@ public sealed class LightingPanel : StackPanel
             Changed();
         };
         _overlayBox.Children.Add(_overlay);
-        _overlayBox.Children.Add(new TextBlock { Text = "Um efeito de digitação desenhado por cima do efeito escolhido.", Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0) });
+        _overlayBox.Children.Add(new TextBlock { Text = Loc.T("light.overlay_hint"), Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0) });
         s.Children.Add(_overlayBox);
         return s;
     }
@@ -287,21 +288,21 @@ public sealed class LightingPanel : StackPanel
     private UIElement ProfilesTile()
     {
         var s = new StackPanel();
-        s.Children.Add(Label("PERFIS DE LUZ"));
+        s.Children.Add(Label(Loc.T("light.perfis_de_luz")));
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(_presets);
         row.Children.Add(new TextBlock { Width = 10 });
-        row.Children.Add(Btn("Carregar", LoadPreset));
-        row.Children.Add(Btn("Apagar", DeletePreset));
+        row.Children.Add(Btn(Loc.T("light.carregar"), LoadPreset));
+        row.Children.Add(Btn(Loc.T("light.apagar"), DeletePreset));
         s.Children.Add(row);
         var save = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
         save.Children.Add(_presetName);
         save.Children.Add(new TextBlock { Width = 10 });
-        save.Children.Add(Btn("Salvar o que está na tela", SavePreset, primary: true));
+        save.Children.Add(Btn(Loc.T("light.salvar_o_que_esta_na"), SavePreset, primary: true));
         s.Children.Add(save);
         s.Children.Add(new TextBlock
         {
-            Text = "Um perfil guarda o efeito, as cores, a velocidade, o brilho e a direção. Até 24. A \"Sequência\" toca em ordem os perfis de cor fixa.",
+            Text = Loc.T("light.um_perfil_guarda_o_efeito"),
             Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0),
         });
         RefreshPresets();
@@ -314,18 +315,18 @@ public sealed class LightingPanel : StackPanel
     {
         var s = new StackPanel();
         s.Children.Add(Label("TECLADO"));
-        s.Children.Add(SwitchRow("Controlar o teclado", "Desligado = só prévia: a tela mostra o efeito e o teclado fica como está.", _output, out var n1));
+        s.Children.Add(SwitchRow(Loc.T("light.controlar_o_teclado"), Loc.T("light.desligado_so_previa_a_tela"), _output, out var n1));
         Wire(_output, n1, want => _engine?.SetLightOutput(want));
-        s.Children.Add(SwitchRow("Show de luzes ao abrir", "Alguns segundos de luzes de festa quando o app abre (pisca forte e dá clarões brancos); depois volta ao seu efeito.", _show, out var n2));
+        s.Children.Add(SwitchRow(Loc.T("light.show_de_luzes_ao_abrir"), Loc.T("light.alguns_segundos_de_luzes_de"), _show, out var n2));
         Wire(_show, n2, want => { if (_engine != null) _engine.StartupShowEnabled = want; return null; });
-        s.Children.Add(SwitchRow("Aplicar a luz ao iniciar", "Reaplica a luz salva quando o app abre (cor fixa e efeitos do teclado também).", _onStart, out var n3));
+        s.Children.Add(SwitchRow(Loc.T("light.aplicar_a_luz_ao_iniciar"), Loc.T("light.reaplica_a_luz_salva_quando"), _onStart, out var n3));
         Wire(_onStart, n3, want => { if (_engine != null) _engine.LightOnStart = want; return null; });
-        s.Children.Add(SwitchRow("Apagar a luz após 30 s sem uso", "Ajuste do serviço da Acer, conferido por leitura.", _off30, out var n4));
-        Wire(_off30, n4, want => AcerAgent.SetToggle("BACKLIGHT_30S", want) ? null : "O serviço da Acer não confirmou.");
+        s.Children.Add(SwitchRow(Loc.T("light.apagar_a_luz_apos_30"), Loc.T("light.ajuste_do_servico_da_acer"), _off30, out var n4));
+        Wire(_off30, n4, want => AcerAgent.SetToggle("BACKLIGHT_30S", want) ? null : Loc.T("light.o_servico_da_acer_nao"));
         var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        buttons.Children.Add(Btn("Apagar as luzes", () => RunAction("Apagando as luzes...", () => _engine?.LightsOff(), "Luzes apagadas (leitura confirmou).")));
-        buttons.Children.Add(Btn("Devolver ao teclado (onda de fábrica)", () => RunAction("Devolvendo...", () => _engine?.HandBackToKeyboard(), "O teclado voltou à onda de fábrica.")));
-        buttons.Children.Add(Btn("Tocar o show de abertura", () => { if (_engine?.PlayStartupShow() != true) _status.Text = "Não foi possível tocar o show (teclado indisponível ou só prévia)."; else _status.Text = "Show tocando (6,6 s); depois volta a luz salva."; }));
+        buttons.Children.Add(Btn(Loc.T("light.apagar_as_luzes"), () => RunAction(Loc.T("light.apagando_as_luzes"), () => _engine?.LightsOff(), Loc.T("light.luzes_apagadas_leitura_confirmou"))));
+        buttons.Children.Add(Btn(Loc.T("light.devolver_ao_teclado_onda_de"), () => RunAction("Devolvendo...", () => _engine?.HandBackToKeyboard(), Loc.T("light.o_teclado_voltou_a_onda"))));
+        buttons.Children.Add(Btn(Loc.T("light.tocar_o_show_de_abertura"), () => { if (_engine?.PlayStartupShow() != true) _status.Text = Loc.T("light.nao_foi_possivel_tocar_o"); else _status.Text = Loc.T("light.show_tocando_6_6_s"); }));
         s.Children.Add(buttons);
 
         // initial states, read off the UI thread
@@ -335,7 +336,7 @@ public sealed class LightingPanel : StackPanel
         if (_engine == null) { foreach (var sw in new[] { _output, _show, _onStart, _off30 }) sw.State = SwitchState.Locked; }
         else _ = Task.Run(() => AcerAgent.GetToggle("BACKLIGHT_30S")).ContinueWith(t => Dispatcher.Invoke(() =>
         {
-            if (t.Result is { } v) _off30.IsOn = v; else { _off30.State = SwitchState.Locked; n4.Text = "Só leitura: o recurso não existe neste modelo ou o serviço da Acer está parado."; }
+            if (t.Result is { } v) _off30.IsOn = v; else { _off30.State = SwitchState.Locked; n4.Text = Loc.T("light.so_leitura_o_recurso_nao"); }
         }));
         return s;
     }
@@ -343,14 +344,14 @@ public sealed class LightingPanel : StackPanel
     private UIElement RulesTile()
     {
         var s = new StackPanel();
-        s.Children.Add(Label("AUTOMAÇÕES DE LUZ"));
+        s.Children.Add(Label(Loc.T("light.automacoes_de_luz")));
         s.Children.Add(new TextBlock
         {
-            Text = "Enquanto a condição valer, a luz usa o perfil escolhido; quando deixa de valer, volta à sua escolha. A primeira regra da lista que valer ganha.",
+            Text = Loc.T("light.enquanto_a_condicao_valer_a"),
             Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8),
         });
         s.Children.Add(_rulesBox);
-        s.Children.Add(Btn("Adicionar regra", () => { var r = _engine?.LightRules.ToList() ?? new(); if (r.Count >= 12) return; r.Add(new LightRule()); _engine?.SetLightRules(r); BuildRules(); }));
+        s.Children.Add(Btn(Loc.T("light.adicionar_regra"), () => { var r = _engine?.LightRules.ToList() ?? new(); if (r.Count >= 12) return; r.Add(new LightRule()); _engine?.SetLightRules(r); BuildRules(); }));
         BuildRules();
         return s;
     }
@@ -359,7 +360,7 @@ public sealed class LightingPanel : StackPanel
     {
         _rulesBox.Children.Clear();
         var rules = _engine?.LightRules.ToList() ?? new List<LightRule>();
-        if (rules.Count == 0) _rulesBox.Children.Add(new TextBlock { Text = "Nenhuma regra ainda.", Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 0, 0, 8) });
+        if (rules.Count == 0) _rulesBox.Children.Add(new TextBlock { Text = Loc.T("light.no_rules"), Foreground = (Brush)_res.FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 0, 0, 8) });
         void Save() => _engine?.SetLightRules(rules);
         foreach (var rule in rules)
         {
@@ -367,16 +368,16 @@ public sealed class LightingPanel : StackPanel
             var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
             for (int i = 0; i < 5; i++) row.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 0 ? GridLength.Auto : GridLength.Auto });
             var sw = new RockerSwitch { IsOn = r.Enabled, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
-            System.Windows.Automation.AutomationProperties.SetName(sw, "Regra ligada");
+            System.Windows.Automation.AutomationProperties.SetName(sw, Loc.T("light.rule_on"));
             sw.Requested += want => { r.Enabled = want; sw.IsOn = want; Save(); };
             var trig = new ComboBox { ItemsSource = LightAutomation.Triggers.Select(LightAutomation.TriggerLabel).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(LightAutomation.Triggers, r.Trigger)), Margin = new Thickness(0, 0, 10, 0), MinWidth = 150 };
-            var arg = new TextBox { Width = 120, Text = r.Trigger == "idle" ? r.IdleMinutes.ToString() : r.App, Margin = new Thickness(0, 0, 10, 0), ToolTip = "Programa (ex.: Resolve) ou minutos sem uso", Visibility = r.Trigger is "app" or "idle" ? Visibility.Visible : Visibility.Hidden };
-            var names = new List<string> { "Apagar as luzes" }; names.AddRange((_engine?.LightPresets ?? Array.Empty<LightPreset>()).Select(p => p.Name));
+            var arg = new TextBox { Width = 120, Text = r.Trigger == "idle" ? r.IdleMinutes.ToString() : r.App, Margin = new Thickness(0, 0, 10, 0), ToolTip = Loc.T("light.programa_ex_resolve_ou_minutos"), Visibility = r.Trigger is "app" or "idle" ? Visibility.Visible : Visibility.Hidden };
+            var names = new List<string> { Loc.T("light.apagar_as_luzes") }; names.AddRange((_engine?.LightPresets ?? Array.Empty<LightPreset>()).Select(p => p.Name));
             var preset = new ComboBox { ItemsSource = names, SelectedIndex = r.Preset == LightAutomation.LightsOff ? 0 : Math.Max(0, names.IndexOf(r.Preset)), MinWidth = 160, Margin = new Thickness(0, 0, 10, 0) };
             trig.SelectionChanged += (_, _) => { r.Trigger = LightAutomation.Triggers[Math.Max(0, trig.SelectedIndex)]; arg.Visibility = r.Trigger is "app" or "idle" ? Visibility.Visible : Visibility.Hidden; arg.Text = r.Trigger == "idle" ? r.IdleMinutes.ToString() : r.App; Save(); };
             arg.LostFocus += (_, _) => { if (r.Trigger == "idle") { if (int.TryParse(arg.Text, out var m)) r.IdleMinutes = Math.Clamp(m, 1, 240); arg.Text = r.IdleMinutes.ToString(); } else r.App = arg.Text.Trim(); Save(); };
             preset.SelectionChanged += (_, _) => { r.Preset = preset.SelectedIndex <= 0 ? LightAutomation.LightsOff : names[preset.SelectedIndex]; Save(); };
-            var del = Btn("Remover", () => { rules.Remove(r); Save(); BuildRules(); });
+            var del = Btn(Loc.T("light.remover"), () => { rules.Remove(r); Save(); BuildRules(); });
             var els = new UIElement[] { sw, trig, arg, preset, del };
             for (int i = 0; i < els.Length; i++) { Grid.SetColumn(els[i], i); row.Children.Add(els[i]); }
             _rulesBox.Children.Add(row);
@@ -385,7 +386,7 @@ public sealed class LightingPanel : StackPanel
 
     // ---------------- behaviour ----------------
 
-    private string SpeedText() => _draft.Kind == "fx" ? $"VELOCIDADE  {_draft.FxSpeed:0.##}×" : $"VELOCIDADE  {_draft.KbSpeed}";
+    private string SpeedText() => _draft.Kind == "fx" ? Loc.T("light.velocidade", (object)(_draft.FxSpeed)) : $"VELOCIDADE  {_draft.KbSpeed}";
 
     private EffectItem CurrentItem => _items.FirstOrDefault(i => i.Kind == _draft.Kind && (i.Kind == "static" || i.Id == _draft.Id)) ?? _items[0];
 
@@ -394,7 +395,7 @@ public sealed class LightingPanel : StackPanel
         _loading = true;
         var item = CurrentItem;
         _effect.SelectedItem = item;
-        _bright.Value = _draft.Brightness; _brightLbl.Text = $"BRILHO  {_draft.Brightness}%"; _view.Brightness = _draft.Brightness;
+        _bright.Value = _draft.Brightness; _brightLbl.Text = Loc.T("light.brilho", (object)(_draft.Brightness)); _view.Brightness = _draft.Brightness;
         _auto.IsOn = _draft.AutoColor;
         _direction.SelectedIndex = _draft.Direction == 2 ? 1 : 0;
         var typing = ZoneFx.CreateAll().Where(f => f.Group == ZoneFx.Typing).Select(f => f.Id).ToList();
@@ -412,7 +413,7 @@ public sealed class LightingPanel : StackPanel
         var it = CurrentItem;
         bool fx = it.Kind == "fx", builtin = it.Kind == "builtin", stat = it.Kind == "static";
         _colorBox.Visibility = stat || it.Colors > 0 || fx && it.Colors > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _paintTarget.ItemsSource = stat ? new[] { "Zonas marcadas" } : it.Colors >= 2 ? new[] { "Cor 1", "Cor 2" } : new[] { "Cor 1" };
+        _paintTarget.ItemsSource = stat ? new[] { Loc.T("light.zonas_marcadas_2") } : it.Colors >= 2 ? new[] { Loc.T("light.cor_1"), Loc.T("light.cor_2") } : new[] { Loc.T("light.cor_1") };
         _paintTarget.SelectedIndex = 0;
         bool movingColor = fx && it.Colors > 0 || builtin && it.Colors > 0;
         _auto.Visibility = fx && it.Colors > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -422,12 +423,12 @@ public sealed class LightingPanel : StackPanel
         _speedLbl.Text = SpeedText();
         _dirBox.Visibility = builtin && it.Id == "Wave" ? Visibility.Visible : Visibility.Collapsed;
         _overlayBox.Visibility = fx && !it.Keys && !it.Audio ? Visibility.Visible : Visibility.Collapsed;
-        _effectNote.Text = stat ? "Cada zona fica com a própria cor: clique nas teclas para marcar zonas e escolha a cor."
-            : builtin ? "Roda no próprio teclado, continua com o app fechado e não gasta processador. " + (it.Colors > 0 ? "Usa a cor 1." : "Usa cores do próprio firmware.") + " A prévia é aproximada."
-            : it.Audio ? "Acompanha o som que o computador está tocando (só o nível de cada faixa é lido, nada é gravado). Roda enquanto o app estiver aberto."
-            : it.Keys ? "Reage às teclas digitadas (só a zona de cada tecla é lida, nada é guardado). Roda enquanto o app estiver aberto."
-            : it.Id == SequenceFx.FxId ? "Toca em ordem os perfis de cor fixa salvos (precisa de pelo menos dois)."
-            : "Roda enquanto o app estiver aberto; o último quadro fica no teclado ao fechar.";
+        _effectNote.Text = stat ? Loc.T("light.cada_zona_fica_com_a")
+            : builtin ? Loc.T("light.roda_no_proprio_teclado_continua") + (it.Colors > 0 ? Loc.T("light.usa_a_cor_1") : Loc.T("light.usa_cores_do_proprio_firmware")) + Loc.T("light.a_previa_e_aproximada")
+            : it.Audio ? Loc.T("light.acompanha_o_som_que_o")
+            : it.Keys ? Loc.T("light.reage_as_teclas_digitadas_so")
+            : it.Id == SequenceFx.FxId ? Loc.T("light.toca_em_ordem_os_perfis")
+            : Loc.T("light.roda_enquanto_o_app_estiver");
         _loading = false;
     }
 
@@ -438,7 +439,7 @@ public sealed class LightingPanel : StackPanel
         if (it.Kind == "static")
         {
             var sel = _view.Selection;
-            if (sel.Count == 0) { _status.Text = "Marque pelo menos uma zona clicando nas teclas."; return; }
+            if (sel.Count == 0) { _status.Text = Loc.T("light.marque_pelo_menos_uma_zona"); return; }
             foreach (var z in sel) _draft.Zones[z] = hex;
             _draft.Color1 = _draft.Zones[0];
         }
@@ -458,19 +459,19 @@ public sealed class LightingPanel : StackPanel
     {
         if (_engine == null) return;
         var want = _draft.Clone();
-        _status.Text = _engine.LightOutput ? "Gravando no teclado..." : "Só prévia: o teclado não foi alterado.";
+        _status.Text = _engine.LightOutput ? Loc.T("light.gravando_no_teclado") : Loc.T("light.so_previa_o_teclado_nao");
         var problem = await Task.Run(() => _engine.ApplyLight(want));
         if (!_engine.LightOutput) return;
         _status.Text = problem == null
-            ? (want.Kind == "fx" ? "Aplicado: o app toca o efeito no teclado (cada atualização conferida pelo firmware)." : want.Kind == "static" ? "Aplicado. A leitura do firmware confirmou cores e brilho." : "Aplicado. A leitura confirmou cor, brilho, velocidade e direção; o efeito em si o firmware não informa: confira no teclado.")
-            : "Não confirmado: " + problem + ".";
+            ? (want.Kind == "fx" ? Loc.T("light.aplicado_o_app_toca_o") : want.Kind == "static" ? Loc.T("light.aplicado_a_leitura_do_firmware") : Loc.T("light.aplicado_a_leitura_confirmou_cor"))
+            : Loc.T("light.nao_confirmado") + problem + ".";
     }
 
     private async void RunAction(string working, Func<string?> action, string done)
     {
         _status.Text = working;
         var problem = await Task.Run(action);
-        _status.Text = problem == null ? done : "Não confirmado: " + problem + ".";
+        _status.Text = problem == null ? done : Loc.T("light.nao_confirmado") + problem + ".";
         if (problem == null && _engine != null) { _draft = _engine.Light.Clone(); LoadFromDraft(); }
     }
 
@@ -484,16 +485,16 @@ public sealed class LightingPanel : StackPanel
     private void SavePreset()
     {
         var err = _engine?.SaveLightPreset(_presetName.Text, _draft);
-        _status.Text = err ?? $"Perfil \"{_presetName.Text.Trim()}\" salvo.";
+        _status.Text = err ?? Loc.T("light.perfil_salvo", (object)(_presetName.Text.Trim()));
         if (err == null) { RefreshPresets(); BuildRules(); }
     }
 
     private void LoadPreset()
     {
         var p = _engine?.LightPresets.FirstOrDefault(x => x.Name == _presets.SelectedItem as string);
-        if (p == null) { _status.Text = "Escolha um perfil."; return; }
+        if (p == null) { _status.Text = Loc.T("light.escolha_um_perfil"); return; }
         _draft = p.Config.Clone(); LoadFromDraft(); Changed();
-        _status.Text = $"Perfil \"{p.Name}\" carregado.";
+        _status.Text = Loc.T("light.perfil_carregado", (object)(p.Name));
     }
 
     private void DeletePreset()
@@ -501,7 +502,7 @@ public sealed class LightingPanel : StackPanel
         if (_presets.SelectedItem is not string name) return;
         _engine?.DeleteLightPreset(name);
         RefreshPresets(); BuildRules();
-        _status.Text = $"Perfil \"{name}\" apagado.";
+        _status.Text = Loc.T("light.perfil_apagado", (object)(name));
     }
 
     // ---- live frames: only while the screen is actually visible ----

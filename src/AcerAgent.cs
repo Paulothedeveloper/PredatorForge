@@ -26,12 +26,12 @@ public static class AcerAgent
     /// <summary>On/off settings read and written as {"status": 0|1}.</summary>
     public static readonly IReadOnlyDictionary<string, string> Toggles = new Dictionary<string, string>
     {
-        ["LCD_OVERDRIVE"] = "LCD Overdrive",
-        ["BOOT_SOUND"] = "Som e animação de boot",
-        ["STICKY_KEY"] = "Teclas de aderência",
-        ["WIN_KEY"] = "Tecla Windows e menu",
-        ["BACKLIGHT_30S"] = "Apagar a luz do teclado após 30 s",
-        ["BATTERY_BOOST"] = "Battery Boost",
+        ["LCD_OVERDRIVE"] = Loc.T("agent.lcd_overdrive"),
+        ["BOOT_SOUND"] = Loc.T("agent.som_e_animacao_de_boot"),
+        ["STICKY_KEY"] = Loc.T("agent.teclas_de_aderencia"),
+        ["WIN_KEY"] = Loc.T("agent.tecla_windows_e_menu"),
+        ["BACKLIGHT_30S"] = Loc.T("agent.apagar_a_luz_do_teclado"),
+        ["BATTERY_BOOST"] = Loc.T("agent.battery_boost"),
     };
 
     /// <summary>Service version, or null when the service is not there (not an Acer, or stopped).</summary>

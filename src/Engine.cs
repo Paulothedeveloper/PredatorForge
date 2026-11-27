@@ -125,7 +125,7 @@ public sealed class Engine : IDisposable
         {
             if (_settings.FanMode == "Custom") SetFanCustom(_settings.CpuFanPct, _settings.GpuFanPct);
             else if (_settings.FanMode == "Curve") SelectFanProfile(_settings.FanProfile);
-            else SetFans(_settings.FanMode == "Turbo" ? AcerWmi.FanMode.Turbo : AcerWmi.FanMode.Auto);
+            else SetFans(_settings.FanMode == Loc.T("eng.turbo") ? AcerWmi.FanMode.Turbo : AcerWmi.FanMode.Auto);
         }
         catch { }
         try { if (_settings.BatteryLimiter) SetBatteryLimiter(true); } catch { }
@@ -152,17 +152,17 @@ public sealed class Engine : IDisposable
         {
             cpuT = _wmi!.CpuTempC; gpuT = _wmi.GpuTempC; cpuFan = _wmi.CpuFanRpm; gpuFan = _wmi.GpuFanRpm;
             profile = _wmi.GetProfile(); supported = _wmi.SupportedProfiles();
-            status = _guard!.Panicked ? "Ventoinha: Turbo de segurança (volta ao escolhido ao esfriar)"
-                   : FanKindNow == "Auto" ? "Ventoinha: Automático (segue o perfil)"
-                   : FanKindNow == "Turbo" ? "Ventoinha: Máximo"
-                   : FanKindNow == "Curve" ? $"Ventoinha: curva {_settings.FanProfile}" : "Ventoinha: Personalizado";
+            status = _guard!.Panicked ? Loc.T("eng.ventoinha_turbo_de_seguranca_volta")
+                   : FanKindNow == "Auto" ? Loc.T("eng.ventoinha_automatico_segue_o_perfil")
+                   : FanKindNow == Loc.T("eng.turbo") ? Loc.T("eng.ventoinha_maximo")
+                   : FanKindNow == "Curve" ? Loc.T("eng.ventoinha_curva", (object)(_settings.FanProfile)) : Loc.T("eng.ventoinha_personalizado");
         }
         else
         {
             var r = _sensors.Read();   // fallback de temperatura via LHM/thermal zone
             cpuT = (int)(r.CpuTemp ?? 0); gpuT = (int)(r.GpuTemp ?? gpu.Hotspot); cpuFan = 0; gpuFan = 0;
             supported = new List<AcerWmi.Profile>();
-            status = "Modo monitor (controle Acer indisponível neste PC)";
+            status = Loc.T("eng.modo_monitor_controle_acer_indisponivel");
         }
 
         bool driving = FanModeNow == AcerWmi.FanMode.Custom;
@@ -197,7 +197,7 @@ public sealed class Engine : IDisposable
     public void SetProfile(AcerWmi.Profile p)
     {
         if (!ControlAvailable) return;
-        Write("Perfil recusado pelo firmware", () => _guard!.SetProfile(p));
+        Write(Loc.T("eng.perfil_recusado_pelo_firmware"), () => _guard!.SetProfile(p));
         if (_writeError == "") { _settings.Profile = (int)p; _settings.Save(); }
         Refresh();
     }
@@ -211,8 +211,8 @@ public sealed class Engine : IDisposable
     {
         if (!ControlAvailable) return;
         _fanCurve!.Stop();
-        Write("Modo da ventoinha recusado pelo firmware", () => { if (m == AcerWmi.FanMode.Turbo) _guard!.RequestTurbo(); else _guard!.RequestAuto(); });
-        _settings.FanMode = m == AcerWmi.FanMode.Auto ? "Auto" : m == AcerWmi.FanMode.Turbo ? "Turbo" : "Custom";
+        Write(Loc.T("eng.modo_da_ventoinha_recusado_pelo"), () => { if (m == AcerWmi.FanMode.Turbo) _guard!.RequestTurbo(); else _guard!.RequestAuto(); });
+        _settings.FanMode = m == AcerWmi.FanMode.Auto ? "Auto" : m == AcerWmi.FanMode.Turbo ? Loc.T("eng.turbo") : "Custom";
         _settings.Save();
         Refresh();
     }
@@ -221,7 +221,7 @@ public sealed class Engine : IDisposable
     {
         if (!ControlAvailable) return;
         _fanCurve!.Stop();
-        Write("Velocidade recusada pelo firmware", () => _guard!.RequestCustom(cpuPct, gpuPct));
+        Write(Loc.T("eng.velocidade_recusada_pelo_firmware"), () => _guard!.RequestCustom(cpuPct, gpuPct));
         _settings.FanMode = "Custom"; _settings.CpuFanPct = cpuPct; _settings.GpuFanPct = gpuPct;
         _settings.Save();
         Refresh();
@@ -275,9 +275,9 @@ public sealed class Engine : IDisposable
     public string? CreateFanProfile(string name, string copyFrom)
     {
         name = name.Trim();
-        if (name.Length is 0 or > 24) return "O nome precisa ter de 1 a 24 caracteres.";
-        if (FindFanProfile(name) != null) return "Já existe um perfil com esse nome.";
-        if (_settings.FanProfiles.Count >= 12) return "Limite de 12 perfis: apague um para criar outro.";
+        if (name.Length is 0 or > 24) return Loc.T("eng.o_nome_precisa_ter_de");
+        if (FindFanProfile(name) != null) return Loc.T("eng.ja_existe_um_perfil_com");
+        if (_settings.FanProfiles.Count >= 12) return Loc.T("eng.limite_de_12_perfis_apague");
         var source = FindFanProfile(copyFrom) ?? _settings.FanProfiles[0];
         var clone = source.Clone(name);
         _settings.Edit(x => x.FanProfiles.Add(clone));
@@ -289,10 +289,10 @@ public sealed class Engine : IDisposable
     {
         newName = newName.Trim();
         var p = FindFanProfile(name);
-        if (p == null) return "Perfil não encontrado.";
-        if (p.BuiltIn) return "Perfis de fábrica não mudam de nome; duplique para ter um seu.";
-        if (newName.Length is 0 or > 24) return "O nome precisa ter de 1 a 24 caracteres.";
-        if (newName != name && FindFanProfile(newName) != null) return "Já existe um perfil com esse nome.";
+        if (p == null) return Loc.T("eng.perfil_nao_encontrado");
+        if (p.BuiltIn) return Loc.T("eng.perfis_de_fabrica_nao_mudam");
+        if (newName.Length is 0 or > 24) return Loc.T("eng.o_nome_precisa_ter_de");
+        if (newName != name && FindFanProfile(newName) != null) return Loc.T("eng.ja_existe_um_perfil_com");
         if (_settings.FanProfile == name) _settings.FanProfile = newName;
         p.Name = newName; _settings.Save();
         return null;
@@ -301,8 +301,8 @@ public sealed class Engine : IDisposable
     public string? DeleteFanProfile(string name)
     {
         var p = FindFanProfile(name);
-        if (p == null) return "Perfil não encontrado.";
-        if (p.BuiltIn) return "Perfis de fábrica não são apagados; use Restaurar para desfazer mudanças.";
+        if (p == null) return Loc.T("eng.perfil_nao_encontrado");
+        if (p.BuiltIn) return Loc.T("eng.perfis_de_fabrica_nao_sao");
         bool wasActive = _settings.FanProfile == name;
         _settings.Edit(x => x.FanProfiles.Remove(p));
         if (wasActive)
@@ -356,6 +356,7 @@ public sealed class Engine : IDisposable
     public bool StartupShowEnabled { get => _settings.StartupShow; set { _settings.StartupShow = value; _settings.Save(); } }
     public bool LightOnStart { get => _settings.LightOnStart; set { _settings.LightOnStart = value; _settings.Save(); } }
     public bool LightOutput => _settings.LightOutput;
+    public string Language { get => _settings.Language; set { _settings.Language = value; _settings.Save(); } }
     public string KeyboardLayoutName { get => _settings.KeyboardLayoutName; set { _settings.KeyboardLayoutName = value; _settings.Save(); } }
     /// <summary>For the proof tool: the colours of the last frame the keyboard accepted.</summary>
     public Rgb[] LightLastWritten() => _light.LastWritten();
@@ -396,8 +397,8 @@ public sealed class Engine : IDisposable
             ZoneFx? fx = c.Id == SequenceFx.FxId
                 ? new SequenceFx(_settings.Read(x => x.LightPresets.Where(p => p.Config.Kind == "static").Select(p => p.Config.Zones).ToList()))
                 : ZoneFx.Create(c.Id);
-            if (fx == null) return (null, null, settings, "efeito desconhecido");
-            if (fx is SequenceFx { FrameCount: < 2 }) return (null, null, settings, "salve pelo menos dois presets de cor fixa para montar a sequência");
+            if (fx == null) return (null, null, settings, Loc.T("eng.efeito_desconhecido"));
+            if (fx is SequenceFx { FrameCount: < 2 }) return (null, null, settings, Loc.T("eng.salve_pelo_menos_dois_presets"));
             var overlay = c.Overlay.Length > 0 && !fx.UsesKeys ? ZoneFx.Create(c.Overlay) : null;
             return (fx, overlay is { WorksAsOverlay: true } ? overlay : null, settings, null);
         }
@@ -466,8 +467,8 @@ public sealed class Engine : IDisposable
     /// </summary>
     public string? ApplyLight(LightConfig c, bool remember = true)
     {
-        if (!c.IsValid()) return "cor inválida";
-        if (_wmi == null) return "controle Acer indisponível neste PC";
+        if (!c.IsValid()) return Loc.T("eng.cor_invalida");
+        if (_wmi == null) return Loc.T("eng.controle_acer_indisponivel_neste_pc");
         if (!_settings.LightOutput && remember) { _settings.Light = c.Clone(); _settings.Save(); return null; }
         string? problem = null;
         try
@@ -562,7 +563,7 @@ public sealed class Engine : IDisposable
         if (outcome == _ruleOutcome) return;
         if (_ruleOutcome == Unset && outcome == null) { _ruleOutcome = null; return; }   // first look, no rule wants anything: nothing to undo
         _ruleOutcome = outcome;
-        LightAutomationNow = outcome == null ? "" : outcome == LightAutomation.LightsOff ? "Luzes apagadas" : outcome;
+        LightAutomationNow = outcome == null ? "" : outcome == LightAutomation.LightsOff ? Loc.T("eng.luzes_apagadas") : outcome;
         if (outcome == null) { ApplyLight(_settings.Light); return; }   // no rule wants anything: the user's own choice is back
         if (outcome == LightAutomation.LightsOff) { ApplyLight(new LightConfig { Kind = "static", Zones = (string[])Dark.Clone(), Brightness = _settings.Light.Brightness }, remember: false); return; }
         var preset = _settings.Read(x => x.LightPresets.FirstOrDefault(p => p.Name == outcome)?.Config.Clone());
@@ -573,13 +574,13 @@ public sealed class Engine : IDisposable
     public string? SaveLightPreset(string name, LightConfig c)
     {
         name = name.Trim();
-        if (name.Length is 0 or > 24) return "O nome precisa ter de 1 a 24 caracteres.";
-        if (!c.IsValid()) return "cor inválida";
+        if (name.Length is 0 or > 24) return Loc.T("eng.o_nome_precisa_ter_de");
+        if (!c.IsValid()) return Loc.T("eng.cor_invalida");
         string? refused = _settings.Read(x =>
         {
             var existing = x.LightPresets.FirstOrDefault(p => p.Name == name);
             if (existing != null) existing.Config = c.Clone();
-            else if (x.LightPresets.Count >= 24) return "Limite de 24 presets: apague um para salvar outro.";
+            else if (x.LightPresets.Count >= 24) return Loc.T("eng.limite_de_24_presets_apague");
             else x.LightPresets.Add(new LightPreset { Name = name, Config = c.Clone() });
             return null;
         });

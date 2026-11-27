@@ -31,13 +31,54 @@ public partial class MainWindow : Window
     private static readonly Brush MutedB = new SolidColorBrush(Color.FromRgb(0x9C, 0x95, 0x88));
     private static readonly Brush GridB = new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
 
-    private static readonly Dictionary<AcerWmi.Profile, string> ProfileLabels = new()
+    private static string FanLabel(AcerWmi.FanMode m) => m == AcerWmi.FanMode.Auto ? Loc.T("win.automatico") : m == AcerWmi.FanMode.Turbo ? Loc.T("win.turbo") : Loc.T("win.personalizado");
+
+    // ---- language: the selector in Settings, and what is built in code is rebuilt when it changes ----
+    private bool _langInit;
+    private void FillLanguages()
     {
-        [AcerWmi.Profile.Quiet] = "Silencioso",
-        [AcerWmi.Profile.Balanced] = "Equilibrado",
-        [AcerWmi.Profile.Performance] = "Performance",
-        [AcerWmi.Profile.Turbo] = "Turbo",
-        [AcerWmi.Profile.Eco] = "Eco",
+        _langInit = true;
+        var items = new List<string> { Loc.T("lang.auto") + "  [" + Loc.T("lang.detected", (object)Loc.Languages.First(l => l.Code == Loc.Detect(System.Globalization.CultureInfo.InstalledUICulture)).Name) + "]" };
+        items.AddRange(Loc.Languages.Select(l => l.Name));
+        LangBox.ItemsSource = items;
+        string saved = _engine?.Language ?? "";
+        int idx = saved == "" ? 0 : Array.FindIndex(Loc.Languages, l => l.Code == saved) + 1;
+        LangBox.SelectedIndex = Math.Max(0, idx);
+        _langInit = false;
+    }
+
+    private void LangBox_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_langInit || LangBox.SelectedIndex < 0) return;
+        string code = LangBox.SelectedIndex == 0 ? "" : Loc.Languages[LangBox.SelectedIndex - 1].Code;
+        if (_engine != null) _engine.Language = code;
+        Loc.Set(code);   // live: XAML follows by binding; RefreshLanguage rebuilds what is made in code
+    }
+
+    private void RefreshLanguage()
+    {
+        foreach (var (btn, p) in _profileBtns) btn.Content = ProfileLabel(p);
+        foreach (var (btn, m) in _fanBtns) btn.Content = FanLabel(m);
+        if (_lightBuilt && LightZones.Children.Count > 0 && (_engine == null || _engine.ControlAvailable))
+        {
+            LightZones.Children.Clear();
+            LightZones.Children.Add(new LightingPanel(_engine, this));
+        }
+        if (_sysBuilt) { AgentList.Children.Clear(); AgentReadOnlyList.Children.Clear(); _sysBuilt = false; BuildSystemPanel(); }
+        if (_engine?.SettingsProblem is { } problem) SettingsBannerText.Text = problem + Loc.T("win.o_arquivo_continua_como_estava");
+        if (_engine != null) try { Apply(_engine.Latest); } catch { }
+        FillLanguages();
+        DrawGraph(); DrawCurve();
+    }
+
+    private static string ProfileLabel(AcerWmi.Profile p) => p switch
+    {
+        AcerWmi.Profile.Quiet => Loc.T("win.silencioso"),
+        AcerWmi.Profile.Balanced => Loc.T("win.equilibrado"),
+        AcerWmi.Profile.Performance => Loc.T("win.performance"),
+        AcerWmi.Profile.Turbo => Loc.T("win.turbo"),
+        AcerWmi.Profile.Eco => Loc.T("win.eco"),
+        _ => p.ToString(),
     };
 
     public MainWindow(Engine? engine = null, Snapshot? demo = null, string? startPanel = null, List<SensorGroup>? demoSensors = null)
@@ -46,6 +87,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         StartupTrace.Mark("MainWindow: InitializeComponent done");
         _shownPanel = PanelDash;
+        Loc.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshLanguage));
         _engine = engine;
         if (demoSensors != null) SensorsList.ItemsSource = demoSensors;
 
@@ -55,7 +97,7 @@ public partial class MainWindow : Window
         var seg = (Style)FindResource("Seg");
         foreach (var p in supported)
         {
-            var b = new ToggleButton { Content = ProfileLabels.GetValueOrDefault(p, p.ToString()), Style = seg };
+            var b = new ToggleButton { Content = ProfileLabel(p), Style = seg };
             var prof = p;
             b.Click += (_, _) => { CheckOnly(_profileBtns, b); _engine?.SetProfile(prof); };
             _profileBtns.Add((b, p));
@@ -64,7 +106,7 @@ public partial class MainWindow : Window
 
         foreach (var (label, mode) in new[]
         {
-            ("Automático", AcerWmi.FanMode.Auto), ("Turbo", AcerWmi.FanMode.Turbo), ("Personalizado", AcerWmi.FanMode.Custom)
+            (FanLabel(AcerWmi.FanMode.Auto), AcerWmi.FanMode.Auto), (FanLabel(AcerWmi.FanMode.Turbo), AcerWmi.FanMode.Turbo), (FanLabel(AcerWmi.FanMode.Custom), AcerWmi.FanMode.Custom)
         })
         {
             var b = new ToggleButton { Content = label, Style = seg };
@@ -92,15 +134,16 @@ public partial class MainWindow : Window
             PresetPanel.Children.Add(b);
         }
 
-        CpuFanSlider.ValueChanged += (_, _) => CpuSliderLbl.Text = $"CPU  {(int)CpuFanSlider.Value}%";
-        GpuFanSlider.ValueChanged += (_, _) => GpuSliderLbl.Text = $"GPU  {(int)GpuFanSlider.Value}%";
+        CpuFanSlider.ValueChanged += (_, _) => CpuSliderLbl.Text = Loc.T("win.cpu", (object)((int)CpuFanSlider.Value));
+        GpuFanSlider.ValueChanged += (_, _) => GpuSliderLbl.Text = Loc.T("win.gpu", (object)((int)GpuFanSlider.Value));
 
         if (engine?.SettingsProblem is { } problem)
         {
-            SettingsBannerText.Text = problem + " O arquivo continua como estava; corrija-o ou apague-o para voltar a salvar.";
+            SettingsBannerText.Text = problem + Loc.T("win.o_arquivo_continua_como_estava");
             SettingsBanner.Visibility = Visibility.Visible;
         }
 
+        FillLanguages();
         StartupTrace.Mark("MainWindow: controls built");
         IsVisibleChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
         StateChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
@@ -138,7 +181,7 @@ public partial class MainWindow : Window
 
     private bool _starting;
     /// <summary>While the engine does its start-up firmware work the sidebar says so (the window is already usable).</summary>
-    public void SetStarting(bool on) { _starting = on; if (on) SideStatus.Text = "iniciando: lendo o firmware..."; }
+    public void SetStarting(bool on) { _starting = on; if (on) SideStatus.Text = Loc.T("win.iniciando_lendo_o_firmware"); }
 
     private void Apply(Snapshot s)
     {
@@ -152,8 +195,8 @@ public partial class MainWindow : Window
         _cpuFanTw!.To(s.CpuFan); _gpuFanTw!.To(s.GpuFan);
         LiveMotion.ColorTo(_cpuHeat!, LiveMotion.HeatColor(s.CpuTemp));   // the band of the heat ruler, 250 ms between bands
         LiveMotion.ColorTo(_gpuHeat!, LiveMotion.HeatColor(s.GpuTemp));
-        CpuSubTxt.Text = "Barra: carga do processador.";
-        GpuSubTxt.Text = s.GpuHotspot > 0 ? $"{s.GpuClock} MHz   ·   ponto mais quente {s.GpuHotspot} °C" : $"{s.GpuClock} MHz";
+        CpuSubTxt.Text = Loc.T("win.barra_carga_do_processador");
+        GpuSubTxt.Text = s.GpuHotspot > 0 ? Loc.T("win.mhz_ponto_mais_quente_c", (object)(s.GpuClock), (object)(s.GpuHotspot)) : $"{s.GpuClock} MHz";
 
         Push(_cpuHist, s.CpuTemp); Push(_gpuHist, s.GpuTemp);
         Push(_cpuLoadHist, s.CpuLoad); Push(_gpuLoadHist, s.GpuLoad);
@@ -167,10 +210,10 @@ public partial class MainWindow : Window
         BrainChk.IsChecked = s.BrainOn;
         if (s.BatteryLimiter is { } lim) BatteryChk.IsChecked = lim;
 
-        string fanLabel = s.CpuFanMode == AcerWmi.FanMode.Auto ? "Automático"
-                        : s.CpuFanMode == AcerWmi.FanMode.Turbo ? "Turbo" : "Personalizado";
-        string batStr = s.Battery < 0 ? "na tomada" : $"{s.Battery}%";
-        DashProfileTxt.Text = ProfileLabels.GetValueOrDefault(s.Profile, s.Profile.ToString());
+        string fanLabel = s.CpuFanMode == AcerWmi.FanMode.Auto ? Loc.T("win.automatico")
+                        : s.CpuFanMode == AcerWmi.FanMode.Turbo ? Loc.T("win.turbo") : Loc.T("win.personalizado");
+        string batStr = s.Battery < 0 ? Loc.T("win.na_tomada") : $"{s.Battery}%";
+        DashProfileTxt.Text = ProfileLabel(s.Profile);
         DashFanTxt.Text = fanLabel;
         DashBatteryTxt.Text = batStr;
         BatteryBigTxt.Text = batStr;
@@ -213,7 +256,7 @@ public partial class MainWindow : Window
         if (groups == null) return;
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            FileName = "predatorforge-sensores.csv", Filter = "CSV (*.csv)|*.csv", DefaultExt = ".csv",
+            FileName = "predatorforge-sensores.csv", Filter = Loc.T("win.csv_csv_csv"), DefaultExt = ".csv",
         };
         if (dlg.ShowDialog() != true) return;
         var sb = new System.Text.StringBuilder("Grupo;Tipo;Sensor;Atual;Min;Max\r\n");
@@ -407,7 +450,7 @@ public partial class MainWindow : Window
             _ = Task.Run(() => { try { return (bool?)Autostart.IsEnabled(); } catch { return null; } }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { _settingsInit = true; AutostartChk.IsChecked = t.Result; _settingsInit = false; })));   // schtasks.exe: not on the UI thread
             ClosePsChk.IsChecked = _engine?.ClosePredatorSenseOn ?? true;
             ClosePsChk.IsEnabled = _engine != null;
-            try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = $"PredatorForge v{v?.Major}.{v?.Minor}.{v?.Build}"; } catch { }
+            try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = Loc.T("win.predatorforge_v", (object)(v?.Major), (object)(v?.Minor), (object)(v?.Build)); } catch { }
             _settingsInit = false;
         }
 
@@ -452,9 +495,9 @@ public partial class MainWindow : Window
     private bool _lightBuilt;
     private static readonly (string name, byte r, byte g, byte b)[] _swatches =
     {
-        ("Brasa", 242, 84, 45), ("Branco", 255, 255, 255), ("Vermelho", 255, 0, 0), ("Amarelo", 255, 200, 0),
-        ("Verde", 0, 255, 0), ("Ciano", 0, 255, 255), ("Azul", 0, 80, 255), ("Roxo", 160, 0, 255),
-        ("Rosa", 255, 0, 160), ("Apagar", 0, 0, 0),
+        (Loc.T("win.brasa"), 242, 84, 45), ("Branco", 255, 255, 255), (Loc.T("win.vermelho"), 255, 0, 0), (Loc.T("win.amarelo"), 255, 200, 0),
+        (Loc.T("win.verde"), 0, 255, 0), (Loc.T("win.ciano"), 0, 255, 255), (Loc.T("win.azul"), 0, 80, 255), (Loc.T("win.roxo"), 160, 0, 255),
+        (Loc.T("win.rosa"), 255, 0, 160), (Loc.T("win.apagar"), 0, 0, 0),
     };
 
     private async void BuildLightPanel()
@@ -475,7 +518,7 @@ public partial class MainWindow : Window
         LightFallback.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
         if (!has) return;
 
-        LightStatus.Text = $"{la!.LampCount} zonas · {la.LampArrayKind}";
+        LightStatus.Text = Loc.T("win.zonas", (object)(la!.LampCount), (object)(la.LampArrayKind));
         SwatchPanel.Children.Clear();
         foreach (var sw in _swatches)
         {

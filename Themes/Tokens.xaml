@@ -49,7 +49,7 @@
     <SolidColorBrush x:Key="T.bevel-light" Color="{StaticResource C.bevel-light}"/>
 
     <!-- tipo -->
-    <FontFamily x:Key="T.font">/PredatorForge;component/Fonts/#Chakra Petch</FontFamily>
+    <FontFamily x:Key="T.font">/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI</FontFamily>
     <sys:Double x:Key="T.t-display">40</sys:Double>
     <sys:Double x:Key="T.t-title">28</sys:Double>
     <sys:Double x:Key="T.t-head">18</sys:Double>

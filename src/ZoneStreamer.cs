@@ -120,7 +120,7 @@ public sealed class ZoneStreamer : IDisposable
                     if (!audio) { _audio?.Dispose(); _audio = null; }
                     if (keys && _keys == null) { _keys = hook; hook = null; }
                     if (!keys) { _keys?.Dispose(); _keys = null; }
-                    Status = audio && _audio == null ? "Sem captura de som: o efeito fica parado." : "";
+                    Status = audio && _audio == null ? Loc.T("stream.sem_captura_de_som_o") : "";
                 }
             }
             hook?.Dispose();   // another Play got there first, the effect no longer needs it, or it was stopped
@@ -199,12 +199,12 @@ public sealed class ZoneStreamer : IDisposable
                 if (ok)
                 {
                     sent = (Rgb[])frame.Clone(); sentAt = ms; FramesSent++; LastWriteMs = watch.ElapsedMilliseconds;
-                    if (!(fx.UsesAudio && audio == null)) Status = $"Tocando nas 4 zonas ({LastWriteMs} ms por atualização)";
+                    if (!(fx.UsesAudio && audio == null)) Status = Loc.T("stream.tocando_nas_4_zonas_ms", (object)(LastWriteMs));
                 }
                 else
                 {
                     sent = null; retryAt = ms + RetryAfterFailureMs;
-                    Status = "O teclado recusou a atualização; nova tentativa em 3 s.";
+                    Status = Loc.T("stream.o_teclado_recusou_a_atualizacao");
                 }
             }
         }

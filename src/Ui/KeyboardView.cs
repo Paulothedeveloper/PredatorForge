@@ -307,7 +307,7 @@ public sealed class KeyboardView : FrameworkElement
             double x0 = z == 0 ? 0 : KeyboardLayout.ZoneStarts[z - 1], x1 = z == 3 ? _layout.Width : KeyboardLayout.ZoneStarts[z];
             var bar = new Rect(ox + x0 * k + 2, top, (x1 - x0) * k - 4, 6);
             dc.DrawRectangle(_barBrush[z], null, bar);
-            var ft = new FormattedText($"ZONA {z + 1}", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, _face, 11, _selected[z] ? accent : Tok.B("muted"), dpi);
+            var ft = new FormattedText(Loc.T("kb.zone_n", (object)(z + 1)), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, _face, 11, _selected[z] ? accent : Tok.B("muted"), dpi);
             dc.DrawText(ft, new Point(bar.X + (bar.Width - ft.Width) / 2, top + 8));
         }
         _drawn = true;

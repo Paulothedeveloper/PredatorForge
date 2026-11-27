@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:PredatorForge"
-        Title="PredatorForge" Icon="/predatorforge.ico" Height="760" Width="1080"
+        Title="{local:T main.predatorforge}" Icon="/predatorforge.ico" Height="760" Width="1080"
         WindowStartupLocation="CenterScreen" MinHeight="620" MinWidth="1000"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
-        Background="#121110" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch" FontWeight="Medium"
+        Background="#121110" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI" FontWeight="Medium"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType">
 
@@ -30,7 +30,7 @@
         <SolidColorBrush x:Key="Accent" Color="#F2542D"/>
         <!-- segunda serie dos graficos: papel, para a Brasa continuar sendo a unica cor forte -->
         <SolidColorBrush x:Key="Cool" Color="#ECE6DA"/>
-        <FontFamily x:Key="Display">/PredatorForge;component/Fonts/#Chakra Petch</FontFamily>
+        <FontFamily x:Key="Display">/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI</FontFamily>
 
         <Style x:Key="Tile" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Card}"/>
@@ -275,22 +275,22 @@
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,30,0,30">
                     <Path Width="30" Height="30" Stretch="Uniform" Fill="{StaticResource Accent}" VerticalAlignment="Center"
                           Data="F0 M128.0 24.0 L218.1 76.0 L218.1 180.0 L128.0 232.0 L37.9 180.0 L37.9 76.0 Z M147.1 117.0 A60 60 0 0 1 193.4 118.8 A66 66 0 0 1 168.6 180.0 A44 44 0 0 0 147.1 139.0 A22 22 0 0 0 147.1 117.0 Z M128.0 150.0 A60 60 0 0 1 103.3 189.2 A66 66 0 0 1 62.6 137.2 A44 44 0 0 0 108.9 139.0 A22 22 0 0 0 128.0 150.0 Z M108.9 117.0 A60 60 0 0 1 87.4 76.0 A66 66 0 0 1 152.7 66.8 A44 44 0 0 0 128.0 106.0 A22 22 0 0 0 108.9 117.0 Z"/>
-                    <TextBlock Text="PREDATORFORGE" Foreground="{StaticResource Fg}" FontSize="15" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{local:T main.predatorforge_2}" Foreground="{StaticResource Fg}" FontSize="15" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Top">
-                    <ToggleButton x:Name="NavDash" Style="{StaticResource Nav}" Content="PAINEL" Tag="Dash" Click="Nav_Click" IsChecked="True"/>
-                    <ToggleButton x:Name="NavSensors" Style="{StaticResource Nav}" Content="SENSORES" Tag="Sensors" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavFans" Style="{StaticResource Nav}" Content="VENTOINHAS" Tag="Fans" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavBattery" Style="{StaticResource Nav}" Content="BATERIA" Tag="Battery" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavLight" Style="{StaticResource Nav}" Content="ILUMINAÇÃO" Tag="Light" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavSystem" Style="{StaticResource Nav}" Content="SISTEMA" Tag="System" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavSettings" Style="{StaticResource Nav}" Content="AJUSTES" Tag="Settings" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavDash" Style="{StaticResource Nav}" Content="{local:T main.painel}" Tag="Dash" Click="Nav_Click" IsChecked="True"/>
+                    <ToggleButton x:Name="NavSensors" Style="{StaticResource Nav}" Content="{local:T main.sensores}" Tag="Sensors" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavFans" Style="{StaticResource Nav}" Content="{local:T main.ventoinhas}" Tag="Fans" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavBattery" Style="{StaticResource Nav}" Content="{local:T main.bateria}" Tag="Battery" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavLight" Style="{StaticResource Nav}" Content="{local:T main.iluminacao}" Tag="Light" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavSystem" Style="{StaticResource Nav}" Content="{local:T main.sistema}" Tag="System" Click="Nav_Click"/>
+                    <ToggleButton x:Name="NavSettings" Style="{StaticResource Nav}" Content="{local:T main.ajustes}" Tag="Settings" Click="Nav_Click"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="22,0,14,20">
-                    <TextBlock x:Name="SideStatus" Text="pronto" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
-                    <TextBlock Text="Helios Neo 16 · PHN16-72" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="SideStatus" Text="{local:T main.pronto}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                    <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -306,13 +306,13 @@
             <!-- PAINEL -->
             <ScrollViewer x:Name="PanelDash" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                <StackPanel><TextBlock Text="PREDATORFORGE / VISÃO GERAL" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="PAINEL"/></TextBlock></StackPanel>
+                <StackPanel><TextBlock Text="{local:T main.predatorforge_visao_geral}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.painel}"/></TextBlock></StackPanel>
                 <Grid Margin="0,0,0,20">
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
 
                     <local:TileBorder Grid.Column="0" Style="{StaticResource Tile}">
                         <StackPanel>
-                            <TextBlock Text="CPU · i9-14900HX" Style="{StaticResource TileTitle}"/>
+                            <TextBlock Text="{local:T main.cpu_i9_14900hx}" Style="{StaticResource TileTitle}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,20,0,16">
                                 <Grid Width="156" Height="156">
                                     <Ellipse Stroke="{StaticResource Stroke}" StrokeThickness="2" StrokeDashArray="3 3"/>
@@ -324,9 +324,9 @@
                                     </StackPanel>
                                 </Grid>
                                 <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Carga" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock Text="{local:T main.carga}" Foreground="{StaticResource Muted}" FontSize="13"/>
                                     <TextBlock x:Name="CpuLoadTxt" Text="-- %" Style="{StaticResource Num}" Margin="0,0,0,12"/>
-                                    <TextBlock Text="Ventoinha CPU" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock Text="{local:T main.ventoinha_cpu}" Foreground="{StaticResource Muted}" FontSize="13"/>
                                     <TextBlock x:Name="CpuFanTxt" Text="-- rpm" Style="{StaticResource Num}"/>
                                 </StackPanel>
                             </StackPanel>
@@ -341,7 +341,7 @@
 
                     <local:TileBorder Grid.Column="2" Style="{StaticResource Tile}">
                         <StackPanel>
-                            <TextBlock Text="GPU · RTX 4070" Style="{StaticResource TileTitle}"/>
+                            <TextBlock Text="{local:T main.gpu_rtx_4070}" Style="{StaticResource TileTitle}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,20,0,16">
                                 <Grid Width="156" Height="156">
                                     <Ellipse Stroke="{StaticResource Stroke}" StrokeThickness="2" StrokeDashArray="3 3"/>
@@ -353,9 +353,9 @@
                                     </StackPanel>
                                 </Grid>
                                 <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Carga" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock Text="{local:T main.carga}" Foreground="{StaticResource Muted}" FontSize="13"/>
                                     <TextBlock x:Name="GpuLoadTxt" Text="-- %" Style="{StaticResource Num}" Margin="0,0,0,12"/>
-                                    <TextBlock Text="Ventoinha GPU" Foreground="{StaticResource Muted}" FontSize="13"/>
+                                    <TextBlock Text="{local:T main.ventoinha_gpu}" Foreground="{StaticResource Muted}" FontSize="13"/>
                                     <TextBlock x:Name="GpuFanTxt" Text="-- rpm" Style="{StaticResource Num}"/>
                                 </StackPanel>
                             </StackPanel>
@@ -372,15 +372,15 @@
                 <local:TileBorder Style="{StaticResource Tile}">
                     <StackPanel Orientation="Horizontal">
                         <StackPanel Margin="0,0,40,0">
-                            <TextBlock Text="PERFIL ATIVO" Style="{StaticResource Lbl}"/>
+                            <TextBlock Text="{local:T main.perfil_ativo}" Style="{StaticResource Lbl}"/>
                             <TextBlock x:Name="DashProfileTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,40,0">
-                            <TextBlock Text="VENTOINHA" Style="{StaticResource Lbl}"/>
+                            <TextBlock Text="{local:T main.ventoinha}" Style="{StaticResource Lbl}"/>
                             <TextBlock x:Name="DashFanTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Text="BATERIA" Style="{StaticResource Lbl}"/>
+                            <TextBlock Text="{local:T main.bateria}" Style="{StaticResource Lbl}"/>
                             <TextBlock x:Name="DashBatteryTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                     </StackPanel>
@@ -389,15 +389,15 @@
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                <TextBlock x:Name="GraphTitle" Text="HISTÓRICO" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                <ToggleButton x:Name="GraphTempBtn" Content="Temperatura" Style="{StaticResource Seg}" IsChecked="True" Click="GraphMode_Click" Tag="temp" FontSize="11" Padding="10,5"/>
-                                <ToggleButton x:Name="GraphLoadBtn" Content="Carga" Style="{StaticResource Seg}" Click="GraphMode_Click" Tag="load" FontSize="11" Padding="10,5"/>
+                                <TextBlock x:Name="GraphTitle" Text="{local:T main.historico}" Style="{StaticResource Lbl}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <ToggleButton x:Name="GraphTempBtn" Content="{local:T main.temperatura}" Style="{StaticResource Seg}" IsChecked="True" Click="GraphMode_Click" Tag="temp" FontSize="11" Padding="10,5"/>
+                                <ToggleButton x:Name="GraphLoadBtn" Content="{local:T main.carga}" Style="{StaticResource Seg}" Click="GraphMode_Click" Tag="load" FontSize="11" Padding="10,5"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Ellipse Width="9" Height="9" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
-                                <TextBlock Text="CPU" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,16,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{local:T main.cpu}" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,16,0" VerticalAlignment="Center"/>
                                 <Ellipse Width="9" Height="9" Fill="{StaticResource Cool}" VerticalAlignment="Center"/>
-                                <TextBlock Text="GPU" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{local:T main.gpu}" Foreground="{StaticResource Muted}" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
                         <Canvas x:Name="GraphCanvas" Height="170" Background="Transparent" ClipToBounds="True" SizeChanged="Graph_SizeChanged"/>
@@ -409,24 +409,24 @@
             <!-- VENTOINHAS -->
             <ScrollViewer x:Name="PanelFans" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                <StackPanel><TextBlock Text="PREDATORFORGE / PERFIL E REFRIGERAÇÃO" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="VENTOINHAS"/></TextBlock></StackPanel>
-                <TextBlock Text="PERFIL TÉRMICO" Style="{StaticResource SectionTitle}"/>
+                <StackPanel><TextBlock Text="{local:T main.predatorforge_perfil_e_refrigeracao}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.ventoinhas}"/></TextBlock></StackPanel>
+                <TextBlock Text="{local:T main.perfil_termico}" Style="{StaticResource SectionTitle}"/>
                 <WrapPanel x:Name="ProfilePanel" Margin="0,0,0,16"/>
-                <TextBlock Text="MODO DA VENTOINHA" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="{local:T main.modo_da_ventoinha}" Style="{StaticResource SectionTitle}"/>
                 <WrapPanel x:Name="FanPanel"/>
                 <local:TileBorder x:Name="AutoNotePanel" Style="{StaticResource Tile}" Margin="0,10,0,0" Visibility="Collapsed">
                     <StackPanel>
-                        <TextBlock Text="COMO O RUÍDO FUNCIONA" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <TextBlock Text="{local:T main.como_o_ruido_funciona}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
-                                   Text="Automático segue o perfil térmico acima. Para mais silêncio, escolha Silencioso ou Eco no perfil. O firmware da Acer impõe um piso de rotação (cerca de 4100 rpm neste modelo) e nenhum app baixa além disso. Use Personalizado só para forçar mais resfriamento, acima do piso."/>
+                                   Text="{local:T main.automatico_segue_o_perfil_termico}"/>
                     </StackPanel>
                 </local:TileBorder>
                 <StackPanel x:Name="CurvePresetPanel" Margin="0,8,0,0" Visibility="Collapsed">
-                    <TextBlock Text="CURVA (silencioso ← → resfriamento)" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{local:T main.curva_silencioso_resfriamento}" Style="{StaticResource SectionTitle}"/>
                     <WrapPanel x:Name="PresetPanel"/>
                     <local:TileBorder Style="{StaticResource Tile}" Margin="0,10,0,0">
                         <StackPanel>
-                            <TextBlock Text="EDITOR DA CURVA (arraste os pontos · temperatura → rotação %)" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{local:T main.editor_da_curva_arraste_os}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                             <Canvas x:Name="CurveCanvas" Height="180" Background="Transparent" ClipToBounds="True"
                                     MouseLeftButtonDown="Curve_Down" MouseMove="Curve_Move" MouseLeftButtonUp="Curve_Up" SizeChanged="Curve_SizeChanged"/>
                         </StackPanel>
@@ -436,14 +436,14 @@
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock x:Name="CpuSliderLbl" Text="CPU  50%" Style="{StaticResource Lbl}"/>
+                            <TextBlock x:Name="CpuSliderLbl" Text="{local:T main.cpu_50}" Style="{StaticResource Lbl}"/>
                             <Slider x:Name="CpuFanSlider" Minimum="20" Maximum="100" Value="50" Margin="0,6,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock x:Name="GpuSliderLbl" Text="GPU  50%" Style="{StaticResource Lbl}"/>
+                            <TextBlock x:Name="GpuSliderLbl" Text="{local:T main.gpu_50}" Style="{StaticResource Lbl}"/>
                             <Slider x:Name="GpuFanSlider" Minimum="20" Maximum="100" Value="50" Margin="0,6,0,0"/>
                         </StackPanel>
-                        <Button Grid.Column="4" Style="{StaticResource PrimaryBtn}" Content="Aplicar" VerticalAlignment="Bottom" Click="ApplyCustomFan"/>
+                        <Button Grid.Column="4" Style="{StaticResource PrimaryBtn}" Content="{local:T main.aplicar}" VerticalAlignment="Bottom" Click="ApplyCustomFan"/>
                     </Grid>
                 </local:TileBorder>
             </StackPanel>
@@ -451,23 +451,23 @@
 
             <!-- BATERIA -->
             <StackPanel x:Name="PanelBattery" Visibility="Collapsed" Margin="0,0,14,0">
-                <StackPanel><TextBlock Text="PREDATORFORGE / CARGA E SAÚDE" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="BATERIA"/></TextBlock></StackPanel>
+                <StackPanel><TextBlock Text="{local:T main.predatorforge_carga_e_saude}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.bateria}"/></TextBlock></StackPanel>
                 <local:TileBorder Style="{StaticResource Tile}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="CARGA" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{local:T main.carga_2}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="BatteryBigTxt" Text="--" Foreground="{StaticResource Fg}" FontSize="26" FontWeight="Bold" Margin="14,0,0,0"/>
                         </StackPanel>
                         <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,12"/>
-                        <CheckBox x:Name="BatteryChk" Content="Limitar carga a 80% (preserva a saúde da bateria)" Foreground="{StaticResource Fg}"
+                        <CheckBox x:Name="BatteryChk" Content="{local:T main.limitar_carga_a_80_preserva}" Foreground="{StaticResource Fg}"
                                   Checked="Battery_Toggle" Unchecked="Battery_Toggle"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Mantém a carga em ~80% para prolongar a vida útil quando o notebook fica muito tempo na tomada."/>
+                                   Text="{local:T main.mantem_a_carga_em_80}"/>
                     </StackPanel>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="SAÚDE DA BATERIA" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <TextBlock Text="{local:T main.saude_da_bateria}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                         <ItemsControl x:Name="BatteryStatsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -485,7 +485,7 @@
             <!-- ILUMINACAO -->
             <ScrollViewer x:Name="PanelLight" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                    <StackPanel><TextBlock Text="PREDATORFORGE / QUATRO ZONAS" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="ILUMINAÇÃO"/></TextBlock></StackPanel>
+                    <StackPanel><TextBlock Text="{local:T main.predatorforge_quatro_zonas}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.iluminacao}"/></TextBlock></StackPanel>
 
                     <!-- teclado de 4 zonas pelo firmware Acer (provado no PHN16-72) -->
                     <StackPanel x:Name="LightZones" Visibility="Collapsed"/>
@@ -493,17 +493,17 @@
                     <!-- outros modelos: LampArray do Windows, quando o teclado expoe o padrao -->
                     <local:TileBorder x:Name="LightSwatches" Style="{StaticResource Tile}" Margin="0,0,0,14" Visibility="Collapsed">
                         <StackPanel>
-                            <TextBlock Text="COR DO TECLADO" Style="{StaticResource Lbl}" Margin="0,0,0,10"/>
+                            <TextBlock Text="{local:T main.cor_do_teclado}" Style="{StaticResource Lbl}" Margin="0,0,0,10"/>
                             <WrapPanel x:Name="SwatchPanel"/>
                             <TextBlock x:Name="LightStatus" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,10,0,0"/>
                         </StackPanel>
                     </local:TileBorder>
                     <local:TileBorder x:Name="LightFallback" Style="{StaticResource Tile}" Margin="0,0,0,14" Visibility="Collapsed">
                         <StackPanel>
-                            <TextBlock Text="SEM CONTROLE DE LUZ NESTE PC" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{local:T main.sem_controle_de_luz_neste}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
                             <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap"
-                                       Text="O firmware de controle da Acer não respondeu e o teclado não expõe o padrão de iluminação do Windows (LampArray). Use o aplicativo do fabricante para a cor do teclado."/>
-                            <Button x:Name="OpenPredatorBtn" Content="Abrir PredatorSense" Style="{StaticResource Ghost}" Click="OpenPredator_Click"
+                                       Text="{local:T main.o_firmware_de_controle_da}"/>
+                            <Button x:Name="OpenPredatorBtn" Content="{local:T main.abrir_predatorsense}" Style="{StaticResource Ghost}" Click="OpenPredator_Click"
                                     HorizontalAlignment="Left" Margin="0,14,0,0" FontSize="12"/>
                         </StackPanel>
                     </local:TileBorder>
@@ -512,38 +512,45 @@
 
             <!-- AJUSTES -->
             <StackPanel x:Name="PanelSettings" Visibility="Collapsed" Margin="0,0,14,0">
-                <StackPanel><TextBlock Text="PREDATORFORGE / PREFERÊNCIAS" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="AJUSTES"/></TextBlock></StackPanel>
+                <StackPanel><TextBlock Text="{local:T main.predatorforge_preferencias}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.ajustes}"/></TextBlock></StackPanel>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="CÉREBRO AUTO" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                            <CheckBox x:Name="BrainChk" Content="ligar" Foreground="{StaticResource Fg}" Margin="14,0,0,0" VerticalAlignment="Center"
+                            <TextBlock Text="{local:T main.cerebro_auto}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="BrainChk" Content="{local:T main.ligar}" Foreground="{StaticResource Fg}" Margin="14,0,0,0" VerticalAlignment="Center"
                                       Checked="Brain_Toggle" Unchecked="Brain_Toggle"/>
                         </StackPanel>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="App pesado no foco (DaVinci, Code, ffmpeg) ou carga alta → perfil sobe sozinho; ocioso → volta ao silencioso. Watchdog de segurança sempre ativo: temp crítica força ventoinhas em Turbo."/>
+                                   Text="{local:T main.app_pesado_no_foco_davinci}"/>
                     </StackPanel>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="INICIALIZAÇÃO" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
-                        <CheckBox x:Name="AutostartChk" Content="Iniciar com o Windows (na bandeja)" Foreground="{StaticResource Fg}"
+                        <TextBlock Text="{local:T lang.label}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="LangBox" MinWidth="260" HorizontalAlignment="Left" SelectionChanged="LangBox_Changed"/>
+                        <TextBlock x:Name="LangNote" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Text="{local:T lang.hint}"/>
+                    </StackPanel>
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="{local:T main.inicializacao}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <CheckBox x:Name="AutostartChk" Content="{local:T main.iniciar_com_o_windows_na}" Foreground="{StaticResource Fg}"
                                   Checked="Autostart_Toggle" Unchecked="Autostart_Toggle"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Abre junto com o Windows já minimizado na bandeja, aplicando o perfil e a curva salvos. Sem pedido de administrador no login (tarefa agendada)."/>
+                                   Text="{local:T main.abre_junto_com_o_windows}"/>
                         <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,16"/>
-                        <CheckBox x:Name="ClosePsChk" Content="Fechar as janelas do PredatorSense enquanto este app controla" Foreground="{StaticResource Fg}"
+                        <CheckBox x:Name="ClosePsChk" Content="{local:T main.fechar_as_janelas_do_predatorsense}" Foreground="{StaticResource Fg}"
                                   Checked="ClosePs_Toggle" Unchecked="ClosePs_Toggle"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Os dois gravam perfil e ventoinha; com os dois abertos, vale o último que gravou. Os serviços da Acer continuam ligados: sensores e teclado dependem deles."/>
+                                   Text="{local:T main.os_dois_gravam_perfil_e}"/>
                     </StackPanel>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}">
                     <StackPanel>
-                        <TextBlock Text="SOBRE" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
-                        <TextBlock x:Name="AboutVersionTxt" Text="PredatorForge" Foreground="{StaticResource Fg}" FontSize="17" FontWeight="Bold"/>
+                        <TextBlock Text="{local:T main.sobre}" Style="{StaticResource Lbl}" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="AboutVersionTxt" Text="{local:T main.predatorforge}" Foreground="{StaticResource Fg}" FontSize="17" FontWeight="Bold"/>
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="Software livre (GPL-3.0-or-later) para notebooks Acer Predator e Nitro: perfil térmico, ventoinhas, teclado, bateria e sensores."/>
+                                   Text="{local:T main.software_livre_gpl_3_0}"/>
                     </StackPanel>
                 </local:TileBorder>
             </StackPanel>
@@ -552,8 +559,8 @@
             <Grid x:Name="PanelSensors" Visibility="Collapsed" Margin="0,0,14,0">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid Margin="0,0,0,14">
-                    <StackPanel><TextBlock Text="PREDATORFORGE / TODOS OS SENSORES" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="SENSORES"/></TextBlock></StackPanel>
-                    <Button Content="Salvar log CSV" Style="{StaticResource Ghost}" Click="SaveLog_Click"
+                    <StackPanel><TextBlock Text="{local:T main.predatorforge_todos_os_sensores}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.sensores}"/></TextBlock></StackPanel>
+                    <Button Content="{local:T main.salvar_log_csv}" Style="{StaticResource Ghost}" Click="SaveLog_Click"
                             HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
                 </Grid>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -572,9 +579,9 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="1" Text="ATUAL" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
-                                            <TextBlock Grid.Column="2" Text="MÍN" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
-                                            <TextBlock Grid.Column="3" Text="MÁX" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="1" Text="{local:T main.atual}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="2" Text="{local:T main.min}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="3" Text="{local:T main.max}" Foreground="{StaticResource Muted}" FontSize="10" FontWeight="SemiBold" TextAlignment="Right"/>
                                         </Grid>
                                         <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,4"/>
                                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -603,19 +610,19 @@
             <!-- SISTEMA: recursos do notebook (servico da Acer) + ficha do hardware -->
             <ScrollViewer x:Name="PanelSystem" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,16,0">
-                    <StackPanel><TextBlock Text="PREDATORFORGE / RECURSOS DO NOTEBOOK" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="SISTEMA"/></TextBlock></StackPanel>
+                    <StackPanel><TextBlock Text="{local:T main.predatorforge_recursos_do_notebook}" Style="{StaticResource Eyebrow}"/><TextBlock Style="{StaticResource PageTitle}"><Run Text="// " Foreground="{StaticResource Accent}"/><Run Text="{local:T main.sistema}"/></TextBlock></StackPanel>
                     <Border Style="{StaticResource Notice}" Margin="0,0,0,14">
-                        <TextBlock x:Name="AgentStatus" Text="Consultando o serviço de controle da Acer..." Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="AgentStatus" Text="{local:T main.consultando_o_servico_de_controle}" Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
                     </Border>
                     <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="RECURSOS DO NOTEBOOK" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
+                            <TextBlock Text="{local:T main.recursos_do_notebook}" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
                             <StackPanel x:Name="AgentList"/>
                         </StackPanel>
                     </local:TileBorder>
                     <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="SOMENTE LEITURA · GRAVAÇÃO BLOQUEADA" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
+                            <TextBlock Text="{local:T main.somente_leitura_gravacao_bloqueada}" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
                             <StackPanel x:Name="AgentReadOnlyList"/>
                         </StackPanel>
                     </local:TileBorder>
@@ -650,10 +657,10 @@
         <!-- titlebar propria: controles de janela (norma Nunca-Cara-de-Windows) -->
         <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
                     shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <Button Style="{StaticResource WinBtn}" Click="WinMin_Click" ToolTip="Minimizar">
+            <Button Style="{StaticResource WinBtn}" Click="WinMin_Click" ToolTip="{local:T main.minimizar}">
                 <Rectangle Width="11" Height="1.5" Fill="{StaticResource Muted}"/>
             </Button>
-            <Button Style="{StaticResource WinBtnClose}" Click="WinClose_Click" ToolTip="Fechar (vai pra bandeja)">
+            <Button Style="{StaticResource WinBtnClose}" Click="WinClose_Click" ToolTip="{local:T main.fechar_vai_pra_bandeja}">
                 <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{StaticResource Muted}" StrokeThickness="1.4"/>
             </Button>
         </StackPanel>

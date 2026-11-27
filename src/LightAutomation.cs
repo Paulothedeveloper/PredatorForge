@@ -26,7 +26,7 @@ public static class LightAutomation
     public static readonly string[] Triggers = { "app", "battery", "ac", "sound", "idle" };
     public static string TriggerLabel(string t) => t switch
     {
-        "app" => "Programa aberto", "battery" => "Na bateria", "ac" => "Na tomada", "sound" => "Tocando som", "idle" => "Sem uso", _ => t,
+        "app" => Loc.T("rule.app"), "battery" => Loc.T("rule.battery"), "ac" => Loc.T("rule.ac"), "sound" => Loc.T("rule.sound"), "idle" => Loc.T("rule.idle"), _ => t,
     };
 
     private static string AppName(string a) { a = a.Trim(); return a.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? a[..^4] : a; }

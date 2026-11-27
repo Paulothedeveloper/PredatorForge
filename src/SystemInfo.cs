@@ -10,9 +10,9 @@ public static class SystemInfo
     {
         var groups = new List<SensorGroup>();
         groups.Add(new SensorGroup("Processador", "CPU", Cpu()));
-        groups.Add(new SensorGroup("Memória", "Memória", Memory()));
-        groups.Add(new SensorGroup("Placa-mãe / BIOS", "Placa-mãe", Board()));
-        groups.Add(new SensorGroup("Placa de vídeo", "GPU", Gpu()));
+        groups.Add(new SensorGroup(Loc.T("info.memoria"), Loc.T("info.memoria"), Memory()));
+        groups.Add(new SensorGroup(Loc.T("info.placa_mae_bios"), Loc.T("info.placa_mae"), Board()));
+        groups.Add(new SensorGroup(Loc.T("info.placa_de_video"), "GPU", Gpu()));
         groups.Add(new SensorGroup("Sistema", "Sistema", Os()));
         return groups;
     }
@@ -31,11 +31,11 @@ public static class SystemInfo
         foreach (var c in Q("SELECT * FROM Win32_Processor"))
         {
             r.Add(new SensorRow("Modelo", S(c, "Name")));
-            r.Add(new SensorRow("Núcleos / Threads", $"{S(c, "NumberOfCores")} / {S(c, "NumberOfLogicalProcessors")}"));
-            r.Add(new SensorRow("Clock base", $"{S(c, "MaxClockSpeed")} MHz"));
+            r.Add(new SensorRow(Loc.T("info.cores_threads"), $"{S(c, "NumberOfCores")} / {S(c, "NumberOfLogicalProcessors")}"));
+            r.Add(new SensorRow(Loc.T("info.base_clock"), $"{S(c, "MaxClockSpeed")} MHz"));
             long l2 = L(c, "L2CacheSize"), l3 = L(c, "L3CacheSize");
-            if (l2 > 0) r.Add(new SensorRow("Cache L2", $"{l2 / 1024.0:0.#} MB"));
-            if (l3 > 0) r.Add(new SensorRow("Cache L3", $"{l3 / 1024.0:0.#} MB"));
+            if (l2 > 0) r.Add(new SensorRow(Loc.T("info.cache_l2"), $"{l2 / 1024.0:0.#} MB"));
+            if (l3 > 0) r.Add(new SensorRow(Loc.T("info.cache_l3"), $"{l3 / 1024.0:0.#} MB"));
             r.Add(new SensorRow("Soquete", S(c, "SocketDesignation")));
         }
         return r;
@@ -64,7 +64,7 @@ public static class SystemInfo
         foreach (var bi in Q("SELECT * FROM Win32_BIOS"))
         {
             r.Add(new SensorRow("BIOS", S(bi, "SMBIOSBIOSVersion")));
-            r.Add(new SensorRow("Fabricante BIOS", S(bi, "Manufacturer")));
+            r.Add(new SensorRow(Loc.T("info.fabricante_bios"), S(bi, "Manufacturer")));
         }
         return r;
     }
@@ -88,7 +88,7 @@ public static class SystemInfo
         var r = new List<SensorRow>();
         foreach (var o in Q("SELECT * FROM Win32_OperatingSystem"))
             r.Add(new SensorRow("SO", $"{S(o, "Caption")} ({S(o, "Version")})"));
-        r.Add(new SensorRow("Máquina", Environment.MachineName));
+        r.Add(new SensorRow(Loc.T("info.machine"), Environment.MachineName));
         return r;
     }
 }

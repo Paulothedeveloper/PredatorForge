@@ -34,7 +34,7 @@ public static class KbZones
             zones[z] = $"{c.r:X2}{c.g:X2}{c.b:X2}";
         }
         var raw = w.GetKbBacklightRaw(0);
-        if (raw.Length < 4) throw new InvalidOperationException("leitura do teclado curta demais");
+        if (raw.Length < 4) throw new InvalidOperationException(Loc.T("kb.leitura_do_teclado_curta_demais"));
         // Speed is 0 in the reply of a static state; it is passed on as read (Apply clamps to 1-9).
         return new KbLightState(zones, lastMode, Math.Min((int)raw[0], 9), raw[3] == 2 ? 2 : 1, Math.Min((int)raw[1], 100));
     }
@@ -53,7 +53,7 @@ public static class KbZones
     public static string? Apply(AcerWmi w, KbLightState s, out bool modeAccepted, string? effectColor = null)
     {
         modeAccepted = false;
-        if (s.Zones.Length != AcerWmi.KbZones || s.Zones.Any(z => !IsHex(z))) return "cor invalida";
+        if (s.Zones.Length != AcerWmi.KbZones || s.Zones.Any(z => !IsHex(z))) return Loc.T("kb.cor_invalida");
         var problems = new List<string>();
         byte bri = (byte)Math.Clamp(s.Brightness, 0, 100);
         byte speed = (byte)Math.Clamp(s.Speed, 1, 9);
@@ -64,7 +64,7 @@ public static class KbZones
         {
             var c = Parse(s.Zones[z]);
             w.SetZoneColor(z, c.r, c.g, c.b);
-            if (w.GetZoneColor(z) != c) problems.Add($"zona {z + 1} lida diferente do enviado");
+            if (w.GetZoneColor(z) != c) problems.Add(Loc.T("kb.zona_lida_diferente_do_enviado", (object)(z + 1)));
         }
 
         // The keyboard's own effects take one colour: the one given, or zone 1's.
@@ -73,20 +73,20 @@ public static class KbZones
         else
         {
             uint status = w.ShowKeyboardEffect(s.Mode, speed, dir, baseColor.r, baseColor.g, baseColor.b, bri);
-            if (status != 0) problems.Add($"efeito recusado pelo firmware (status {status})");
+            if (status != 0) problems.Add(Loc.T("kb.efeito_recusado_pelo_firmware_status", (object)(status)));
             else modeAccepted = true;
         }
 
         var raw = w.GetKbBacklightRaw(0);
-        if (raw.Length < 7) problems.Add("leitura do teclado curta demais");
+        if (raw.Length < 7) problems.Add(Loc.T("kb.leitura_do_teclado_curta_demais"));
         else
         {
-            if (raw[1] != bri) problems.Add($"brilho lido {raw[1]}, enviado {bri}");
+            if (raw[1] != bri) problems.Add(Loc.T("kb.brilho_lido_enviado", (object)(raw[1]), (object)(bri)));
             if (s.Mode != AcerWmi.KbMode.Static)
             {
-                if (raw[0] != speed) problems.Add($"velocidade lida {raw[0]}, enviada {speed}");
-                if (s.Mode == AcerWmi.KbMode.Wave && raw[3] != dir) problems.Add($"direcao lida {raw[3]}, enviada {dir}");
-                if ((raw[4], raw[5], raw[6]) != baseColor) problems.Add("cor do efeito lida diferente da enviada");
+                if (raw[0] != speed) problems.Add(Loc.T("kb.velocidade_lida_enviada", (object)(raw[0]), (object)(speed)));
+                if (s.Mode == AcerWmi.KbMode.Wave && raw[3] != dir) problems.Add(Loc.T("kb.direcao_lida_enviada", (object)(raw[3]), (object)(dir)));
+                if ((raw[4], raw[5], raw[6]) != baseColor) problems.Add(Loc.T("kb.cor_do_efeito_lida_diferente"));
             }
         }
         return problems.Count == 0 ? null : string.Join("; ", problems);

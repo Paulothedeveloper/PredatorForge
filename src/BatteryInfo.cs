@@ -27,23 +27,23 @@ public static class BatteryInfo
         foreach (var o in Q(@"\\.\root\wmi", "SELECT * FROM BatteryCycleCount"))
         {
             long c = L(o, "CycleCount");
-            if (c > 0) rows.Add(new SensorRow("Ciclos de carga", c.ToString()));
+            if (c > 0) rows.Add(new SensorRow(Loc.T("batt.ciclos_de_carga"), c.ToString()));
         }
         foreach (var o in Q(@"\\.\root\wmi", "SELECT * FROM BatteryStatus"))
         {
             long mv = L(o, "Voltage");
             if (mv > 0) rows.Add(new SensorRow("Voltagem", $"{mv / 1000.0:0.00} V"));
             long cr = L(o, "ChargeRate"), dr = L(o, "DischargeRate");
-            if (cr > 0) rows.Add(new SensorRow("Taxa de carga", $"{cr / 1000.0:0.0} W"));
-            else if (dr > 0) rows.Add(new SensorRow("Taxa de descarga", $"{dr / 1000.0:0.0} W"));
+            if (cr > 0) rows.Add(new SensorRow(Loc.T("batt.taxa_de_carga"), $"{cr / 1000.0:0.0} W"));
+            else if (dr > 0) rows.Add(new SensorRow(Loc.T("batt.taxa_de_descarga"), $"{dr / 1000.0:0.0} W"));
         }
 
-        if (design > 0) rows.Add(new SensorRow("Capacidade de projeto", $"{design / 1000.0:0.0} Wh"));
-        if (full > 0) rows.Add(new SensorRow("Capacidade atual", $"{full / 1000.0:0.0} Wh"));
+        if (design > 0) rows.Add(new SensorRow(Loc.T("batt.capacidade_de_projeto"), $"{design / 1000.0:0.0} Wh"));
+        if (full > 0) rows.Add(new SensorRow(Loc.T("batt.capacidade_atual"), $"{full / 1000.0:0.0} Wh"));
         if (design > 0 && full > 0)
             rows.Add(new SensorRow("Desgaste", $"{(1 - (double)full / design) * 100:0.0} %"));
 
-        if (rows.Count == 0) rows.Add(new SensorRow("Bateria", "não detectada (desktop?)"));
+        if (rows.Count == 0) rows.Add(new SensorRow("Bateria", Loc.T("batt.nao_detectada_desktop")));
         return rows;
     }
 
@@ -57,8 +57,8 @@ public static class BatteryInfo
 
     private static string StatusText(int s) => s switch
     {
-        1 => "Descarregando", 2 => "Na tomada (CA)", 3 => "Carga total", 4 => "Baixa", 5 => "Crítica",
-        6 => "Carregando", 7 => "Carregando (alta)", 8 => "Carregando (baixa)", 9 => "Carregando (crítica)",
+        1 => "Descarregando", 2 => Loc.T("batt.na_tomada_ca"), 3 => Loc.T("batt.carga_total"), 4 => "Baixa", 5 => Loc.T("batt.critica"),
+        6 => "Carregando", 7 => Loc.T("batt.carregando_alta"), 8 => Loc.T("batt.carregando_baixa"), 9 => Loc.T("batt.carregando_critica"),
         _ => "—",
     };
 }

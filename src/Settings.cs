@@ -10,6 +10,8 @@ public sealed class Settings
     public string FanMode { get; set; } = "Auto";          // Auto (firmware) | Turbo | Custom (fixed %) | Curve (FanProfile)
     public string CurvePreset { get; set; } = "Equilibrado"; // Silencioso | Equilibrado | Resfriar
     public int Profile { get; set; } = (int)AcerWmi.Profile.Balanced;
+    /// <summary>"" = follow Windows; otherwise one of Loc.Languages.</summary>
+    public string Language { get; set; } = "";
     public bool Brain { get; set; }
     public int CpuFanPct { get; set; } = 50;
     public int GpuFanPct { get; set; } = 50;
@@ -66,7 +68,7 @@ public sealed class Settings
             catch (Exception e) { last = e; break; }
         }
         // Unreadable: run on defaults, but never write them over the file, or every preset and profile is lost.
-        return new Settings { PathOverride = path, LoadProblem = $"prefs.json não pôde ser lido ({last?.GetType().Name}); as preferências desta sessão não serão salvas." };
+        return new Settings { PathOverride = path, LoadProblem = Loc.T("settings.unreadable", (object)(last?.GetType().Name ?? "?")) };
     }
 
     /// <summary>Guards every list edit and every save: the keyboard screen saves from a worker thread while the UI thread edits.</summary>

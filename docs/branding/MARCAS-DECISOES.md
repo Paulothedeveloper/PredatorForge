@@ -36,6 +36,13 @@ Poucas e reais. Cada uma já tem um padrão sensato adotado até haver resposta.
 | 6 | O Latão do FrameForge é o **mesmo hexadecimal** do estado `--warn` (`#E8B931`): a chave ligada e a chave aguardando ficam da mesma cor nesse produto. Manter? | Manter; o aguardando se distingue por forma e pelo texto "conferindo" (E7). Se o revisor reprovar, redefinir `--warn` só em `[data-produto="frameforge"]` | O dono (paleta é travada) |
 | 7 | Medir peso em disco, memória e CPU do PredatorForge e rodar o FrameForge numa máquina de teste, para poder dizer algo de leveza e de ganho? | Sem frase de leveza nem de ganho até haver medição | O dono |
 
+## 2b. Respostas do dono (2026-11-22)
+
+- **Pergunta 1:** manter o nome PredatorForge.
+- **Portão de entrevista (regra nova):** os primeiros modelos de UI dos dois apps só são considerados validados depois de uma entrevista com o dono. O revisor Codex continua sendo o filtro técnico, mas NÃO substitui essa validação. Ordem: primeiros modelos aprovados pelo Codex, depois entrevista, depois adequação e implementação final.
+- **Pergunta 7:** autorizada a medição de peso. Sem frase de leveza no produto até haver medição publicada.
+- **Anti-IA:** reforçar a regra com pesquisa na internet (ANTI-IA-VICIOS.md, scan automático e critério A8 na rubrica), porque a regra atual deixa passar vícios de design de IA.
+
 ## 3. O que foi deliberadamente não decidido
 
 - Logotipo (marca + nome) e versões horizontal e vertical: fase 2, depois do OK do dono.

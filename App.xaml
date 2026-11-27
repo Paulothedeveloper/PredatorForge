@@ -15,7 +15,7 @@
         <SolidColorBrush x:Key="A.Stroke" Color="#716A5E"/>
         <SolidColorBrush x:Key="A.Track" Color="#514B42"/>
         <SolidColorBrush x:Key="A.Accent" Color="#F2542D"/>
-        <FontFamily x:Key="A.Body">/PredatorForge;component/Fonts/#Chakra Petch</FontFamily>
+        <FontFamily x:Key="A.Body">/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI</FontFamily>
 
         <!-- CHECKBOX custom (default WPF = cara de Windows) -->
         <Style TargetType="CheckBox">

@@ -20,11 +20,11 @@ public partial class MainWindow
 
     private static readonly (string fn, string title, string desc)[] SysToggles =
     {
-        ("LCD_OVERDRIVE", "LCD Overdrive", "Acelera a resposta dos pixels da tela."),
-        ("BOOT_SOUND", "Som e animação de boot", "O som e a animação da Acer ao ligar."),
-        ("WIN_KEY", "Tecla Windows e menu", "Desligado = tecla Windows e tecla de menu travadas."),
-        ("STICKY_KEY", "Teclas de aderência", "O atalho de teclas de aderência do Windows."),
-        ("BATTERY_BOOST", "Battery Boost", "Recurso de economia na bateria."),
+        ("LCD_OVERDRIVE", Loc.T("sys.lcd_overdrive"), Loc.T("sys.acelera_a_resposta_dos_pixels")),
+        ("BOOT_SOUND", Loc.T("sys.som_e_animacao_de_boot"), Loc.T("sys.o_som_e_a_animacao")),
+        ("WIN_KEY", Loc.T("sys.tecla_windows_e_menu"), Loc.T("sys.desligado_tecla_windows_e_tecla")),
+        ("STICKY_KEY", Loc.T("sys.teclas_de_aderencia"), Loc.T("sys.o_atalho_de_teclas_de")),
+        ("BATTERY_BOOST", Loc.T("sys.battery_boost"), Loc.T("sys.recurso_de_economia_na_bateria")),
     };
 
     /// <summary>
@@ -33,11 +33,11 @@ public partial class MainWindow
     /// </summary>
     private async void WireAgentToggle(RockerSwitch sw, TextBlock note, string fn)
     {
-        string Label(bool on) => on ? "Ligado" : "Desligado";
+        string Label(bool on) => on ? Loc.T("sys.ligado") : Loc.T("sys.desligado");
         bool? now = await Task.Run(() => AcerAgent.GetToggle(fn));
         sw.IsOn = now == true;
         sw.State = now == null ? SwitchState.Locked : SwitchState.Idle;
-        note.Text = now == null ? "Só leitura: o recurso não existe neste modelo ou o serviço da Acer está parado." : Label(now.Value) + " (lido do serviço da Acer).";
+        note.Text = now == null ? Loc.T("sys.so_leitura_o_recurso_nao") : Label(now.Value) + Loc.T("sys.lido_do_servico_da_acer");
         sw.Requested += async want =>
         {
             sw.State = SwitchState.Pending;   // the face stays "checking" until the read-back answers
@@ -46,9 +46,9 @@ public partial class MainWindow
             bool? after = await Task.Run(() => AcerAgent.GetToggle(fn));
             if (after != null) sw.IsOn = after.Value;
             sw.State = ok ? SwitchState.Idle : SwitchState.Refused;
-            note.Text = ok ? Label(want) + " · confirmado pela leitura."
-                : after == null ? "Recusado: o serviço da Acer parou de responder."
-                : "Recusado: o serviço continua informando " + Label(after.Value).ToLowerInvariant() + ".";
+            note.Text = ok ? Label(want) + Loc.T("sys.confirmado_pela_leitura")
+                : after == null ? Loc.T("sys.recusado_o_servico_da_acer")
+                : Loc.T("sys.recusado_o_servico_continua_informando") + Label(after.Value).ToLowerInvariant() + ".";
         };
     }
 
@@ -86,42 +86,42 @@ public partial class MainWindow
             WireAgentToggle(chk, note, fn);
         }
 
-        AgentReadOnlyList.Children.Add(AgentRow("Modo de GPU", "Um valor errado aqui pode deixar o notebook sem vídeo. Este app só lê.", out var gpuNote, null));
-        AgentReadOnlyList.Children.Add(AgentRow("Logo de boot personalizado", "Grava na área de boot do firmware. Este app só lê.", out var logoNote, null));
-        AgentReadOnlyList.Children.Add(AgentRow("Overclock, carga USB com o PC desligado e botão Turbo", "Consultados no serviço da Acer.", out var absentNote, null));
+        AgentReadOnlyList.Children.Add(AgentRow(Loc.T("sys.modo_de_gpu"), Loc.T("sys.um_valor_errado_aqui_pode"), out var gpuNote, null));
+        AgentReadOnlyList.Children.Add(AgentRow(Loc.T("sys.logo_de_boot_personalizado"), Loc.T("sys.grava_na_area_de_boot"), out var logoNote, null));
+        AgentReadOnlyList.Children.Add(AgentRow(Loc.T("sys.overclock_carga_usb_com_o"), Loc.T("sys.consultados_no_servico_da_acer"), out var absentNote, null));
 
         var (ver, gpu, logo, absent) = await Task.Run(() =>
         {
             string? v = AcerAgent.Version();
-            string g = "Sem leitura.";
+            string g = Loc.T("sys.sem_leitura");
             try
             {
                 if ((AcerAgent.ReadData("GPU_MODE") as System.Text.Json.Nodes.JsonObject)?["mode"]?.ToString() is { } m)
-                    g = $"Valor atual: {m}. O significado de cada valor ainda não foi mapeado.";
+                    g = Loc.T("sys.valor_atual_o_significado_de", (object)(m));
             }
             catch { }
-            string l = "Sem leitura.";
+            string l = Loc.T("sys.sem_leitura");
             try
             {
                 if (AcerAgent.ReadData("SUPPORT_CUSTOM_BOOT_LOGO", capability: true) is System.Text.Json.Nodes.JsonArray a && a.Count >= 2)
-                    l = a[0]?.ToString() == "1" ? $"Existe neste modelo (imagem de {a[1]?.ToString().Replace(",", " × ")})." : "Não existe neste modelo.";
+                    l = a[0]?.ToString() == "1" ? $"Existe neste modelo (imagem de {a[1]?.ToString().Replace(",", " × ")})." : Loc.T("sys.nao_existe_neste_modelo");
             }
             catch { }
             var missing = new List<string>();
             if (v != null)
             {
                 if (AcerAgent.ReadData("OVERCLOCKING_MODE") == null) missing.Add("overclock");
-                if (AcerAgent.ReadData("USB_CONTROL") == null) missing.Add("carga USB desligado");
-                if (AcerAgent.ReadData("TURBO_BUTTON_STATUS") == null) missing.Add("botão Turbo");
+                if (AcerAgent.ReadData("USB_CONTROL") == null) missing.Add(Loc.T("sys.carga_usb_desligado"));
+                if (AcerAgent.ReadData("TURBO_BUTTON_STATUS") == null) missing.Add(Loc.T("sys.botao_turbo"));
             }
-            string ab = v == null ? "Sem leitura." : missing.Count == 0 ? "O serviço informa que existem neste modelo; ainda sem controle neste app."
-                : "Não existem neste modelo: " + string.Join(", ", missing) + ".";
+            string ab = v == null ? Loc.T("sys.sem_leitura") : missing.Count == 0 ? Loc.T("sys.o_servico_informa_que_existem")
+                : Loc.T("sys.nao_existem_neste_modelo") + string.Join(", ", missing) + ".";
             return (v, g, l, ab);
         });
 
         AgentStatus.Text = ver == null
-            ? "O serviço de controle da Acer (AcerAgentService) não respondeu. Os recursos abaixo ficam indisponíveis; nada é gravado."
-            : $"Serviço de controle da Acer {ver}. Cada clique é gravado e conferido por leitura antes de aparecer como confirmado.";
+            ? Loc.T("sys.o_servico_de_controle_da")
+            : Loc.T("sys.servico_de_controle_da_acer", (object)(ver));
         gpuNote.Text = gpu; logoNote.Text = logo; absentNote.Text = absent;
     }
 }

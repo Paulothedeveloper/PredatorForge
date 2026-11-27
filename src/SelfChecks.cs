@@ -24,6 +24,7 @@ public static class SelfChecks
         LightRulesDecide(chk);
         StartupShowEnds(chk);
         LiveMotionRules(chk);
+        TranslationsAreComplete(chk);
         AudioFormatMustBeFloat(chk);
     }
 
@@ -287,6 +288,33 @@ public static class SelfChecks
         var tw = new LiveMotion.Tween(shown.Add, 250);
         tw.To(40); tw.To(40);
         chk("o primeiro valor aparece direto e valor igual nao reanima", shown.Count == 1 && shown[0] == 40);
+    }
+
+    /// <summary>Every language has every key, no value is empty or equal to its key, and the placeholders ({0}, {1:N0}...) match the Portuguese reference.</summary>
+    private static void TranslationsAreComplete(Action<string, bool> chk)
+    {
+        var reference = Loc.Table("pt-BR");
+        chk("a tabela de referencia (pt-BR) existe e tem chaves", reference.Count > 100);
+        var holes = new System.Text.RegularExpressions.Regex(@"\{\d+[^}]*\}");
+        foreach (var (code, _, _) in Loc.Languages)
+        {
+            var t = Loc.Table(code);
+            var missing = reference.Keys.Where(k => !t.ContainsKey(k)).ToList();
+            var extra = t.Keys.Where(k => !reference.ContainsKey(k)).ToList();
+            var empty = t.Where(kv => string.IsNullOrWhiteSpace(kv.Value) || kv.Value == kv.Key).Select(kv => kv.Key).ToList();
+            var badHoles = reference.Where(kv => t.TryGetValue(kv.Key, out var v) &&
+                !holes.Matches(kv.Value).Select(m => m.Value).OrderBy(x => x).SequenceEqual(holes.Matches(v).Select(m => m.Value).OrderBy(x => x))).Select(kv => kv.Key).ToList();
+            chk($"idioma {code}: nenhuma chave faltando ({missing.Count}), nenhuma sobrando ({extra.Count})", missing.Count == 0 && extra.Count == 0);
+            chk($"idioma {code}: nenhuma traducao vazia ou igual a chave ({empty.Count})", empty.Count == 0);
+            chk($"idioma {code}: os marcadores {{0}} batem com o portugues ({badHoles.Count}{(badHoles.Count > 0 ? ": " + string.Join(", ", badHoles.Take(3)) : "")})", badHoles.Count == 0);
+        }
+        chk("detecta o idioma do Windows (pt-BR, en-GB, de-AT, zh-CN, zh-TW, ja-JP)",
+            Loc.Detect(new System.Globalization.CultureInfo("pt-PT")) == "pt-BR" && Loc.Detect(new System.Globalization.CultureInfo("en-GB")) == "en" && Loc.Detect(new System.Globalization.CultureInfo("de-AT")) == "de"
+            && Loc.Detect(new System.Globalization.CultureInfo("zh-CN")) == "zh-Hans" && Loc.Detect(new System.Globalization.CultureInfo("zh-TW")) == "en" && Loc.Detect(new System.Globalization.CultureInfo("ja-JP")) == "en");
+        string before = Loc.Code;
+        Loc.Set("de");
+        chk("troca ao vivo: o texto muda e o formato de numero segue a cultura (1.234,5 em alemao)", Loc.T("win.silencioso") != Loc.Table("pt-BR")["win.silencioso"] && string.Format(Loc.Culture, "{0:N1}", 1234.5) == "1.234,5");
+        Loc.Set(before);
     }
 
     private static void AudioFormatMustBeFloat(Action<string, bool> chk)

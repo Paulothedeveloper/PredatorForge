@@ -41,6 +41,7 @@ public partial class App : Application
         if (e.Args.Contains("--lightcheck")) { LightCheck(); Shutdown(); return; }
         // --zonefx: cada efeito de teclado (os do app e os do proprio teclado) gravado e lido de volta; termina em cores fixas.
         // --lightproof: prova no hardware o caminho real do Engine usado pela tela de Iluminacao (prefs temporario, ventoinha intocada).
+        if (e.Args.Contains("--i18ncheck")) { I18nProof.Run(); Shutdown(); return; }
         if (e.Args.Contains("--fpscheck")) { FpsProof.Run(); Shutdown(); return; }
         if (e.Args.Contains("--lightproof")) { LightProof.Run(); Shutdown(); return; }
         if (e.Args.Contains("--zonefx")) { ZoneFxCheck(); Shutdown(); return; }
@@ -61,6 +62,8 @@ public partial class App : Application
         if (e.Args.Contains("--lamp")) { LampSet(e.Args); Shutdown(); return; }
         base.OnStartup(e);
         StartupTrace.WatchUiThread();
+        // The language first, so the splash and every window already speak it ("" = follow Windows).
+        try { Loc.Set(Settings.Load().Language); } catch { Loc.Set(""); }
 
         // Instância única: dois PredatorForge disputando o EC = leitura/escrita corrompida.
         _mutex = new System.Threading.Mutex(true, "PredatorForge_SingleInstance", out bool createdNew);
@@ -122,9 +125,9 @@ public partial class App : Application
         catch (Exception)
         {
             // erro = mensagem humana acionável, nunca dump técnico (norma do Manual)
-            BrandDialog.Show("Não foi possível iniciar",
-                "O PredatorForge precisa ser executado como administrador e depende do firmware Acer (PredatorSense). " +
-                "Feche e abra de novo aceitando o pedido de administrador.");
+            BrandDialog.Show(Loc.T("app.nao_foi_possivel_iniciar"),
+                Loc.T("app.o_predatorforge_precisa_ser_executado") +
+                Loc.T("app.feche_e_abra_de_novo"));
             Shutdown();
             return;
         }
@@ -140,7 +143,7 @@ public partial class App : Application
 
         _engine.Updated += s =>
         {
-            try { _trayHost?.BeginInvoke(new Action(() => { if (_tray != null) _tray.Text = $"PredatorForge · CPU {s.CpuTemp}°C · GPU {s.GpuTemp}°C"; })); } catch { }
+            try { _trayHost?.BeginInvoke(new Action(() => { if (_tray != null) _tray.Text = Loc.T("app.predatorforge_cpu_c_gpu_c", (object)(s.CpuTemp), (object)(s.GpuTemp)); })); } catch { }
         };
 
         // The firmware work of starting (closing PredatorSense, handing back stuck fans, applying the saved profile and light) runs
@@ -192,9 +195,9 @@ public partial class App : Application
             ShowImageMargin = false,
             Renderer = new System.Windows.Forms.ToolStripProfessionalRenderer(new DarkMenuColors())
         };
-        menu.Items.Add("Abrir", null, (_, _) => Dispatcher.BeginInvoke(new Action(ShowWindow)));
+        menu.Items.Add(Loc.T("app.abrir"), null, (_, _) => Dispatcher.BeginInvoke(new Action(ShowWindow)));
 
-        var startItem = new System.Windows.Forms.ToolStripMenuItem("Iniciar com o Windows")
+        var startItem = new System.Windows.Forms.ToolStripMenuItem(Loc.T("app.iniciar_com_o_windows"))
         {
             Checked = false,   // read in the background below: it runs schtasks.exe, which took 1.8 s on the UI thread
             CheckOnClick = true
@@ -208,8 +211,9 @@ public partial class App : Application
         _ = Task.Run(SafeIsAutostart).ContinueWith(t => _trayHost?.BeginInvoke(new Action(() => startItem.Checked = t.Result)));
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-        menu.Items.Add("Sair", null, (_, _) => Dispatcher.BeginInvoke(new Action(ExitApp)));
+        menu.Items.Add(Loc.T("app.sair"), null, (_, _) => Dispatcher.BeginInvoke(new Action(ExitApp)));
         _tray.ContextMenuStrip = menu;
+        Loc.Changed += () => { try { _trayHost?.BeginInvoke(new Action(() => { menu.Items[0].Text = Loc.T("app.abrir"); menu.Items[1].Text = Loc.T("app.iniciar_com_o_windows"); menu.Items[menu.Items.Count - 1].Text = Loc.T("app.sair"); })); } catch { } };
     }
 
     private static bool SafeIsAutostart()
