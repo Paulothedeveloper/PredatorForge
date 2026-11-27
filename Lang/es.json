@@ -373,5 +373,8 @@
  "fans.tag_turbo": "Máxima refrigeración",
  "fans.tag_eco": "Ahorro de batería",
  "fans.curve_auto_note": "Gestionado por el firmware; cambia a Personalizado para arrastrar los puntos.",
- "fans.curve_custom_note": "Arrastra los puntos de la curva (mínimo 25 %, protección térmica a 90 °C)."
+ "fans.curve_custom_note": "Arrastra los puntos de la curva (mínimo 25 %, protección térmica a 90 °C).",
+ "nav.group_control": "CONTROL Y TELEMETRÍA",
+ "nav.group_system": "SISTEMA Y APP",
+ "main.maximizar": "Maximizar / Restaurar"
 }

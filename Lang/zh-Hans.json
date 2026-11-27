@@ -373,5 +373,8 @@
  "fans.tag_turbo": "强力散热",
  "fans.tag_eco": "电池节能",
  "fans.curve_auto_note": "由固件自动管理；切换到自定义即可拖动曲线节点。",
- "fans.curve_custom_note": "拖动曲线节点（最低安全下限 25 %，90 °C 触发热保护）。"
+ "fans.curve_custom_note": "拖动曲线节点（最低安全下限 25 %，90 °C 触发热保护）。",
+ "nav.group_control": "控制与遥测",
+ "nav.group_system": "系统与应用",
+ "main.maximizar": "最大化 / 还原"
 }

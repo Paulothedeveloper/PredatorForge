@@ -373,5 +373,8 @@
  "fans.tag_turbo": "Maximum cooling",
  "fans.tag_eco": "Battery saver",
  "fans.curve_auto_note": "Managed automatically by firmware; switch to Custom to drag curve points.",
- "fans.curve_custom_note": "Drag curve points (25 % safety floor, 90 °C thermal protection)."
+ "fans.curve_custom_note": "Drag curve points (25 % safety floor, 90 °C thermal protection).",
+ "nav.group_control": "CONTROL AND TELEMETRY",
+ "nav.group_system": "SYSTEM AND APP",
+ "main.maximizar": "Maximize / Restore"
 }

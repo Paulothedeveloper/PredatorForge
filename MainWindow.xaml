@@ -4,8 +4,8 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:PredatorForge"
         xmlns:ui="clr-namespace:PredatorForge.Ui"
-        Title="{local:T main.predatorforge}" Icon="/predatorforge.ico" Height="760" Width="1080"
-        WindowStartupLocation="CenterScreen" MinHeight="620" MinWidth="1000"
+        Title="{local:T main.predatorforge}" Icon="/predatorforge.ico" Height="800" Width="1240"
+        WindowStartupLocation="CenterScreen" MinHeight="680" MinWidth="1040"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
         Background="#121110" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI" FontWeight="Medium"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -23,7 +23,8 @@
         <SolidColorBrush x:Key="Ink" Color="#121110"/>
         <SolidColorBrush x:Key="Card" Color="#171513"/>
         <SolidColorBrush x:Key="Control" Color="#1C1A17"/>
-        <SolidColorBrush x:Key="Side" Color="#121110"/>
+        <SolidColorBrush x:Key="Side" Color="#141311"/>
+        <SolidColorBrush x:Key="SideDivider" Color="#26231F"/>
         <SolidColorBrush x:Key="Stroke" Color="#514B42"/>
         <SolidColorBrush x:Key="Line" Color="#38332C"/>
         <SolidColorBrush x:Key="ControlStroke" Color="#716A5E"/>
@@ -128,34 +129,69 @@
             </Setter>
         </Style>
 
-        <!-- item da navegacao lateral -->
+        <!-- item da navegacao lateral (Anti-Design-IA: superficie neutra elevada + icone geometrico uniforme 16px, sem bloco laranja gigante) -->
+        <Style x:Key="NavGroupLbl" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Opacity" Value="0.68"/>
+            <Setter Property="Margin" Value="20,16,16,6"/>
+        </Style>
+
+        <Style x:Key="NavIcon" TargetType="Path">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="Stroke" Value="{StaticResource Muted}"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+            <Setter Property="StrokeLineJoin" Value="Miter"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                    <Setter Property="Stroke" Value="{StaticResource Fg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                    <Setter Property="Stroke" Value="{StaticResource Accent}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="Nav" TargetType="ToggleButton">
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Padding" Value="14,0"/><Setter Property="MinHeight" Value="44"/>
-            <Setter Property="Margin" Value="18,0,18,8"/><Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="Margin" Value="12,0,12,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <local:Chamfer x:Name="b" Fill="{TemplateBinding Background}">
-                            <ContentPresenter VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
-                        </local:Chamfer>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                                <Rectangle x:Name="pip" Grid.Column="1" Width="3" Height="14" Fill="{StaticResource Accent}" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </Grid>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="b" Property="Background" Value="#1C1A17"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Stroke}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Fill" Value="{StaticResource Accent}"/>
-                                <Setter TargetName="b" Property="Stroke" Value="{StaticResource Accent}"/>
-                                <Setter TargetName="b" Property="Cut" Value="12"/>
-                                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter TargetName="b" Property="Background" Value="#221F1B"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#2E2A25"/>
+                                <Setter TargetName="pip" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -260,40 +296,79 @@
         </Style>
     </Window.Resources>
 
+    <Border x:Name="WindowFrame" BorderBrush="#2A2622" BorderThickness="1" Background="#121110">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232"/>
+            <ColumnDefinition Width="228"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- SIDEBAR -->
-        <Border Grid.Column="0" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{StaticResource Side}" BorderBrush="{StaticResource SideDivider}" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="False">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,30,0,30">
-                    <Path Width="30" Height="30" Stretch="Uniform" Fill="{StaticResource Accent}" VerticalAlignment="Center"
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,24,16,14">
+                    <Path Width="26" Height="26" Stretch="Uniform" Fill="{StaticResource Accent}" VerticalAlignment="Center"
                           Data="F0 M128.0 24.0 L218.1 76.0 L218.1 180.0 L128.0 232.0 L37.9 180.0 L37.9 76.0 Z M147.1 117.0 A60 60 0 0 1 193.4 118.8 A66 66 0 0 1 168.6 180.0 A44 44 0 0 0 147.1 139.0 A22 22 0 0 0 147.1 117.0 Z M128.0 150.0 A60 60 0 0 1 103.3 189.2 A66 66 0 0 1 62.6 137.2 A44 44 0 0 0 108.9 139.0 A22 22 0 0 0 128.0 150.0 Z M108.9 117.0 A60 60 0 0 1 87.4 76.0 A66 66 0 0 1 152.7 66.8 A44 44 0 0 0 128.0 106.0 A22 22 0 0 0 108.9 117.0 Z"/>
-                    <TextBlock Text="{local:T main.predatorforge_2}" Foreground="{StaticResource Fg}" FontSize="15" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{local:T main.predatorforge_2}" Foreground="{StaticResource Fg}" FontSize="14" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Top">
-                    <ToggleButton x:Name="NavDash" Style="{StaticResource Nav}" Content="{local:T main.painel}" Tag="Dash" Click="Nav_Click" IsChecked="True"/>
-                    <ToggleButton x:Name="NavSensors" Style="{StaticResource Nav}" Content="{local:T main.sensores}" Tag="Sensors" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavFans" Style="{StaticResource Nav}" Content="{local:T main.ventoinhas}" Tag="Fans" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavBattery" Style="{StaticResource Nav}" Content="{local:T main.bateria}" Tag="Battery" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavLight" Style="{StaticResource Nav}" Content="{local:T main.iluminacao}" Tag="Light" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavSystem" Style="{StaticResource Nav}" Content="{local:T main.sistema}" Tag="System" Click="Nav_Click"/>
-                    <ToggleButton x:Name="NavSettings" Style="{StaticResource Nav}" Content="{local:T main.ajustes}" Tag="Settings" Click="Nav_Click"/>
+                    <TextBlock Text="{local:T nav.group_control}" Style="{StaticResource NavGroupLbl}" Margin="20,6,16,6"/>
+                    <ToggleButton x:Name="NavDash" Style="{StaticResource Nav}" Tag="Dash" Click="Nav_Click" IsChecked="True">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavIcon}" Data="M2,2 L7,2 L7,7 L2,7 Z M9,2 L14,2 L14,5 L9,5 Z M9,7 L14,7 L14,14 L9,14 Z M2,9 L7,9 L7,14 L2,14 Z"/>
+                            <TextBlock Text="{local:T main.painel}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="NavFans" Style="{StaticResource Nav}" Tag="Fans" Click="Nav_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavIcon}" Data="M8,2 L13,5 L13,11 L8,14 L3,11 L3,5 Z M8,8 L11,6 M8,8 L8,12 M8,8 L5,6"/>
+                            <TextBlock Text="{local:T main.ventoinhas}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="NavLight" Style="{StaticResource Nav}" Tag="Light" Click="Nav_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavIcon}" Data="M1,4 L15,4 L15,12 L1,12 Z M4,7 L5,7 M7,7 L9,7 M11,7 L12,7 M4,10 L12,10"/>
+                            <TextBlock Text="{local:T main.iluminacao}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="NavSensors" Style="{StaticResource Nav}" Tag="Sensors" Click="Nav_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavIcon}" Data="M1,8 L4,8 L6,3 L9,13 L11,8 L15,8"/>
+                            <TextBlock Text="{local:T main.sensores}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+
+                    <TextBlock Text="{local:T nav.group_system}" Style="{StaticResource NavGroupLbl}"/>
+                    <ToggleButton x:Name="NavBattery" Style="{StaticResource Nav}" Tag="Battery" Click="Nav_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavIcon}" Data="M2,5 L13,5 L13,11 L2,11 Z M13,7 L15,7 L15,9 L13,9 M5,7 L5,9 M8,7 L8,9"/>
+                            <TextBlock Text="{local:T main.bateria}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="NavSystem" Style="{StaticResource Nav}" Tag="System" Click="Nav_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavIcon}" Data="M4,4 L12,4 L12,12 L4,12 Z M6,1 L6,4 M10,1 L10,4 M6,12 L6,15 M10,12 L10,15 M1,6 L4,6 M1,10 L4,10 M12,6 L15,6 M12,10 L15,10"/>
+                            <TextBlock Text="{local:T main.sistema}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="NavSettings" Style="{StaticResource Nav}" Tag="Settings" Click="Nav_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource NavIcon}" Data="M2,4 L14,4 M2,8 L14,8 M2,12 L14,12 M5,2 L5,6 M11,6 L11,10 M7,10 L7,14"/>
+                            <TextBlock Text="{local:T main.ajustes}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ToggleButton>
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom" Margin="22,0,14,20">
+                <StackPanel DockPanel.Dock="Bottom" Margin="20,0,14,18">
                     <TextBlock x:Name="SideStatus" Text="{local:T main.pronto}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
-                    <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0"/>
+                    <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Opacity="0.72" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- CONTENT -->
-        <DockPanel Grid.Column="1" Margin="32,34,18,22">
+        <DockPanel Grid.Column="1" Margin="32,46,20,22">
         <!-- aviso global: prefs.json ilegivel (a sessao roda com padroes e nao grava por cima) -->
         <Border x:Name="SettingsBanner" DockPanel.Dock="Top" Style="{StaticResource Notice}" Margin="0,0,0,14" Visibility="Collapsed">
             <TextBlock x:Name="SettingsBannerText" Foreground="{StaticResource Fg}" FontSize="13" TextWrapping="Wrap"/>
@@ -726,17 +801,27 @@
         </Grid>
         </DockPanel>
 
-        <Border Grid.ColumnSpan="2" Height="3" VerticalAlignment="Top" Background="{StaticResource Accent}" IsHitTestVisible="False"/>
-
-        <!-- titlebar propria: controles de janela (norma Nunca-Cara-de-Windows) -->
-        <StackPanel Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
-                    shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <Button Style="{StaticResource WinBtn}" Click="WinMin_Click" ToolTip="{local:T main.minimizar}">
-                <Rectangle Width="11" Height="1.5" Fill="{StaticResource Muted}"/>
-            </Button>
-            <Button Style="{StaticResource WinBtnClose}" Click="WinClose_Click" ToolTip="{local:T main.fechar_vai_pra_bandeja}">
-                <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{StaticResource Muted}" StrokeThickness="1.4"/>
-            </Button>
-        </StackPanel>
+        <!-- titlebar propria: telemetria discreta + Minimizar / Maximizar / Fechar -->
+        <Grid Grid.Column="1" Height="38" VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TitleTelemetryTxt" Grid.Column="1" Text="PHN16-72" Foreground="{StaticResource Muted}"
+                       FontSize="12" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,16,0" IsHitTestVisible="False"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Style="{StaticResource WinBtn}" Click="WinMin_Click" ToolTip="{local:T main.minimizar}">
+                    <Path Data="M0,5 L10,5" Stroke="{StaticResource Muted}" StrokeThickness="1.3"/>
+                </Button>
+                <Button x:Name="WinMaxBtn" Style="{StaticResource WinBtn}" Click="WinMax_Click" ToolTip="{local:T main.maximizar}">
+                    <Path x:Name="MaxGlyph" Data="M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z" Stroke="{StaticResource Muted}" StrokeThickness="1.3"/>
+                </Button>
+                <Button Style="{StaticResource WinBtnClose}" Click="WinClose_Click" ToolTip="{local:T main.fechar_vai_pra_bandeja}">
+                    <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" Stroke="{StaticResource Muted}" StrokeThickness="1.3"/>
+                </Button>
+            </StackPanel>
+        </Grid>
     </Grid>
+    </Border>
 </Window>

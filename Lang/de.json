@@ -373,5 +373,8 @@
  "fans.tag_turbo": "Maximale Kühlung",
  "fans.tag_eco": "Akkuschonend",
  "fans.curve_auto_note": "Von der Firmware verwaltet; für eigene Punkte auf Manuell wechseln.",
- "fans.curve_custom_note": "Kurvenpunkte ziehen (25 % Mindestdrehzahl, 90 °C Hitzeschutz)."
+ "fans.curve_custom_note": "Kurvenpunkte ziehen (25 % Mindestdrehzahl, 90 °C Hitzeschutz).",
+ "nav.group_control": "STEUERUNG UND TELEMETRIE",
+ "nav.group_system": "SYSTEM UND APP",
+ "main.maximizar": "Maximieren / Wiederherstellen"
 }

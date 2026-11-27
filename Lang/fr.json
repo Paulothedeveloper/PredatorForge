@@ -373,5 +373,8 @@
  "fans.tag_turbo": "Refroidissement max",
  "fans.tag_eco": "Économie batterie",
  "fans.curve_auto_note": "Géré par le firmware ; passez en Personnalisé pour déplacer les points.",
- "fans.curve_custom_note": "Déplacez les points de la courbe (plancher 25 %, protection thermique à 90 °C)."
+ "fans.curve_custom_note": "Déplacez les points de la courbe (plancher 25 %, protection thermique à 90 °C).",
+ "nav.group_control": "CONTRÔLE ET TÉLÉMÉTRIE",
+ "nav.group_system": "SYSTÈME ET APP",
+ "main.maximizar": "Agrandir / Restaurer"
 }

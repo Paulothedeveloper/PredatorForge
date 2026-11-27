@@ -199,7 +199,11 @@ public partial class MainWindow : Window
         Closed += OnClosedPowerHook;
         StartupTrace.Mark("MainWindow: controls built");
         IsVisibleChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
-        StateChanged += (_, _) => { if (_graphDirty) DrawGraph(); };
+        StateChanged += (_, _) =>
+        {
+            if (_graphDirty) DrawGraph();
+            SyncWindowChromeState();
+        };
         if (engine != null)
         {
             Apply(engine.Latest);
@@ -292,6 +296,8 @@ public partial class MainWindow : Window
         DashFanTxt.Text = fanLabel;
         DashBatteryTxt.Text = batStr;
         BatteryBigTxt.Text = batStr;
+        string cpuStr = s.CpuTempMissing || s.CpuTemp <= 0 ? "--" : $"{s.CpuTemp}°C";
+        TitleTelemetryTxt.Text = $"PHN16-72 · CPU {cpuStr} · GPU {s.GpuTemp}°C · {fanLabel}";
         if (!_starting) SideStatus.Text = s.Status;
         _applying = false;
 
@@ -761,5 +767,16 @@ public partial class MainWindow : Window
     }
 
     private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void WinMax_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void WinClose_Click(object sender, RoutedEventArgs e) => Close(); // interceptado pelo App -> bandeja
+
+    private void SyncWindowChromeState()
+    {
+        bool max = WindowState == WindowState.Maximized;
+        // WindowStyle=None extends slightly past screen bounds when maximized; 7px frame padding keeps content inside work area.
+        WindowFrame.Padding = max ? new Thickness(7) : new Thickness(0);
+        MaxGlyph.Data = Geometry.Parse(max
+            ? "M2.5,0.5 L9.5,0.5 L9.5,7.5 M0.5,2.5 L7.5,2.5 L7.5,9.5 L0.5,9.5 Z"
+            : "M0.5,0.5 L9.5,0.5 L9.5,9.5 L0.5,9.5 Z");
+    }
 }
