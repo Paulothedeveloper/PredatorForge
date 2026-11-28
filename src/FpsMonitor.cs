@@ -9,16 +9,35 @@ public readonly record struct FpsSnapshot(
     double FrametimeMs,
     double[] HistoryMs,
     string ProcessName,
-    bool Active);
+    bool Active,
+    bool Recording = false,
+    double RecordingSec = 0);
+
+public readonly record struct BenchmarkResult(
+    string ProcessName,
+    double DurationSec,
+    int FrameCount,
+    int AvgFps,
+    int OnePctLow,
+    int PointOnePctLow,
+    double AvgMs,
+    double P99Ms,
+    string CsvPath);
 
 /// <summary>
-/// Pure FPS / Frametime / 1% Low statistics calculator (tested deterministically by --selftest).
+/// Pure FPS / Frametime / 1% Low / 0.1% Low statistics calculator (tested deterministically by --selftest).
 /// </summary>
 public static class FpsStats
 {
     public static (int fps, int onePctLow, double avgMs) Compute(ReadOnlySpan<double> intervalsMs)
     {
-        if (intervalsMs.Length == 0) return (0, 0, 0);
+        var r = ComputeFull(intervalsMs);
+        return (r.avgFps, r.low1, r.avgMs);
+    }
+
+    public static (int avgFps, int low1, int low01, double avgMs, double p99Ms) ComputeFull(ReadOnlySpan<double> intervalsMs)
+    {
+        if (intervalsMs.Length == 0) return (0, 0, 0, 0, 0);
         double sum = 0;
         var valid = new List<double>(intervalsMs.Length);
         for (int i = 0; i < intervalsMs.Length; i++)
@@ -26,15 +45,18 @@ public static class FpsStats
             double v = intervalsMs[i];
             if (v is > 0.2 and < 2000.0) { sum += v; valid.Add(v); }
         }
-        if (valid.Count == 0) return (0, 0, 0);
+        if (valid.Count == 0) return (0, 0, 0, 0, 0);
         double avg = sum / valid.Count;
         int fps = (int)Math.Clamp(Math.Round(1000.0 / avg), 0, 9999);
         valid.Sort();
-        // 1% Low FPS = 1000 / 99th-percentile frametime (same definition as CapFrameX / MangoHud / RTSS)
+        // 1% Low = 1000 / p99 frametime; 0.1% Low = 1000 / p99.9 frametime (CapFrameX / RTSS definition)
         int p99Idx = Math.Clamp((int)Math.Ceiling(valid.Count * 0.99) - 1, 0, valid.Count - 1);
+        int p999Idx = Math.Clamp((int)Math.Ceiling(valid.Count * 0.999) - 1, 0, valid.Count - 1);
         double p99Ms = valid[p99Idx];
+        double p999Ms = valid[p999Idx];
         int low1 = (int)Math.Clamp(Math.Round(1000.0 / p99Ms), 0, fps);
-        return (fps, low1, Math.Round(avg, 1));
+        int low01 = (int)Math.Clamp(Math.Round(1000.0 / p999Ms), 0, low1);
+        return (fps, low1, low01, Math.Round(avg, 1), Math.Round(p99Ms, 1));
     }
 }
 
@@ -57,6 +79,10 @@ public sealed class FpsMonitor : IDisposable
 
     private readonly object _gate = new();
     private readonly double[] _ring = new double[120];
+    private readonly List<double> _recFrames = new();
+    private bool _recording;
+    private long _recStartTicks;
+    private string _recProcess = "";
     private int _ringPos, _ringCount;
     private long _lastFrameTicks;
     private uint _trackedPid;
@@ -69,6 +95,55 @@ public sealed class FpsMonitor : IDisposable
     private readonly uint _selfPid = (uint)Environment.ProcessId;
 
     public bool Running => _running;
+    public bool IsRecording { get { lock (_gate) return _recording; } }
+
+    public static string BenchmarksDir => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PredatorForge", "Benchmarks");
+
+    public void StartRecording()
+    {
+        if (!_running) Start();
+        lock (_gate)
+        {
+            _recFrames.Clear();
+            _recording = true;
+            _recStartTicks = Stopwatch.GetTimestamp();
+            _recProcess = _trackedName;
+        }
+    }
+
+    public BenchmarkResult? StopRecordingAndSave()
+    {
+        double[] frames;
+        double durSec;
+        string proc;
+        lock (_gate)
+        {
+            if (!_recording) return null;
+            _recording = false;
+            durSec = Math.Max(0.1, (Stopwatch.GetTimestamp() - _recStartTicks) / (double)Stopwatch.Frequency);
+            frames = _recFrames.ToArray();
+            proc = string.IsNullOrWhiteSpace(_recProcess) ? _trackedName : _recProcess;
+            _recFrames.Clear();
+        }
+        var (avgFps, low1, low01, avgMs, p99Ms) = FpsStats.ComputeFull(frames);
+        string csvPath = "";
+        try
+        {
+            System.IO.Directory.CreateDirectory(BenchmarksDir);
+            string safeProc = string.IsNullOrWhiteSpace(proc) ? "sessao" : new string(proc.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_').ToArray());
+            if (safeProc.Length == 0) safeProc = "sessao";
+            csvPath = System.IO.Path.Combine(BenchmarksDir, $"benchmark-{safeProc}-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"# PredatorForge FPS Benchmark;{proc};DurationSec={durSec:0.1};Frames={frames.Length};AvgFPS={avgFps};1%Low={low1};0.1%Low={low01};AvgMs={avgMs:0.1};P99Ms={p99Ms:0.1}");
+            sb.AppendLine("Frame;FrametimeMs;InstantFPS");
+            for (int i = 0; i < frames.Length; i++)
+                sb.AppendLine($"{i + 1};{frames[i]:0.3};{(1000.0 / Math.Max(0.1, frames[i])):0.1}");
+            System.IO.File.WriteAllText(csvPath, sb.ToString(), System.Text.Encoding.UTF8);
+        }
+        catch { }
+        return new BenchmarkResult(proc, Math.Round(durSec, 1), frames.Length, avgFps, low1, low01, avgMs, p99Ms, csvPath);
+    }
 
     public void Start()
     {
@@ -90,9 +165,10 @@ public sealed class FpsMonitor : IDisposable
                 _trackedName = TryGetProcessName(fgPid);
                 _ringPos = 0; _ringCount = 0; _lastFrameTicks = 0;
             }
+            double recSec = _recording ? (now - _recStartTicks) / (double)Stopwatch.Frequency : 0;
             double sinceLastSec = _lastFrameTicks == 0 ? 99 : (now - _lastFrameTicks) / (double)Stopwatch.Frequency;
             if (sinceLastSec > 1.5 || _ringCount < 2)
-                return new FpsSnapshot(0, 0, 0, Array.Empty<double>(), _trackedName, false);
+                return new FpsSnapshot(0, 0, 0, Array.Empty<double>(), _trackedName, false, _recording, recSec);
 
             int n = Math.Min(_ringCount, _ring.Length);
             var ordered = new double[n];
@@ -103,7 +179,7 @@ public sealed class FpsMonitor : IDisposable
             int histLen = Math.Min(48, ordered.Length);
             var hist = new double[histLen];
             Array.Copy(ordered, ordered.Length - histLen, hist, 0, histLen);
-            return new FpsSnapshot(fps, low1, avgMs, hist, _trackedName, fps > 0);
+            return new FpsSnapshot(fps, low1, avgMs, hist, _trackedName, fps > 0, _recording, recSec);
         }
     }
 
@@ -170,6 +246,11 @@ public sealed class FpsMonitor : IDisposable
                     _ring[_ringPos] = dtMs;
                     _ringPos = (_ringPos + 1) % _ring.Length;
                     if (_ringCount < _ring.Length) _ringCount++;
+                    if (_recording && _recFrames.Count < 180000)
+                    {
+                        _recFrames.Add(dtMs);
+                        if (string.IsNullOrEmpty(_recProcess)) _recProcess = _trackedName;
+                    }
                 }
             }
             _lastFrameTicks = now;

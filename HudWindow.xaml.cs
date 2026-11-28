@@ -204,6 +204,12 @@ public partial class HudWindow : Window
     {
         if (_readFps == null) return;
         var f = _readFps();
+        ProRecBadge.Visibility = f.Recording ? Visibility.Visible : Visibility.Collapsed;
+        if (f.Recording)
+        {
+            var ts = TimeSpan.FromSeconds(f.RecordingSec);
+            ProRecTxt.Text = $"REC {(int)ts.TotalMinutes:00}:{ts.Seconds:00}";
+        }
         if (f.Active && f.Fps > 0)
         {
             var fpsColor = f.Fps >= 60 ? Color.FromRgb(0x6B, 0xD1, 0x8F)

@@ -315,9 +315,9 @@ public static class SelfChecks
             fps == 60 && low1 == 60 && Math.Abs(avgMs - 16.7) < 0.2);
 
         var withStutter = Enumerable.Repeat(10.0, 98).Concat(new[] { 40.0, 50.0 }).ToArray();
-        var (fps2, low2, _) = FpsStats.Compute(withStutter);
-        chk("FpsStats detecta queda no 1% Low quando ha engasgos de frametime",
-            fps2 >= 80 && low2 <= 25 && low2 > 0);
+        var (fps2, low2, low01, _, p99) = FpsStats.ComputeFull(withStutter);
+        chk("FpsStats detecta queda no 1% Low e 0.1% Low quando ha engasgos de frametime",
+            fps2 >= 80 && low2 <= 25 && low01 <= 25 && low01 > 0 && p99 >= 40.0);
     }
 
     private static void RaptorCore147EffectsWork(Action<string, bool> chk)

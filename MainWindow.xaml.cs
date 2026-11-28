@@ -109,6 +109,7 @@ public partial class MainWindow : Window
     {
         StartupTrace.Mark("MainWindow: InitializeComponent begin");
         InitializeComponent();
+        try { var av = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; if (av != null) SideVersionTxt.Text = $"v{av.Major}.{av.Minor}.{av.Build}"; } catch { }
         StartupTrace.Mark("MainWindow: InitializeComponent done");
         _shownPanel = PanelDash;
         SensorsList.ItemsSource = _sensorRows;
@@ -718,8 +719,10 @@ public partial class MainWindow : Window
     private System.Windows.Interop.HwndSource? _hwndSource;
 
     private const int HotkeyToggleHudId = 0x5046; // 'PF'
+    private const int HotkeyBenchId = 0x5047;     // 'PG'
     private const uint ModControlShift = 0x0002 | 0x0004;
     private const uint VkO = 0x4F;
+    private const uint VkR = 0x52;
     private const int WmHotkey = 0x0312;
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
@@ -731,11 +734,16 @@ public partial class MainWindow : Window
         _hwndSource.AddHook(PowerWndProc);
         _powerNotifyHandle = LightAutomation.RegisterDisplayPower(_hwndSource.Handle);
         try { RegisterHotKey(_hwndSource.Handle, HotkeyToggleHudId, ModControlShift, VkO); } catch { }
+        try { RegisterHotKey(_hwndSource.Handle, HotkeyBenchId, ModControlShift, VkR); } catch { }
     }
 
     private void OnClosedPowerHook(object? sender, EventArgs e)
     {
-        if (_hwndSource != null) { try { UnregisterHotKey(_hwndSource.Handle, HotkeyToggleHudId); } catch { } }
+        if (_hwndSource != null)
+        {
+            try { UnregisterHotKey(_hwndSource.Handle, HotkeyToggleHudId); } catch { }
+            try { UnregisterHotKey(_hwndSource.Handle, HotkeyBenchId); } catch { }
+        }
         LightAutomation.UnregisterDisplayPower(_powerNotifyHandle);
         _powerNotifyHandle = IntPtr.Zero;
         if (_hwndSource != null) { _hwndSource.RemoveHook(PowerWndProc); _hwndSource = null; }
@@ -743,11 +751,11 @@ public partial class MainWindow : Window
 
     private IntPtr PowerWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WmHotkey && wParam.ToInt32() == HotkeyToggleHudId)
+        if (msg == WmHotkey)
         {
-            SetHudVisible(_hud == null || !_hud.IsVisible);
-            handled = true;
-            return IntPtr.Zero;
+            int id = wParam.ToInt32();
+            if (id == HotkeyToggleHudId) { SetHudVisible(_hud == null || !_hud.IsVisible); handled = true; return IntPtr.Zero; }
+            if (id == HotkeyBenchId) { ToggleBenchmark(); handled = true; return IntPtr.Zero; }
         }
         LightAutomation.HandlePowerMessage(msg, wParam, lParam);
         return IntPtr.Zero;
@@ -1026,6 +1034,75 @@ public partial class MainWindow : Window
     private static readonly string[] HudScaleCodes = { "small", "normal", "large" };
 
     private void DashHudQuick_Click(object sender, RoutedEventArgs e) => SetHudVisible(_hud == null || !_hud.IsVisible);
+
+    private void BenchToggle_Click(object sender, RoutedEventArgs e) => ToggleBenchmark();
+
+    private void ToggleBenchmark()
+    {
+        if (_engine == null) return;
+        if (!_engine.IsBenchmarkRecording)
+        {
+            if (_hud == null || !_hud.IsVisible) SetHudVisible(true);
+            _engine.StartBenchmark();
+            if (BenchToggleBtn != null) BenchToggleBtn.Content = "Parar Benchmark (Ctrl+Shift+R)";
+            if (BenchResultTxt != null) { BenchResultTxt.Text = "Gravando sessão de FPS... pressione Ctrl+Shift+R para finalizar e salvar o CSV."; BenchResultTxt.Visibility = Visibility.Visible; }
+        }
+        else
+        {
+            var r = _engine.StopBenchmark();
+            if (BenchToggleBtn != null) BenchToggleBtn.Content = "Gravar Benchmark (Ctrl+Shift+R)";
+            if (r is { } res && BenchResultTxt != null)
+            {
+                BenchResultTxt.Text = res.FrameCount > 0
+                    ? $"Salvo ({res.DurationSec:0.1}s · {res.FrameCount} quadros): Média {res.AvgFps} FPS · 1% Low {res.OnePctLow} · 0.1% Low {res.PointOnePctLow} · P99 {res.P99Ms:0.1} ms  [{System.IO.Path.GetFileName(res.CsvPath)}]"
+                    : "Sessão encerrada sem quadros DXGI capturados (abra um jogo/app acelerado por GPU).";
+                BenchResultTxt.Visibility = Visibility.Visible;
+            }
+        }
+    }
+
+    private void OpenBenchFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(FpsMonitor.BenchmarksDir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", FpsMonitor.BenchmarksDir) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (CheckUpdateBtn == null || UpdateStatusTxt == null) return;
+        CheckUpdateBtn.IsEnabled = false;
+        UpdateStatusTxt.Text = "Verificando...";
+        try
+        {
+            var cur = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            string curTag = cur != null ? $"v{cur.Major}.{cur.Minor}.{cur.Build}" : "v2.5.0";
+            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PredatorForge");
+            var resp = await http.GetAsync("https://api.github.com/repos/Paulothedeveloper/PredatorForge/releases/latest");
+            if (!resp.IsSuccessStatusCode)
+            {
+                UpdateStatusTxt.Text = $"Versão atual: {curTag} (repositório privado ou sem release pública).";
+            }
+            else
+            {
+                var json = await resp.Content.ReadAsStringAsync();
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                string latest = doc.RootElement.TryGetProperty("tag_name", out var t) ? (t.GetString() ?? curTag) : curTag;
+                UpdateStatusTxt.Text = string.Equals(latest, curTag, StringComparison.OrdinalIgnoreCase)
+                    ? $"Você já está na última versão ({curTag})."
+                    : $"Nova versão disponível: {latest} (atual: {curTag}).";
+            }
+        }
+        catch
+        {
+            UpdateStatusTxt.Text = "Sem conexão para verificar atualizações agora.";
+        }
+        finally { CheckUpdateBtn.IsEnabled = true; }
+    }
 
     private void FillHudConfig()
     {

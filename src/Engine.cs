@@ -232,6 +232,9 @@ public sealed class Engine : IDisposable
 
     public void EnsureFpsMonitor(bool active) { if (active && !_fps.Running) _fps.Start(); }
     public FpsSnapshot ReadFps() => _fps.ReadSnapshot();
+    public bool IsBenchmarkRecording => _fps.IsRecording;
+    public void StartBenchmark() => _fps.StartRecording();
+    public BenchmarkResult? StopBenchmark() => _fps.StopRecordingAndSave();
 
     /// <summary>True when LibreHardwareMonitor reported a direct CPU temperature sensor.</summary>
     public bool HasLhmCpuTemp => _sensors.HasLhmCpuTemp;

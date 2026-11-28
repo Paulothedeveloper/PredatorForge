@@ -22,6 +22,9 @@
                                    MaxWidth="128" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border x:Name="ProRecBadge" Background="#D6403A" CornerRadius="3" Padding="5,1" Margin="0,0,5,0" Visibility="Collapsed">
+                            <TextBlock x:Name="ProRecTxt" Text="REC" Foreground="#ECE6DA" FontSize="10" FontWeight="Bold"/>
+                        </Border>
                         <Border x:Name="ProAlertBadge" Background="#F2542D" CornerRadius="3" Padding="5,1" Margin="0,0,5,0" Visibility="Collapsed">
                             <TextBlock Text="HOT" Foreground="#121110" FontSize="10" FontWeight="Bold"/>
                         </Border>
