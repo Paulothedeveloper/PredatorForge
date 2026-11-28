@@ -3,23 +3,53 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:PredatorForge"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        WindowStartupLocation="CenterScreen" Width="440" Height="240" ShowInTaskbar="False" Topmost="True">
-    <Border Background="#121110" CornerRadius="14" BorderBrush="#514B42" BorderThickness="1">
+        WindowStartupLocation="CenterScreen" Width="560" Height="360" ShowInTaskbar="False" Topmost="True"
+        FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType">
+    <Border Background="#121110" CornerRadius="14" BorderBrush="#2E2A25" BorderThickness="1" ClipToBounds="True">
         <Grid>
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <!-- Pure 60 fps vector canvas: corner L-brackets, 24-segment RPM arc, 18 radial geometric streaks -->
+            <Canvas x:Name="FxCanvas" Width="560" Height="360" IsHitTestVisible="False"/>
+
+            <!-- Center turbine assembly (centered at 280, 146) -->
+            <Grid Width="108" Height="108" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="226,92,0,0"
+                  RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="TurbineScale" ScaleX="0.88" ScaleY="0.88"/>
+                </Grid.RenderTransform>
+                <!-- Hexagonal nut (static shell, color shifts through heat bands) -->
+                <Path x:Name="HexNut" Width="108" Height="108" Stretch="Uniform" Fill="#5FA8D3"
+                      Data="M128.0 24.0 L218.1 76.0 L218.1 180.0 L128.0 232.0 L37.9 180.0 L37.9 76.0 Z"/>
+                <!-- 3-blade rotor (spins 80 -> 2400 deg/s around center) -->
+                <Path x:Name="FanBlades" Width="108" Height="108" Stretch="Uniform" Fill="#121110"
+                      RenderTransformOrigin="0.5,0.5"
+                      Data="M147.1 117.0 A60 60 0 0 1 193.4 118.8 A66 66 0 0 1 168.6 180.0 A44 44 0 0 0 147.1 139.0 A22 22 0 0 0 147.1 117.0 Z M128.0 150.0 A60 60 0 0 1 103.3 189.2 A66 66 0 0 1 62.6 137.2 A44 44 0 0 0 108.9 139.0 A22 22 0 0 0 128.0 150.0 Z M108.9 117.0 A60 60 0 0 1 87.4 76.0 A66 66 0 0 1 152.7 66.8 A44 44 0 0 0 128.0 106.0 A22 22 0 0 0 108.9 117.0 Z">
+                    <Path.RenderTransform>
+                        <RotateTransform x:Name="BladeRotate" Angle="0"/>
+                    </Path.RenderTransform>
+                </Path>
+            </Grid>
+
+            <!-- Live tabular RPM readout below the turbine arc -->
+            <TextBlock x:Name="RpmTxt" Text="0 RPM" Foreground="#5FA8D3" FontSize="13" FontWeight="Bold"
+                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,224,0,0"/>
+
+            <!-- Brand lockup & startup telemetry -->
+            <StackPanel x:Name="BrandBlock" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,26" Opacity="0">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="BrandSlide" Y="10"/>
+                </StackPanel.RenderTransform>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Path Width="34" Height="34" Stretch="Uniform" Fill="#F2542D" VerticalAlignment="Center"
-                          Data="F0 M128.0 24.0 L218.1 76.0 L218.1 180.0 L128.0 232.0 L37.9 180.0 L37.9 76.0 Z M147.1 117.0 A60 60 0 0 1 193.4 118.8 A66 66 0 0 1 168.6 180.0 A44 44 0 0 0 147.1 139.0 A22 22 0 0 0 147.1 117.0 Z M128.0 150.0 A60 60 0 0 1 103.3 189.2 A66 66 0 0 1 62.6 137.2 A44 44 0 0 0 108.9 139.0 A22 22 0 0 0 128.0 150.0 Z M108.9 117.0 A60 60 0 0 1 87.4 76.0 A66 66 0 0 1 152.7 66.8 A44 44 0 0 0 128.0 106.0 A22 22 0 0 0 108.9 117.0 Z"/>
-                    <TextBlock Text="{local:T splash.predatorforge}" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI" FontWeight="Bold"
-                               FontSize="34" Foreground="#ECE6DA" Margin="12,0,0,-2" VerticalAlignment="Center"/>
-                </StackPanel>
-                <TextBlock Text="{local:T splash.helios_neo_16_phn16_72}" Foreground="#9C9588" FontFamily="/PredatorForge;component/Fonts/#Chakra Petch, Microsoft YaHei UI"
-                           FontSize="12" HorizontalAlignment="Center" Margin="0,10,0,0"/>
-                <Border Width="190" Height="3" Margin="0,24,0,0" CornerRadius="2" Background="#38332C" ClipToBounds="True">
-                    <Border x:Name="SplashBar" Width="64" Height="3" CornerRadius="2" Background="#F2542D" HorizontalAlignment="Left">
-                        <Border.RenderTransform><TranslateTransform x:Name="SplashBarT" X="-64"/></Border.RenderTransform>
+                    <TextBlock Text="{local:T splash.predatorforge}" Foreground="#ECE6DA" FontSize="28" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <Border Background="#F2542D" CornerRadius="4" Padding="7,2" Margin="10,2,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="v2.1.0" Foreground="#121110" FontSize="12" FontWeight="Bold"/>
                     </Border>
-                </Border>
+                </StackPanel>
+                <TextBlock Text="CALOR SOB COMANDO." Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,4,0,0" Opacity="0.88"/>
+                <TextBlock x:Name="StatusTxt" Text="WMI · Sensores · Teclado 4 zonas" Foreground="#9C9588" FontSize="12"
+                           HorizontalAlignment="Center" Margin="0,6,0,0" Opacity="0.72"/>
             </StackPanel>
         </Grid>
     </Border>

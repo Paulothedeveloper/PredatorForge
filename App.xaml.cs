@@ -100,19 +100,20 @@ public partial class App : Application
         // Autostart (bandeja) = sem splash, sem janela.
         if (e.Args.Contains("--minimized")) { _ = StartApp(showWindow: false); return; }
 
-        // Splash de marca na 1a abertura (NORMATIVA Motion/Estados Parte A), some com fade.
+        // Splash gamer de abertura (turbina 60 fps): minimo de 1,75 s em paralelo com o Engine, handoff em 140 ms.
         StartupTrace.Mark("splash: creating");
         var splash = new SplashWindow();
         splash.Show();
         StartupTrace.Mark("splash: shown");
-        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1300) };
+        int minSplashMs = SystemParameters.ClientAreaAnimation ? 1750 : 250;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(minSplashMs) };
         timer.Tick += async (_, _) =>
         {
             timer.Stop();
             await StartApp(showWindow: true);
             if (SystemParameters.ClientAreaAnimation)
             {
-                var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(350));
+                var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140));
                 fade.Completed += (_, _) => splash.Close();
                 splash.BeginAnimation(UIElement.OpacityProperty, fade);
             }
