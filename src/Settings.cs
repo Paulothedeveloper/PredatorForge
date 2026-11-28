@@ -39,6 +39,14 @@ public sealed class Settings
     public List<AppProfileRule> AppProfileRules { get; set; } = new();
     public List<FanProfileData> FanProfiles { get; set; } = new();   // empty = the shipped ones are created at start
     public string FanProfile { get; set; } = "Equilibrado";  // the profile used when FanMode is "Curve"
+    /// <summary>Temperature source for fan curves: "max" (Max(CPU, GPU)), "cpu", or "gpu".</summary>
+    public string FanCurveSource { get; set; } = "max";
+    /// <summary>Cooldown hysteresis in C (0..8) to prevent fan RPM oscillation when temperature hovers near a curve point.</summary>
+    public int FanHysteresisC { get; set; } = 3;
+    /// <summary>Compact always-on-top telemetry Mini-HUD visibility and persisted screen position.</summary>
+    public bool HudVisible { get; set; }
+    public double? HudLeft { get; set; }
+    public double? HudTop { get; set; }
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
 
     private static string Dir => Path.Combine(
@@ -72,6 +80,8 @@ public sealed class Settings
                 s.AppProfileRules = (s.AppProfileRules ?? new()).Where(r => r != null && !string.IsNullOrWhiteSpace(r.ProcessName) && !string.IsNullOrWhiteSpace(r.ProfileName)).ToList();
                 s.FanProfiles = (s.FanProfiles ?? new()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Name)).ToList();
                 s.FanProfile ??= "Equilibrado";
+                if (s.FanCurveSource is not ("max" or "cpu" or "gpu")) s.FanCurveSource = "max";
+                s.FanHysteresisC = Math.Clamp(s.FanHysteresisC, 0, 8);
                 if (s.BrainBoostProfile is not ("Performance" or "Turbo")) s.BrainBoostProfile = "Performance";
                 if (s.BrainCalmProfile is not ("Balanced" or "Quiet" or "Eco")) s.BrainCalmProfile = "Balanced";
                 s.BrainLoadThreshold = Math.Clamp(s.BrainLoadThreshold, 40, 95);

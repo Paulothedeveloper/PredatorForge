@@ -204,6 +204,14 @@ public partial class App : Application
         };
         menu.Items.Add(Loc.T("app.abrir"), null, (_, _) => Dispatcher.BeginInvoke(new Action(ShowWindow)));
 
+        var hudItem = new System.Windows.Forms.ToolStripMenuItem(Loc.T("hud.tray"))
+        {
+            Checked = _engine?.HudVisible ?? false,
+            CheckOnClick = true
+        };
+        hudItem.Click += (_, _) => Dispatcher.BeginInvoke(new Action(() => _win?.SetHudVisible(hudItem.Checked)));
+        menu.Items.Add(hudItem);
+
         var startItem = new System.Windows.Forms.ToolStripMenuItem(Loc.T("app.iniciar_com_o_windows"))
         {
             Checked = false,   // read in the background below: it runs schtasks.exe, which took 1.8 s on the UI thread
@@ -220,7 +228,7 @@ public partial class App : Application
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add(Loc.T("app.sair"), null, (_, _) => Dispatcher.BeginInvoke(new Action(ExitApp)));
         _tray.ContextMenuStrip = menu;
-        Loc.Changed += () => { try { _trayHost?.BeginInvoke(new Action(() => { menu.Items[0].Text = Loc.T("app.abrir"); menu.Items[1].Text = Loc.T("app.iniciar_com_o_windows"); menu.Items[menu.Items.Count - 1].Text = Loc.T("app.sair"); })); } catch { } };
+        Loc.Changed += () => { try { _trayHost?.BeginInvoke(new Action(() => { menu.Items[0].Text = Loc.T("app.abrir"); menu.Items[1].Text = Loc.T("hud.tray"); menu.Items[2].Text = Loc.T("app.iniciar_com_o_windows"); menu.Items[menu.Items.Count - 1].Text = Loc.T("app.sair"); })); } catch { } };
     }
 
     private static bool SafeIsAutostart()
@@ -238,6 +246,7 @@ public partial class App : Application
 
     private void ExitApp()
     {
+        try { _win?.CloseHud(); } catch { }
         try { _trayHost?.Invoke(new Action(() => { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } System.Windows.Forms.Application.ExitThread(); })); } catch { }
         _engine?.Dispose();
         Shutdown();

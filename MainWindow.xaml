@@ -363,7 +363,7 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,0,14,18">
                     <TextBlock x:Name="SideStatus" Text="{local:T main.pronto}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                     <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Opacity="0.72" Margin="0,4,0,0"/>
-                    <TextBlock x:Name="SideVersionTxt" Text="v2.1.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="SideVersionTxt" Text="v2.2.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -551,6 +551,17 @@
                             <TextBlock x:Name="FansCurveModeNote" Text="{local:T fans.curve_auto_note}" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap"/>
                         </Grid>
                         <WrapPanel x:Name="PresetPanel" Margin="0,0,0,8"/>
+                        <Grid Margin="0,2,0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T fans.curve_source}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="FanSourceBox" SelectionChanged="FanCurveTuning_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="FanHystLbl" Text="{local:T fans.hysteresis}" Style="{StaticResource Lbl}"/>
+                                <Slider x:Name="FanHystSlider" Minimum="0" Maximum="8" Value="3" IsSnapToTickEnabled="True" TickFrequency="1" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Grid>
                         <ui:CurveEditor x:Name="FanCurveView" Height="210" Floor="25" CriticalTemp="90" Unit="CPU"/>
                     </StackPanel>
                 </local:TileBorder>
@@ -678,6 +689,18 @@
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
+                            <TextBlock Text="{local:T hud.title}" Style="{StaticResource Lbl}"/>
+                            <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="{local:T hud.desc}"/>
+                        </StackPanel>
+                        <local:RockerSwitch x:Name="HudSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                            ToolTip="{local:T hud.title}"/>
+                    </Grid>
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
                             <TextBlock Text="{local:T main.cerebro_auto}" Style="{StaticResource Lbl}"/>
                             <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
                                        Text="{local:T main.app_pesado_no_foco_davinci}"/>
@@ -740,9 +763,10 @@
             </StackPanel>
             </ScrollViewer>
 
-            <!-- SENSORES (Virtualized Forge UI v2 Instrument Table - zero UI-thread blocking) -->
+            <!-- SENSORES (HWMonitor-style Virtualized Instrument Table - zero UI-thread blocking) -->
             <Grid x:Name="PanelSensors" Visibility="Collapsed" Margin="0,0,14,0">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -750,36 +774,65 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- Header + Search + Count + CSV -->
-                <Grid Grid.Row="0" Margin="0,0,0,12">
+                <!-- Header + Search + Count + Reset Min/Max + Pause + CSV -->
+                <Grid Grid.Row="0" Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{local:T main.sensores}" Style="{StaticResource PageTitle}" Margin="0,0,18,0" VerticalAlignment="Center"/>
-                    <Grid Grid.Column="1" MaxWidth="320" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <TextBox x:Name="SensorsSearchBox" Width="260" TextChanged="SensorsSearch_Changed"/>
+                    <TextBlock Grid.Column="0" Text="{local:T main.sensores}" Style="{StaticResource PageTitle}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                    <Grid Grid.Column="1" MaxWidth="260" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBox x:Name="SensorsSearchBox" Width="220" TextChanged="SensorsSearch_Changed"/>
                         <TextBlock x:Name="SensorsSearchHint" Text="{local:T sensors.search_hint}" Foreground="{StaticResource Muted}" FontSize="12"
                                    VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False"/>
                     </Grid>
                     <TextBlock x:Name="SensorsCountTxt" Grid.Column="2" Text="" Foreground="{StaticResource Muted}" FontSize="12"
-                               VerticalAlignment="Center" Margin="12,0,14,0"/>
-                    <Button Grid.Column="3" Content="{local:T main.salvar_log_csv}" Style="{StaticResource Ghost}" Click="SaveLog_Click"
+                               VerticalAlignment="Center" Margin="10,0,12,0"/>
+                    <Button Grid.Column="3" Content="{local:T sensors.reset_minmax}" Style="{StaticResource Ghost}" Click="SensorsResetMinMax_Click"
+                            VerticalAlignment="Center" FontSize="12" Margin="0,0,8,0"/>
+                    <ToggleButton x:Name="SensorsPauseBtn" Grid.Column="4" Content="{local:T sensors.pause}" Style="{StaticResource Seg}" Click="SensorsPause_Click"
+                                  VerticalAlignment="Center" FontSize="12" Padding="10,6" Margin="0,0,8,0"/>
+                    <Button Grid.Column="5" Content="{local:T main.salvar_log_csv}" Style="{StaticResource Ghost}" Click="SaveLog_Click"
                             VerticalAlignment="Center" FontSize="12"/>
                 </Grid>
 
+                <!-- Live Summary Strip (CPU / GPU / Fans at a glance) -->
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="6" Padding="12,8">
+                        <DockPanel>
+                            <TextBlock Text="CPU" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SensorsCpuSummary" Text="-- °C" Foreground="{StaticResource Fg}" FontSize="13" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="6" Padding="12,8">
+                        <DockPanel>
+                            <TextBlock Text="GPU" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SensorsGpuSummary" Text="-- °C" Foreground="{StaticResource Fg}" FontSize="13" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="4" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="6" Padding="12,8">
+                        <DockPanel>
+                            <TextBlock Text="{local:T main.ventoinhas}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SensorsFanSummary" Text="-- rpm" Foreground="{StaticResource Fg}" FontSize="13" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
                 <!-- Category Filter Chips (only categories present on this PC) -->
-                <WrapPanel x:Name="SensorsCatPanel" Grid.Row="1" Margin="0,0,0,8"/>
+                <WrapPanel x:Name="SensorsCatPanel" Grid.Row="2" Margin="0,0,0,8"/>
 
                 <!-- Read-only kernel sensor diagnostic banner -->
-                <Border x:Name="SensorsDiagBanner" Grid.Row="2" Style="{StaticResource Notice}" Margin="0,0,0,10" Visibility="Collapsed">
+                <Border x:Name="SensorsDiagBanner" Grid.Row="3" Style="{StaticResource Notice}" Margin="0,0,0,10" Visibility="Collapsed">
                     <TextBlock Text="{local:T diag.lhm_cpu_missing}" Foreground="{StaticResource Fg}" FontSize="12" TextWrapping="Wrap"/>
                 </Border>
 
                 <!-- Fixed-column aligned table header -->
-                <Border Grid.Row="3" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1,1,1,0" CornerRadius="10,10,0,0" Padding="18,10">
+                <Border Grid.Row="4" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1,1,1,0" CornerRadius="10,10,0,0" Padding="18,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -795,13 +848,14 @@
                 </Border>
 
                 <!-- Virtualized table body + calm loading state -->
-                <Border Grid.Row="4" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="0,0,10,10">
+                <Border Grid.Row="5" Background="{StaticResource Card}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="0,0,10,10">
                     <Grid>
                         <TextBlock x:Name="SensorsLoadingTxt" Text="{local:T sensors.loading}" Foreground="{StaticResource Muted}" FontSize="13"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                         <ListBox x:Name="SensorsList" Background="Transparent" BorderThickness="0" Padding="0"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
                                  ScrollViewer.CanContentScroll="True"
+                                 VirtualizingStackPanel.ScrollUnit="Pixel"
                                  VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling">
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
@@ -821,15 +875,27 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid>
-                                        <!-- Hardware Group Header Row -->
-                                        <Border Visibility="{Binding HeaderVisibility}" Background="#1C1A17" BorderBrush="#26231F" BorderThickness="0,1,0,1" Padding="18,8">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
-                                                <Border Background="#26231F" CornerRadius="4" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Category}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold"/>
-                                                </Border>
-                                            </StackPanel>
-                                        </Border>
+                                        <!-- Collapsible Hardware Group Header Row (HWMonitor-style) -->
+                                        <Button Visibility="{Binding HeaderVisibility}" Tag="{Binding GroupKey}" Click="SensorGroupHeader_Click"
+                                                Cursor="Hand" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Stretch" Padding="0" BorderThickness="0" Background="Transparent">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="#1C1A17" BorderBrush="#26231F" BorderThickness="0,1,0,1" Padding="18,8">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <Grid>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Chevron}" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="Bold" Width="16" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource Fg}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                    <Border Background="#26231F" CornerRadius="4" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Category}" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding CountBadge}" Foreground="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Button>
                                         <!-- Sensor Data Row -->
                                         <Border Visibility="{Binding DataVisibility}" BorderBrush="#1F1C18" BorderThickness="0,0,0,1" Padding="18,0" MinHeight="32">
                                             <Grid VerticalAlignment="Center">

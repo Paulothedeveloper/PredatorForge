@@ -20,6 +20,9 @@ public sealed class SensorRowVm : INotifyPropertyChanged
     public string Name { get; }
     public string Category { get; }
     public bool IsHeader { get; }
+    public string GroupKey { get; }
+    public string Chevron { get; }
+    public string CountBadge { get; }
 
     public Visibility HeaderVisibility => IsHeader ? Visibility.Visible : Visibility.Collapsed;
     public Visibility DataVisibility => IsHeader ? Visibility.Collapsed : Visibility.Visible;
@@ -48,9 +51,12 @@ public sealed class SensorRowVm : INotifyPropertyChanged
 
     public static Brush BrushForTemp(float? tempC) => tempC is float t ? HeatBrushes[LiveMotion.HeatBand(t)] : DefaultFg;
 
-    public SensorRowVm(string key, string name, string category, bool isHeader, string value = "", string min = "", string max = "", float? tempC = null)
+    public SensorRowVm(string key, string name, string category, bool isHeader, string value = "", string min = "", string max = "", float? tempC = null, string groupKey = "", bool expanded = true, int childCount = 0)
     {
         Key = key; Name = name; Category = category; IsHeader = isHeader;
+        GroupKey = groupKey;
+        Chevron = expanded ? "v" : ">";
+        CountBadge = childCount > 0 ? $"{childCount}" : "";
         _value = value; _min = min; _max = max;
         _valueBrush = BrushForTemp(tempC);
     }

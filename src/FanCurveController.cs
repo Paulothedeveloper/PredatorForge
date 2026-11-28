@@ -73,6 +73,27 @@ public static class FanCurve
         return (temp, duty);
     }
 
+    /// <summary>Selects the effective driving temperature from CPU/GPU according to source ("max", "cpu", "gpu").</summary>
+    public static int SelectSourceTemp(string? source, int cpuTemp, int gpuTemp) => source switch
+    {
+        "cpu" => cpuTemp,
+        "gpu" => gpuTemp > 0 ? gpuTemp : cpuTemp,
+        _ => Math.Max(cpuTemp, gpuTemp),
+    };
+
+    /// <summary>
+    /// Applies cooldown hysteresis (in C): rises immediately when temperature climbs,
+    /// and only drops once temperature falls at least <paramref name="hysteresisC"/> below the latched peak.
+    /// </summary>
+    public static int ApplyHysteresis(int rawTemp, int latchedTemp, int hysteresisC)
+    {
+        int h = Math.Clamp(hysteresisC, 0, 8);
+        if (latchedTemp <= 0 || h == 0) return rawTemp;
+        if (rawTemp >= latchedTemp) return rawTemp;
+        if (latchedTemp - rawTemp >= h) return rawTemp;
+        return latchedTemp;
+    }
+
     /// <summary>A valid curve made from whatever was stored: sorted, clamped, ascending, ending at 100 %.</summary>
     public static int[][] Repair(int[][]? curve, int floor)
     {
@@ -101,6 +122,10 @@ public sealed class FanCurveController : IDisposable
 {
     public int StepUp { get; set; } = 25;    // % per tick when heating
     public int StepDown { get; set; } = 6;   // % per tick when cooling
+    /// <summary>"max" (Max(CPU, GPU)), "cpu", or "gpu".</summary>
+    public string Source { get; set; } = "max";
+    /// <summary>Cooldown hysteresis in C (0..8).</summary>
+    public int HysteresisC { get; set; } = 3;
 
     private readonly AcerWmi _wmi;
     private readonly SafetyGuard _guard;
@@ -108,6 +133,7 @@ public sealed class FanCurveController : IDisposable
     private readonly object _sync = new();
     private FanProfileData _profile = FanCurve.DefaultProfiles()[1];
     private int _cpu = -1, _gpu = -1;
+    private int _latchedCpuTemp, _latchedGpuTemp;
     private volatile bool _running;
 
     public FanCurveController(AcerWmi wmi, SafetyGuard guard, double intervalMs = 2000)
@@ -123,9 +149,9 @@ public sealed class FanCurveController : IDisposable
     /// <summary>What the curves ask for right now (after ramping); -1 before the first tick.</summary>
     public (int cpu, int gpu) Duty => (_cpu, _gpu);
 
-    public void Use(FanProfileData profile) { lock (_sync) { _profile = profile; _cpu = _gpu = -1; } ApplyNow(); }
+    public void Use(FanProfileData profile) { lock (_sync) { _profile = profile; _cpu = _gpu = -1; _latchedCpuTemp = _latchedGpuTemp = 0; } ApplyNow(); }
 
-    public void Start() { _cpu = _gpu = -1; _running = true; _timer.Start(); ApplyNow(); }
+    public void Start() { _cpu = _gpu = -1; _latchedCpuTemp = _latchedGpuTemp = 0; _running = true; _timer.Start(); ApplyNow(); }
     /// <summary>How long Stop waits for a tick that is mid-request before giving up on it.</summary>
     public int StopWaitMs { get; set; } = 1500;
     /// <summary>
@@ -148,8 +174,12 @@ public sealed class FanCurveController : IDisposable
         lock (_sync)
         {
             if (!_running) return;
-            _cpu = Ramp(_cpu, FanCurve.Target(_profile.Cpu, ct));
-            _gpu = Ramp(_gpu, FanCurve.Target(_profile.Gpu, gt));
+            int effCpu = FanCurve.SelectSourceTemp(Source, ct, gt);
+            int effGpu = Source == "max" ? Math.Max(ct, gt) : Source == "cpu" ? ct : gt;
+            _latchedCpuTemp = FanCurve.ApplyHysteresis(effCpu, _latchedCpuTemp, HysteresisC);
+            _latchedGpuTemp = FanCurve.ApplyHysteresis(effGpu, _latchedGpuTemp, HysteresisC);
+            _cpu = Ramp(_cpu, FanCurve.Target(_profile.Cpu, _latchedCpuTemp));
+            _gpu = Ramp(_gpu, FanCurve.Target(_profile.Gpu, _latchedGpuTemp));
             // While the guard holds its safety Turbo this only records the wish; it does not lower the fans.
             try { _guard.RequestCustom(_cpu, _gpu); } catch { }
         }

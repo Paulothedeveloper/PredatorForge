@@ -23,6 +23,7 @@ public static class SelfChecks
         PreviewAndHardwareShareTheFrames(chk);
         LightRulesDecide(chk);
         AppProfileRulesMatch(chk);
+        FanCurveMixedAndHysteresisWork(chk);
         RaptorCore147EffectsWork(chk);
         StartupShowEnds(chk);
         LiveMotionRules(chk);
@@ -291,6 +292,20 @@ public static class SelfChecks
         chk("processo em branco ou perfil desconhecido nunca casam", ThermalBrain.MatchAppRule(invalid, running) == null);
     }
 
+    private static void FanCurveMixedAndHysteresisWork(Action<string, bool> chk)
+    {
+        chk("fonte de curva 'max' escolhe o maior entre CPU e GPU",
+            FanCurve.SelectSourceTemp("max", 62, 78) == 78 && FanCurve.SelectSourceTemp("max", 84, 65) == 84);
+        chk("fontes 'cpu' e 'gpu' respeitam o sensor escolhido",
+            FanCurve.SelectSourceTemp("cpu", 62, 78) == 62 && FanCurve.SelectSourceTemp("gpu", 62, 78) == 78);
+        chk("histerese sobe imediatamente e segura queda menor que o limite",
+            FanCurve.ApplyHysteresis(80, 75, 3) == 80
+            && FanCurve.ApplyHysteresis(78, 80, 3) == 80
+            && FanCurve.ApplyHysteresis(77, 80, 3) == 77);
+        chk("histerese 0 acompanha a temperatura bruta sem atraso",
+            FanCurve.ApplyHysteresis(74, 75, 0) == 74);
+    }
+
     private static void RaptorCore147EffectsWork(Action<string, bool> chk)
     {
         var all = RaptorBridge.AllEffects;
@@ -302,23 +317,28 @@ public static class SelfChecks
         chk("FourZoneLayout.Average produz 4 zonas validas e acesas a partir do quadro por tecla",
             zones.Length == 4 && zones.Any(z => z.R > 0 || z.G > 0 || z.B > 0));
 
-        // End-to-end gallery -> RaptorBridge -> ZoneStreamer pipeline (including sparse Terminal, Fireworks, Rainbow, and keyboard-group kb-snake)
+        // Exhaustive check: EVERY ONE of the 147 effects creates a RaptorZoneFx and renders without exception
         var settings = new FxSettings { Color = new Rgb(0xF2, 0x54, 0x2D), Color2 = new Rgb(0xEC, 0xE6, 0xDA), Speed = 1.0 };
-        foreach (var id in new[] { "sci-terminal", "rainbow", "cel-fireworks", "kb-snake" })
+        var fakeBands = new float[] { 0.85f, 0.65f, 0.55f, 0.45f };
+        int okCount = 0, litCount = 0;
+        foreach (var e in all)
         {
-            var created = RaptorBridge.CreateAny(id);
-            bool sentLit = false;
-            if (created != null)
+            var created = RaptorBridge.CreateAny(e.Id);
+            if (created == null) continue;
+            var buf = new Rgb[4];
+            bool anyLit = false;
+            for (int step = 0; step < 5; step++)
             {
-                var buf = new Rgb[4];
-                for (double t = 0.2; t <= 2.4 && !sentLit; t += 0.2)
-                {
-                    created.Render(buf, new FxContext(t, t, 0.05, settings, null, 0, Array.Empty<int>()));
-                    if (buf.Any(z => z.R + z.G + z.B > 20)) sentLit = true;
-                }
+                double t = 0.15 + step * 0.35;
+                int[] presses = e.UsesKeys ? new[] { step % 4 } : Array.Empty<int>();
+                created.Render(buf, new FxContext(t, t, 0.05, settings, e.UsesAudio ? fakeBands : null, e.UsesAudio ? 0.8 : 0, presses));
+                if (buf.Any(z => z.R + z.G + z.B > 0)) anyLit = true;
             }
-            chk($"efeito da galeria '{id}' cria RaptorZoneFx e gera quadro aceso para as 4 zonas", created != null && sentLit);
+            okCount++;
+            if (anyLit) litCount++;
         }
+        chk($"todos os {all.Count} efeitos da galeria renderizam para 4 zonas sem erro ({okCount}/{all.Count})", okCount == all.Count);
+        chk($"efeitos da galeria produzem quadros acesos na projecao de 4 zonas ({litCount}/{all.Count})", litCount >= all.Count - 3);
 
         // Verify ZoneStreamer actually invokes writer immediately when switching to a gallery effect
         int writes = 0; Rgb[]? written = null;

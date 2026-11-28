@@ -694,7 +694,13 @@ public sealed class LightingPanel : StackPanel
             var sub = new Grid { Margin = new Thickness(0, 2, 0, 0) };
             sub.ColumnDefinitions.Add(new ColumnDefinition());
             sub.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var catTxt = new TextBlock { Text = RaptorBridge.CategoryLabel(e.Category), Foreground = muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            var catTxt = new TextBlock
+            {
+                Text = e.UsesKeys ? $"{RaptorBridge.CategoryLabel(e.Category)} · {Loc.T("light.badge_keys")}"
+                     : e.UsesAudio ? $"{RaptorBridge.CategoryLabel(e.Category)} · {Loc.T("light.badge_audio")}"
+                     : RaptorBridge.CategoryLabel(e.Category),
+                Foreground = muted, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis,
+            };
             var favBadge = new TextBlock
             {
                 Text = Loc.T("light.fav_badge"), Foreground = accent, FontSize = 12, FontWeight = FontWeights.Bold,
@@ -1010,7 +1016,9 @@ public sealed class LightingPanel : StackPanel
         var problem = await Task.Run(() => _engine.ApplyLight(want));
         if (!_engine.LightOutput) return;
         _status.Text = problem == null
-            ? (want.Kind == "fx" ? Loc.T("light.aplicado_o_app_toca_o") : want.Kind == "static" ? Loc.T("light.aplicado_a_leitura_do_firmware") : Loc.T("light.aplicado_a_leitura_confirmou_cor"))
+            ? (want.Kind == "fx"
+                ? (CurrentEffect.UsesKeys ? Loc.T("light.aplicado_teclas_hint") : Loc.T("light.aplicado_o_app_toca_o"))
+                : want.Kind == "static" ? Loc.T("light.aplicado_a_leitura_do_firmware") : Loc.T("light.aplicado_a_leitura_confirmou_cor"))
             : Loc.T("light.nao_confirmado") + problem + ".";
     }
 

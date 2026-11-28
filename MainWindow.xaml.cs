@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         if (_engine != null) try { Apply(_engine.Latest); } catch { }
         BuildAppRules();
         FillBrainConfig();
+        FillFanCurveTuning();
         FillLanguages();
         DrawGraph();
         SyncFanCurveEditor();
@@ -196,6 +197,18 @@ public partial class MainWindow : Window
             if (!_brainInit) PushBrainConfig();
         };
         FillBrainConfig();
+        FillFanCurveTuning();
+        FanHystSlider.ValueChanged += (_, _) =>
+        {
+            FanHystLbl.Text = Loc.T("fans.hysteresis_val", (int)FanHystSlider.Value);
+            if (!_fanTuningInit) PushFanCurveTuning();
+        };
+        HudSwitch.Requested += want =>
+        {
+            if (_settingsInit) return;
+            SetHudVisible(want);
+        };
+        if (_engine?.HudVisible == true) SetHudVisible(true);
         AutostartSwitch.Requested += want =>
         {
             if (_settingsInit) return;
@@ -321,11 +334,18 @@ public partial class MainWindow : Window
         BatteryBigTxt.Text = batStr;
         string cpuStr = s.CpuTempMissing || s.CpuTemp <= 0 ? "--" : $"{s.CpuTemp}°C";
         TitleTelemetryTxt.Text = $"PHN16-72 · CPU {cpuStr} · GPU {s.GpuTemp}°C · {fanLabel}";
+        if (SensorsCpuSummary != null)
+        {
+            SensorsCpuSummary.Text = $"{cpuStr} · {s.CpuLoad}%";
+            SensorsGpuSummary.Text = $"{s.GpuTemp}°C · {s.GpuClock} MHz · {s.GpuLoad}%";
+            SensorsFanSummary.Text = $"{s.CpuFan:N0} / {s.GpuFan:N0} rpm";
+        }
+        _hud?.UpdateSnapshot(s, ProfileLabel(s.Profile));
         if (!_starting) SideStatus.Text = s.Status;
         _applying = false;
 
-        // Async virtualized Sensors refresh (never blocks UI thread, updates in-place)
-        if (PanelSensors.Visibility == Visibility.Visible && _engine != null)
+        // Async virtualized Sensors refresh (throttled to 2.5s, paused when requested, never blocks UI thread)
+        if (PanelSensors.Visibility == Visibility.Visible && _engine != null && !_sensorsPaused)
             RefreshSensorsAsync();
     }
 
@@ -542,6 +562,7 @@ public partial class MainWindow : Window
             _ = Task.Run(() => { try { return (bool?)Autostart.IsEnabled(); } catch { return null; } }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { _settingsInit = true; AutostartSwitch.IsOn = t.Result == true; _settingsInit = false; })));   // schtasks.exe: not on the UI thread
             ClosePsSwitch.IsOn = _engine?.ClosePredatorSenseOn ?? true;
             ClosePsSwitch.State = _engine != null ? SwitchState.Idle : SwitchState.Locked;
+            HudSwitch.IsOn = _hud != null && _hud.IsVisible;
             BuildAppRules();
             try { var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; AboutVersionTxt.Text = Loc.T("win.predatorforge_v", v?.Major ?? 0, v?.Minor ?? 0, v?.Build ?? 0); } catch { }
             _settingsInit = false;
@@ -559,8 +580,10 @@ public partial class MainWindow : Window
     /// </summary>
     private void SwitchScreens(FrameworkElement? leaving, FrameworkElement entering)
     {
-        if (!LiveMotion.Motion)
+        // Skip translate/opacity animation when entering heavy virtualized Sensors table for instant 0-stutter switch.
+        if (!LiveMotion.Motion || entering == PanelSensors)
         {
+            if (leaving != null && leaving != entering) { leaving.Visibility = Visibility.Collapsed; leaving.Opacity = 1; }
             entering.Opacity = 1; entering.RenderTransform = Transform.Identity;
             return;
         }
@@ -785,13 +808,16 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---- Async Virtualized Sensors Table (zero UI-thread freeze, in-place INotifyPropertyChanged updates) ----
+    // ---- Async Virtualized HWMonitor-style Sensors Table (zero UI-thread freeze, collapsible groups, Reset Min/Max) ----
     private readonly System.Collections.ObjectModel.ObservableCollection<SensorRowVm> _sensorRows = new();
     private readonly Dictionary<string, SensorRowVm> _sensorRowMap = new();
+    private readonly HashSet<string> _collapsedSensorGroups = new(StringComparer.OrdinalIgnoreCase);
     private List<SensorGroup> _lastSensorGroups = new();
     private readonly List<(ToggleButton btn, string cat)> _sensorCatBtns = new();
     private string _sensorCatFilter = "all";
     private int _sensorsBusy;
+    private bool _sensorsPaused;
+    private long _lastSensorsFetchTick;
 
     private void SensorsSearch_Changed(object sender, TextChangedEventArgs e)
     {
@@ -799,9 +825,35 @@ public partial class MainWindow : Window
         RebuildSensorView(forceRebuild: true);
     }
 
-    private void RefreshSensorsAsync()
+    private void SensorGroupHeader_Click(object sender, RoutedEventArgs e)
     {
-        if (_engine == null || Interlocked.CompareExchange(ref _sensorsBusy, 1, 0) != 0) return;
+        if (sender is FrameworkElement fe && fe.Tag is string gKey && !string.IsNullOrEmpty(gKey))
+        {
+            if (!_collapsedSensorGroups.Remove(gKey)) _collapsedSensorGroups.Add(gKey);
+            RebuildSensorView(forceRebuild: true);
+        }
+    }
+
+    private void SensorsResetMinMax_Click(object sender, RoutedEventArgs e)
+    {
+        if (_engine == null) return;
+        _ = Task.Run(() => _engine.ResetSensorsMinMax()).ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() => RefreshSensorsAsync(force: true))));
+    }
+
+    private void SensorsPause_Click(object sender, RoutedEventArgs e)
+    {
+        _sensorsPaused = SensorsPauseBtn.IsChecked == true;
+        SensorsPauseBtn.Content = _sensorsPaused ? Loc.T("sensors.resume") : Loc.T("sensors.pause");
+        if (!_sensorsPaused) RefreshSensorsAsync(force: true);
+    }
+
+    private void RefreshSensorsAsync(bool force = false)
+    {
+        if (_engine == null) return;
+        long now = Environment.TickCount64;
+        if (!force && _lastSensorsFetchTick != 0 && (now - _lastSensorsFetchTick) < 2500) return;
+        if (Interlocked.CompareExchange(ref _sensorsBusy, 1, 0) != 0) return;
+        _lastSensorsFetchTick = now;
         _ = Task.Run(() =>
         {
             try { return (_engine.SensorTree(), _engine.HasLhmCpuTemp); }
@@ -850,7 +902,7 @@ public partial class MainWindow : Window
     private void RebuildSensorView(bool forceRebuild)
     {
         string q = SensorsSearchBox?.Text.Trim() ?? "";
-        var desired = new List<(string key, string name, string cat, bool isHeader, string val, string min, string max, float? tempC)>();
+        var desired = new List<(string key, string name, string cat, bool isHeader, string val, string min, string max, float? tempC, string groupKey, bool expanded, int childCount)>();
         int dataCount = 0;
 
         foreach (var g in _lastSensorGroups)
@@ -860,12 +912,12 @@ public partial class MainWindow : Window
                 ? g.Rows
                 : g.Rows.Where(r => r.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || g.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || g.Type.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
             if (rows.Count == 0) continue;
-            desired.Add(($"H:{g.Name}", g.Name, g.Type, true, "", "", "", null));
+            bool expanded = q.Length > 0 || !_collapsedSensorGroups.Contains(g.Name);
+            desired.Add(($"H:{g.Name}", g.Name, g.Type, true, "", "", "", null, g.Name, expanded, rows.Count));
+            dataCount += rows.Count;
+            if (!expanded) continue;
             foreach (var r in rows)
-            {
-                desired.Add(($"D:{g.Name}:{r.Name}", r.Name, g.Type, false, r.Value, r.Min, r.Max, r.TempC));
-                dataCount++;
-            }
+                desired.Add(($"D:{g.Name}:{r.Name}", r.Name, g.Type, false, r.Value, r.Min, r.Max, r.TempC, g.Name, true, 0));
         }
 
         SensorsCountTxt.Text = Loc.T("sensors.count", dataCount);
@@ -895,10 +947,73 @@ public partial class MainWindow : Window
         _sensorRowMap.Clear();
         foreach (var d in desired)
         {
-            var vm = new SensorRowVm(d.key, d.name, d.cat, d.isHeader, d.val, d.min, d.max, d.tempC);
+            var vm = new SensorRowVm(d.key, d.name, d.cat, d.isHeader, d.val, d.min, d.max, d.tempC, d.groupKey, d.expanded, d.childCount);
             _sensorRows.Add(vm);
             _sensorRowMap[d.key] = vm;
         }
+    }
+
+    // ---- Multi-Sensor Fan Curve Source + Hysteresis ----
+    private bool _fanTuningInit;
+    private static readonly string[] FanSourceCodes = { "max", "cpu", "gpu" };
+
+    private void FillFanCurveTuning()
+    {
+        if (FanSourceBox == null || FanHystSlider == null) return;
+        _fanTuningInit = true;
+        FanSourceBox.ItemsSource = new[]
+        {
+            Loc.T("fans.source_max"),
+            Loc.T("fans.source_cpu"),
+            Loc.T("fans.source_gpu"),
+        };
+        string src = _engine?.FanCurveSource ?? "max";
+        int idx = Array.IndexOf(FanSourceCodes, src);
+        FanSourceBox.SelectedIndex = idx >= 0 ? idx : 0;
+        int hyst = _engine?.FanHysteresisC ?? 3;
+        FanHystSlider.Value = Math.Clamp(hyst, 0, 8);
+        FanHystLbl.Text = Loc.T("fans.hysteresis_val", (int)FanHystSlider.Value);
+        _fanTuningInit = false;
+    }
+
+    private void FanCurveTuning_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_fanTuningInit) PushFanCurveTuning();
+    }
+
+    private void PushFanCurveTuning()
+    {
+        if (_engine == null || FanSourceBox.SelectedIndex < 0) return;
+        string src = FanSourceCodes[Math.Clamp(FanSourceBox.SelectedIndex, 0, FanSourceCodes.Length - 1)];
+        _engine.UpdateFanCurveTuning(src, (int)FanHystSlider.Value);
+    }
+
+    // ---- Compact Always-On-Top Telemetry Mini-HUD ----
+    private HudWindow? _hud;
+
+    public void SetHudVisible(bool show)
+    {
+        if (_engine != null) _engine.HudVisible = show;
+        if (HudSwitch != null) HudSwitch.IsOn = show;
+        if (show)
+        {
+            if (_hud == null)
+            {
+                var (left, top) = _engine?.HudPosition ?? ((double?)null, (double?)null);
+                _hud = new HudWindow(left, top, (l, t) => _engine?.SaveHudPosition(l, t));
+            }
+            if (_engine != null) _hud.UpdateSnapshot(_engine.Latest, ProfileLabel(_engine.Latest.Profile));
+            _hud.Show();
+        }
+        else
+        {
+            _hud?.Hide();
+        }
+    }
+
+    public void CloseHud()
+    {
+        if (_hud != null) { _hud.Close(); _hud = null; }
     }
 
     // ---- Configurable Auto Performance (ThermalBrain) in Ventoinhas ----

@@ -7,6 +7,9 @@ namespace PredatorForge;
 public sealed class Sensors : IDisposable
 {
     private readonly Computer _c;
+    private readonly object _lhmGate = new();
+    private long _lastSlowUpdateTick;
+    private const long SlowIntervalMs = 6000;
 
     public Sensors()
     {
@@ -32,7 +35,10 @@ public sealed class Sensors : IDisposable
     {
         float? cpu = null, gpu = null;
         var fans = new List<float>();
-        foreach (var hw in _c.Hardware) Walk(hw, ref cpu, ref gpu, fans);
+        lock (_lhmGate)
+        {
+            foreach (var hw in _c.Hardware) Walk(hw, ref cpu, ref gpu, fans);
+        }
         HasLhmCpuTemp = cpu.HasValue;
         // LHM can't read Intel CPU temp here (ring0 driver blocked by the Win11
         // vulnerable-driver blocklist). Fall back to the ACPI thermal zone — no driver.
@@ -86,24 +92,27 @@ public sealed class Sensors : IDisposable
     {
         int load = 0, clock = 0, hot = 0, mem = 0;
         var limits = new List<string>();
-        foreach (var hw in _c.Hardware)
+        lock (_lhmGate)
         {
-            if (hw.HardwareType is not (HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel))
-                continue;
-            hw.Update();
-            foreach (var s in hw.Sensors)
+            foreach (var hw in _c.Hardware)
             {
-                if (s.Value is not float v) continue;
-                switch (s.SensorType)
+                if (hw.HardwareType is not (HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel))
+                    continue;
+                hw.Update();
+                foreach (var s in hw.Sensors)
                 {
-                    case SensorType.Load when s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase): load = (int)v; break;
-                    case SensorType.Clock when s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase): clock = (int)v; break;
-                    case SensorType.Temperature when s.Name.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase): hot = (int)v; break;
-                    case SensorType.Temperature when s.Name.Contains("Memory", StringComparison.OrdinalIgnoreCase): mem = (int)v; break;
-                    case SensorType.Factor when v >= 1f &&
-                        (s.Name.Contains("Throttle", StringComparison.OrdinalIgnoreCase) || s.Name.Contains("Limit", StringComparison.OrdinalIgnoreCase)):
-                        limits.Add(s.Name);
-                        break;
+                    if (s.Value is not float v) continue;
+                    switch (s.SensorType)
+                    {
+                        case SensorType.Load when s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase): load = (int)v; break;
+                        case SensorType.Clock when s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase): clock = (int)v; break;
+                        case SensorType.Temperature when s.Name.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase): hot = (int)v; break;
+                        case SensorType.Temperature when s.Name.Contains("Memory", StringComparison.OrdinalIgnoreCase): mem = (int)v; break;
+                        case SensorType.Factor when v >= 1f &&
+                            (s.Name.Contains("Throttle", StringComparison.OrdinalIgnoreCase) || s.Name.Contains("Limit", StringComparison.OrdinalIgnoreCase)):
+                            limits.Add(s.Name);
+                            break;
+                    }
                 }
             }
         }
@@ -128,26 +137,52 @@ public sealed class Sensors : IDisposable
         foreach (var sub in hw.SubHardware) DumpHw(sub, sb, ind + "  ");
     }
 
-    /// <summary>Full sensor tree (HWMonitor-style): every hardware + its sensors, formatted.</summary>
+    /// <summary>Full sensor tree (HWMonitor-style): fast sensors update every call; slow I/O (Storage/EC/Battery/Network) cached for 6s.</summary>
     public List<SensorGroup> ReadAllGroups()
     {
         var groups = new List<SensorGroup>();
         bool cpuTempFound = false;
-        foreach (var hw in _c.Hardware)
+        long nowTick = Environment.TickCount64;
+        bool updateSlow = _lastSlowUpdateTick == 0 || (nowTick - _lastSlowUpdateTick) >= SlowIntervalMs;
+        if (updateSlow) _lastSlowUpdateTick = nowTick;
+
+        lock (_lhmGate)
         {
-            hw.Update();
-            foreach (var sub in hw.SubHardware) sub.Update();
-            if (hw.HardwareType == HardwareType.Cpu &&
-                hw.Sensors.Any(s => s.SensorType == SensorType.Temperature && s.Value.HasValue))
-                cpuTempFound = true;
-            var rows = new List<SensorRow>();
-            Collect(hw, rows);
-            foreach (var sub in hw.SubHardware) Collect(sub, rows);
-            if (rows.Count > 0)
-                groups.Add(new SensorGroup(hw.Name, Pretty(hw.HardwareType), rows));
+            foreach (var hw in _c.Hardware)
+            {
+                bool isFast = hw.HardwareType is HardwareType.Cpu or HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel or HardwareType.Memory or HardwareType.Cooler;
+                if (isFast || updateSlow)
+                {
+                    try { hw.Update(); } catch { }
+                    foreach (var sub in hw.SubHardware) { try { sub.Update(); } catch { } }
+                }
+                if (hw.HardwareType == HardwareType.Cpu &&
+                    hw.Sensors.Any(s => s.SensorType == SensorType.Temperature && s.Value.HasValue))
+                    cpuTempFound = true;
+                var rows = new List<SensorRow>();
+                Collect(hw, rows);
+                foreach (var sub in hw.SubHardware) Collect(sub, rows);
+                if (rows.Count > 0)
+                    groups.Add(new SensorGroup(hw.Name, Pretty(hw.HardwareType), rows));
+            }
         }
         HasLhmCpuTemp = cpuTempFound;
         return groups;
+    }
+
+    /// <summary>Clears recorded Min/Max across every hardware sensor (HWMonitor-style Reset Min/Max).</summary>
+    public void ResetMinMax()
+    {
+        lock (_lhmGate)
+        {
+            foreach (var hw in _c.Hardware) ResetHw(hw);
+        }
+    }
+
+    private static void ResetHw(IHardware hw)
+    {
+        foreach (var s in hw.Sensors) { try { s.ResetMin(); s.ResetMax(); } catch { } }
+        foreach (var sub in hw.SubHardware) ResetHw(sub);
     }
 
     private static void Collect(IHardware hw, List<SensorRow> rows)

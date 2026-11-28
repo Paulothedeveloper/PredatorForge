@@ -65,7 +65,11 @@ public sealed class Engine : IDisposable
             _guard = new SafetyGuard(_wmi, _sensors);
             _brain = new ThermalBrain(_guard) { RulesProvider = () => _settings.Read(x => x.AppProfileRules.ToList()) };
             ApplyBrainSettings();
-            _fanCurve = new FanCurveController(_wmi, _guard);
+            _fanCurve = new FanCurveController(_wmi, _guard)
+            {
+                Source = _settings.FanCurveSource,
+                HysteresisC = _settings.FanHysteresisC,
+            };
             ControlAvailable = true;
         }
         catch { ControlAvailable = false; }   // sem firmware Acer → modo monitor
@@ -185,6 +189,27 @@ public sealed class Engine : IDisposable
 
     /// <summary>Full live sensor tree for the HWMonitor panel (always — monitor mode too).</summary>
     public List<SensorGroup> SensorTree() => _sensors.ReadAllGroups();
+
+    /// <summary>Resets recorded Min/Max values on all sensors (HWMonitor-style).</summary>
+    public void ResetSensorsMinMax() => _sensors.ResetMinMax();
+
+    public string FanCurveSource => _settings.FanCurveSource;
+    public int FanHysteresisC => _settings.FanHysteresisC;
+    public void UpdateFanCurveTuning(string source, int hysteresisC)
+    {
+        _settings.FanCurveSource = source is "cpu" or "gpu" ? source : "max";
+        _settings.FanHysteresisC = Math.Clamp(hysteresisC, 0, 8);
+        if (_fanCurve != null)
+        {
+            _fanCurve.Source = _settings.FanCurveSource;
+            _fanCurve.HysteresisC = _settings.FanHysteresisC;
+        }
+        _settings.Save();
+    }
+
+    public bool HudVisible { get => _settings.HudVisible; set { _settings.HudVisible = value; _settings.Save(); } }
+    public (double? left, double? top) HudPosition => (_settings.HudLeft, _settings.HudTop);
+    public void SaveHudPosition(double left, double top) { _settings.HudLeft = left; _settings.HudTop = top; _settings.Save(); }
 
     /// <summary>True when LibreHardwareMonitor reported a direct CPU temperature sensor.</summary>
     public bool HasLhmCpuTemp => _sensors.HasLhmCpuTemp;
@@ -389,8 +414,7 @@ public sealed class Engine : IDisposable
     {
         if (_wmi == null) return false;
         for (int z = 0; z < zones.Length; z++) _wmi.SetZoneColor(z, zones[z].R, zones[z].G, zones[z].B);
-        _wmi.SetKbBacklight(KbZones.StaticBacklight(_playBrightness));
-        return true;
+        return _wmi.CommitStaticZones((byte)_playBrightness);
     }
 
     private static bool Same(LightConfig a, LightConfig b) =>
@@ -493,6 +517,8 @@ public sealed class Engine : IDisposable
                     _wmi.ShowStaticZones((byte)_playBrightness);
                     if (remember) _settings.Light = c.Clone();
                     _light.Play(fx!, overlay, settings);
+                    // Continuous animations should not be blanked after 30s of idle by Acer's firmware timer.
+                    if (!fx!.UsesKeys) _ = Task.Run(() => { try { if (AcerAgent.GetToggle("BACKLIGHT_30S") == true) AcerAgent.SetToggle("BACKLIGHT_30S", false); } catch { } });
                 }
                 catch { _playBrightness = previousBrightness; throw; }   // ...and goes back if the keyboard refused
             }

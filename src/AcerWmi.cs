@@ -180,6 +180,17 @@ public sealed class AcerWmi : IDisposable
     }
 
     /// <summary>
+    /// Fast per-frame commit for software-streamed 4-zone animations: pulses SetGamingLED (update bit 3 + zones 0x0F)
+    /// and writes the static backlight buffer so the EC immediately latches the newly written zone RGBs.
+    /// </summary>
+    public bool CommitStaticZones(byte brightness = 100)
+    {
+        SetBytes("SetGamingLED", new byte[] { 0x08, 0, 0, 0, 0, 0x0F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+        uint status = SetKbBacklight(new byte[] { 0, 0, Math.Min(brightness, (byte)100), 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 });
+        return status == 0;
+    }
+
+    /// <summary>
     /// Built-in keyboard effect, same enable sequence as the static zones.
     /// Buffer: [mode, speed 1-9, brightness, 8 for wave else 0, direction 1|2, R, G, B, 0, 1].
     /// Modes: 1 breath, 2 neon, 3 wave, 4 shifting, 5 zoom. Not yet confirmed by eye on PHN16-72.
