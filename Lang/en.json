@@ -409,5 +409,11 @@
   "hud.opacity": "OPACITY",
   "hud.opacity_val": "OPACITY: {0}%",
   "hud.clickthrough": "Lock clicks (Click-Through in games)",
-  "hud.clickthrough_desc": "Mouse clicks pass straight through the overlay into the game. Turn off to drag position."
+  "hud.clickthrough_desc": "Mouse clicks pass straight through the overlay into the game. Turn off to drag position.",
+  "hud.accent": "ACCENT COLOR",
+  "hud.scale": "SIZE",
+  "hud.scale_small": "Small (86%)",
+  "hud.scale_normal": "Normal (100%)",
+  "hud.scale_large": "Large (118%)",
+  "hud.metrics_label": "VISIBLE OVERLAY METRICS (TOGGLE)"
 }

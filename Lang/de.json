@@ -409,5 +409,11 @@
   "hud.opacity": "DECKKRAFT",
   "hud.opacity_val": "DECKKRAFT: {0}%",
   "hud.clickthrough": "Klicks sperren (Click-Through in Spielen)",
-  "hud.clickthrough_desc": "Mausklicks gehen direkt ins Spiel durch. Zum Verschieben deaktivieren."
+  "hud.clickthrough_desc": "Mausklicks gehen direkt ins Spiel durch. Zum Verschieben deaktivieren.",
+  "hud.accent": "AKZENTFARBE",
+  "hud.scale": "GRÖSSE",
+  "hud.scale_small": "Klein (86%)",
+  "hud.scale_normal": "Normal (100%)",
+  "hud.scale_large": "Groß (118%)",
+  "hud.metrics_label": "SICHTBARE OVERLAY-METRIKEN"
 }

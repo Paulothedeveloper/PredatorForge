@@ -43,11 +43,21 @@ public sealed class Settings
     public string FanCurveSource { get; set; } = "max";
     /// <summary>Cooldown hysteresis in C (0..8) to prevent fan RPM oscillation when temperature hovers near a curve point.</summary>
     public int FanHysteresisC { get; set; } = 3;
-    /// <summary>Gaming FPS &amp; Metrics Overlay visibility, layout, click-through, opacity, and screen position.</summary>
+    /// <summary>Gaming FPS &amp; Metrics Overlay visibility, layout, per-metric toggles, accent color, scale, click-through, opacity, and screen position.</summary>
     public bool HudVisible { get; set; }
     public string HudLayout { get; set; } = "pro";         // "pro" (vertical + frametime graph) | "compact" (horizontal bar)
     public bool HudClickThrough { get; set; }
     public int HudOpacity { get; set; } = 92;              // 45..100 %
+    public bool HudShowFps { get; set; } = true;
+    public bool HudShowGraph { get; set; } = true;
+    public bool HudShowCpu { get; set; } = true;
+    public bool HudShowGpu { get; set; } = true;
+    public bool HudShowRam { get; set; } = true;
+    public bool HudShowFans { get; set; } = true;
+    public bool HudShowPing { get; set; } = true;
+    public bool HudShowProfile { get; set; } = true;
+    public string HudAccentHex { get; set; } = "F2542D";   // F2542D | 4ADE80 | 38BDF8 | E8B931 | ECE6DA
+    public string HudScale { get; set; } = "normal";       // small | normal | large
     public double? HudLeft { get; set; }
     public double? HudTop { get; set; }
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
@@ -87,6 +97,8 @@ public sealed class Settings
                 s.FanHysteresisC = Math.Clamp(s.FanHysteresisC, 0, 8);
                 if (s.HudLayout is not ("pro" or "compact")) s.HudLayout = "pro";
                 s.HudOpacity = Math.Clamp(s.HudOpacity, 45, 100);
+                if (!KbZones.IsHex(s.HudAccentHex)) s.HudAccentHex = "F2542D";
+                if (s.HudScale is not ("small" or "normal" or "large")) s.HudScale = "normal";
                 if (s.BrainBoostProfile is not ("Performance" or "Turbo")) s.BrainBoostProfile = "Performance";
                 if (s.BrainCalmProfile is not ("Balanced" or "Quiet" or "Eco")) s.BrainCalmProfile = "Balanced";
                 s.BrainLoadThreshold = Math.Clamp(s.BrainLoadThreshold, 40, 95);

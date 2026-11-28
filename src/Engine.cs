@@ -217,6 +217,16 @@ public sealed class Engine : IDisposable
     public string HudLayout { get => _settings.HudLayout; set { _settings.HudLayout = value is "compact" ? "compact" : "pro"; _settings.Save(); } }
     public bool HudClickThrough { get => _settings.HudClickThrough; set { _settings.HudClickThrough = value; _settings.Save(); } }
     public int HudOpacity { get => _settings.HudOpacity; set { _settings.HudOpacity = Math.Clamp(value, 45, 100); _settings.Save(); } }
+    public bool HudShowFps { get => _settings.HudShowFps; set { _settings.HudShowFps = value; _settings.Save(); } }
+    public bool HudShowGraph { get => _settings.HudShowGraph; set { _settings.HudShowGraph = value; _settings.Save(); } }
+    public bool HudShowCpu { get => _settings.HudShowCpu; set { _settings.HudShowCpu = value; _settings.Save(); } }
+    public bool HudShowGpu { get => _settings.HudShowGpu; set { _settings.HudShowGpu = value; _settings.Save(); } }
+    public bool HudShowRam { get => _settings.HudShowRam; set { _settings.HudShowRam = value; _settings.Save(); } }
+    public bool HudShowFans { get => _settings.HudShowFans; set { _settings.HudShowFans = value; _settings.Save(); } }
+    public bool HudShowPing { get => _settings.HudShowPing; set { _settings.HudShowPing = value; _settings.Save(); } }
+    public bool HudShowProfile { get => _settings.HudShowProfile; set { _settings.HudShowProfile = value; _settings.Save(); } }
+    public string HudAccentHex { get => _settings.HudAccentHex; set { _settings.HudAccentHex = KbZones.IsHex(value) ? value.ToUpperInvariant() : "F2542D"; _settings.Save(); } }
+    public string HudScale { get => _settings.HudScale; set { _settings.HudScale = value is "small" or "large" ? value : "normal"; _settings.Save(); } }
     public (double? left, double? top) HudPosition => (_settings.HudLeft, _settings.HudTop);
     public void SaveHudPosition(double left, double top) { _settings.HudLeft = left; _settings.HudTop = top; _settings.Save(); }
 

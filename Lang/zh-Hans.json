@@ -409,5 +409,11 @@
   "hud.opacity": "透明度",
   "hud.opacity_val": "透明度: {0}%",
   "hud.clickthrough": "鼠标穿透（游戏中锁定）",
-  "hud.clickthrough_desc": "开启后鼠标点击直接穿透到游戏窗口。关闭即可拖动位置。"
+  "hud.clickthrough_desc": "开启后鼠标点击直接穿透到游戏窗口。关闭即可拖动位置。",
+  "hud.accent": "强调色",
+  "hud.scale": "尺寸",
+  "hud.scale_small": "小 (86%)",
+  "hud.scale_normal": "标准 (100%)",
+  "hud.scale_large": "大 (118%)",
+  "hud.metrics_label": "悬浮层显示指标（自由开关）"
 }

@@ -214,19 +214,25 @@ public static class RaptorBridge
         {
             if (IsFourZoneCompatible(e) && seen.Add(e.Id)) list.Add(e);
         }
-        // Native 4-zone effects first (Static + 16 Nitro 4-zone effects)
+        // Signature PredatorForge 4-zone kinetic effects first
+        foreach (var e in Signature4ZoneCatalog.All) Add(e);
+        // Native 4-zone Nitro effects (Static + 16 Nitro 4-zone effects)
         foreach (var e in Effects.Nitro) Add(e);
         // Then compatible full-keyboard effects + PHN16-72 hardware modes
         foreach (var e in Effects.All) Add(e);
         return list;
     }
 
-    public static IEffect? FindCoreEffect(string id) => Effects.Find(id);
+    public static IEffect? FindCoreEffect(string id) =>
+        Signature4ZoneCatalog.All.FirstOrDefault(e => e.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+        ?? Effects.Find(id);
 
-    /// <summary>Creates a ZoneFx for either a legacy nitro-* id or any of the 147 RaptorSense.Core effects.</summary>
+    /// <summary>Creates a ZoneFx for either a legacy nitro-* id, Signature 4Z effect, or any of the 147 RaptorSense.Core effects.</summary>
     public static ZoneFx? CreateAny(string id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
+        if (Signature4ZoneCatalog.All.FirstOrDefault(e => e.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } sig)
+            return new RaptorZoneFx(sig);
         if (ZoneFx.Create(id) is { } legacy) return legacy;
         if (Effects.Find(id) is { } core) return new RaptorZoneFx(core);
         return null;

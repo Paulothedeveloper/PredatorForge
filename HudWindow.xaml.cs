@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -9,10 +10,25 @@ using Point = System.Windows.Point;
 
 namespace PredatorForge;
 
+public readonly record struct HudOptions(
+    string Layout,
+    bool ClickThrough,
+    int OpacityPct,
+    bool ShowFps,
+    bool ShowGraph,
+    bool ShowCpu,
+    bool ShowGpu,
+    bool ShowRam,
+    bool ShowFans,
+    bool ShowPing,
+    bool ShowProfile,
+    string AccentHex,
+    string Scale);
+
 /// <summary>
-/// Always-on-top Gaming FPS &amp; Live Metrics Overlay (Forge UI v2 charcoal + Brasa).
-/// Supports two layouts ("pro" vertical panel with real-time Frametime sparkline graph, or "compact" horizontal bar),
-/// click-through mode (WS_EX_TRANSPARENT) for borderless games, configurable opacity, and live ETW DXGI FPS polling.
+/// Always-on-top Gaming FPS &amp; Live Metrics Overlay (Forge UI v2).
+/// Fully user-customizable: layout (Pro / Compact), per-metric visibility, accent color, scale, opacity,
+/// click-through mode, proactive thermal alert (CPU &gt;= 88C / GPU &gt;= 83C), live ETW DXGI FPS + 1% Low + Frametime graph, and async network ping.
 /// </summary>
 public partial class HudWindow : Window
 {
@@ -23,7 +39,11 @@ public partial class HudWindow : Window
     private readonly Action<double, double>? _onMoved;
     private readonly Func<FpsSnapshot>? _readFps;
     private readonly DispatcherTimer _fpsTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _pingTimer = new() { Interval = TimeSpan.FromMilliseconds(2500) };
     private bool _clickThrough;
+    private bool _showPing = true;
+    private int _pingBusy;
+    private SolidColorBrush _accentBrush = new(Color.FromRgb(0xF2, 0x54, 0x2D));
 
     public HudWindow(double? left, double? top, Func<FpsSnapshot>? readFps = null, Action<double, double>? onMoved = null)
     {
@@ -49,17 +69,59 @@ public partial class HudWindow : Window
 
         SourceInitialized += (_, _) => ApplyWindowExStyle();
         _fpsTimer.Tick += (_, _) => UpdateFps();
-        IsVisibleChanged += (_, _) => { if (IsVisible) _fpsTimer.Start(); else _fpsTimer.Stop(); };
-        Closed += (_, _) => _fpsTimer.Stop();
+        _pingTimer.Tick += (_, _) => PollPingAsync();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) { _fpsTimer.Start(); if (_showPing) { _pingTimer.Start(); PollPingAsync(); } }
+            else { _fpsTimer.Stop(); _pingTimer.Stop(); }
+        };
+        Closed += (_, _) => { _fpsTimer.Stop(); _pingTimer.Stop(); };
     }
 
-    public void Configure(string layout, bool clickThrough, int opacityPct)
+    public void Configure(HudOptions o)
     {
-        bool compact = layout == "compact";
+        bool compact = o.Layout == "compact";
         ProPanel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactPanel.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        _clickThrough = clickThrough;
-        Opacity = Math.Clamp(opacityPct, 45, 100) / 100.0;
+
+        // Per-metric visibility
+        ProFpsRow.Visibility = o.ShowFps ? Visibility.Visible : Visibility.Collapsed;
+        HudFpsTxt.Visibility = o.ShowFps ? Visibility.Visible : Visibility.Collapsed;
+        ProGraphBox.Visibility = (o.ShowFps && o.ShowGraph) ? Visibility.Visible : Visibility.Collapsed;
+        ProCpuRow.Visibility = o.ShowCpu ? Visibility.Visible : Visibility.Collapsed;
+        CompactCpu.Visibility = o.ShowCpu ? Visibility.Visible : Visibility.Collapsed;
+        ProGpuRow.Visibility = o.ShowGpu ? Visibility.Visible : Visibility.Collapsed;
+        CompactGpu.Visibility = o.ShowGpu ? Visibility.Visible : Visibility.Collapsed;
+        ProRamRow.Visibility = o.ShowRam ? Visibility.Visible : Visibility.Collapsed;
+        CompactRam.Visibility = o.ShowRam ? Visibility.Visible : Visibility.Collapsed;
+        ProFanRow.Visibility = o.ShowFans ? Visibility.Visible : Visibility.Collapsed;
+        CompactFan.Visibility = o.ShowFans ? Visibility.Visible : Visibility.Collapsed;
+        ProPingRow.Visibility = o.ShowPing ? Visibility.Visible : Visibility.Collapsed;
+        CompactPing.Visibility = o.ShowPing ? Visibility.Visible : Visibility.Collapsed;
+        ProProfileBadge.Visibility = o.ShowProfile ? Visibility.Visible : Visibility.Collapsed;
+        CompactProfileBadge.Visibility = o.ShowProfile ? Visibility.Visible : Visibility.Collapsed;
+
+        _showPing = o.ShowPing;
+        if (IsVisible && _showPing) { if (!_pingTimer.IsEnabled) { _pingTimer.Start(); PollPingAsync(); } }
+        else _pingTimer.Stop();
+
+        // Accent color
+        var rgb = Rgb.Parse(KbZones.IsHex(o.AccentHex) ? o.AccentHex : "F2542D");
+        _accentBrush = new SolidColorBrush(Color.FromRgb(rgb.R, rgb.G, rgb.B));
+        ProDot.Fill = _accentBrush;
+        CompactDot.Fill = _accentBrush;
+        ProProfileTxt.Foreground = _accentBrush;
+        HudProfileTxt.Foreground = _accentBrush;
+        ProMsTxt.Foreground = _accentBrush;
+        FrametimeLine.Stroke = _accentBrush;
+
+        // Scale
+        double sc = o.Scale == "small" ? 0.86 : o.Scale == "large" ? 1.18 : 1.0;
+        HudScaleTransform.ScaleX = sc;
+        HudScaleTransform.ScaleY = sc;
+
+        _clickThrough = o.ClickThrough;
+        Opacity = Math.Clamp(o.OpacityPct, 45, 100) / 100.0;
         ApplyWindowExStyle();
     }
 
@@ -79,8 +141,11 @@ public partial class HudWindow : Window
         var cpuBrush = new SolidColorBrush(LiveMotion.HeatColor(s.CpuTempMissing ? 0 : s.CpuTemp));
         var gpuBrush = new SolidColorBrush(LiveMotion.HeatColor(s.GpuTemp));
         int maxRpm = Math.Max(s.CpuFan, s.GpuFan);
+        bool hot = (!s.CpuTempMissing && s.CpuTemp >= 88) || s.GpuTemp >= 83;
 
-        // Compact bar
+        ProAlertBadge.Visibility = hot ? Visibility.Visible : Visibility.Collapsed;
+        CompactAlertBadge.Visibility = hot ? Visibility.Visible : Visibility.Collapsed;
+
         HudCpuTxt.Text = cpuC;
         HudCpuTxt.Foreground = cpuBrush;
         HudGpuTxt.Text = gpuC;
@@ -89,7 +154,6 @@ public partial class HudWindow : Window
         HudFanTxt.Text = maxRpm > 0 ? $"{maxRpm:N0} rpm" : "--";
         HudProfileTxt.Text = profileLabel;
 
-        // Gamer Pro vertical panel
         ProProfileTxt.Text = profileLabel;
         ProCpuTxt.Text = $"{cpuC} · {s.CpuLoad}%";
         ProCpuTxt.Foreground = cpuBrush;
@@ -97,6 +161,43 @@ public partial class HudWindow : Window
         ProGpuTxt.Foreground = gpuBrush;
         ProRamTxt.Text = s.RamTotalGb > 0 ? $"{s.RamUsedGb:0.0} / {s.RamTotalGb:0.0} GB ({s.RamPct}%)" : "--";
         ProFanTxt.Text = $"{s.CpuFan:N0} / {s.GpuFan:N0} rpm";
+    }
+
+    private void PollPingAsync()
+    {
+        if (!_showPing || Interlocked.CompareExchange(ref _pingBusy, 1, 0) != 0) return;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                using var p = new Ping();
+                var r = p.Send("1.1.1.1", 900);
+                return r.Status == IPStatus.Success ? (long?)r.RoundtripTime : null;
+            }
+            catch { return null; }
+        }).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                if (t.Result is long ms)
+                {
+                    var col = ms <= 35 ? Color.FromRgb(0x6B, 0xD1, 0x8F)
+                            : ms <= 80 ? Color.FromRgb(0xE8, 0xB9, 0x31)
+                            : Color.FromRgb(0xF2, 0x54, 0x2D);
+                    var b = new SolidColorBrush(col);
+                    ProPingTxt.Text = $"{ms} ms";
+                    ProPingTxt.Foreground = b;
+                    HudPingTxt.Text = $"{ms} ms";
+                    HudPingTxt.Foreground = b;
+                }
+                else
+                {
+                    ProPingTxt.Text = "offline";
+                    HudPingTxt.Text = "--";
+                }
+            }
+            finally { Interlocked.Exchange(ref _pingBusy, 0); }
+        })));
     }
 
     private void UpdateFps()
@@ -134,7 +235,7 @@ public partial class HudWindow : Window
     private void DrawFrametimeGraph(double[] hist)
     {
         if (hist == null || hist.Length < 2) { FrametimeLine.Points = new PointCollection(); return; }
-        double w = 230, h = 30;
+        double w = 238, h = 30;
         double maxMs = Math.Max(33.3, hist.Max() * 1.15);
         var pts = new PointCollection(hist.Length);
         for (int i = 0; i < hist.Length; i++)

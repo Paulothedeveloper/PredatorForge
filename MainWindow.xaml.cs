@@ -1019,9 +1019,13 @@ public partial class MainWindow : Window
         _engine.UpdateFanCurveTuning(src, (int)FanHystSlider.Value);
     }
 
-    // ---- Gaming FPS & Live Metrics Overlay (Forge UI v2 + ETW DXGI) ----
+    // ---- Gaming FPS & Live Metrics Overlay (Forge UI v2 + ETW DXGI + Full User Customization) ----
     private HudWindow? _hud;
     private bool _hudInit;
+    private static readonly string[] HudAccentHexes = { "F2542D", "4ADE80", "38BDF8", "E8B931", "ECE6DA" };
+    private static readonly string[] HudScaleCodes = { "small", "normal", "large" };
+
+    private void DashHudQuick_Click(object sender, RoutedEventArgs e) => SetHudVisible(_hud == null || !_hud.IsVisible);
 
     private void FillHudConfig()
     {
@@ -1029,27 +1033,71 @@ public partial class MainWindow : Window
         _hudInit = true;
         HudLayoutBox.ItemsSource = new[] { Loc.T("hud.layout_pro"), Loc.T("hud.layout_compact") };
         HudLayoutBox.SelectedIndex = (_engine?.HudLayout ?? "pro") == "compact" ? 1 : 0;
+
+        HudAccentBox.ItemsSource = new[] { "Brasa (#F2542D)", "Esmeralda (#4ADE80)", "Ciano (#38BDF8)", "Âmbar (#E8B931)", "Papel (#ECE6DA)" };
+        int aIdx = Array.IndexOf(HudAccentHexes, _engine?.HudAccentHex ?? "F2542D");
+        HudAccentBox.SelectedIndex = aIdx >= 0 ? aIdx : 0;
+
+        HudScaleBox.ItemsSource = new[] { Loc.T("hud.scale_small"), Loc.T("hud.scale_normal"), Loc.T("hud.scale_large") };
+        int sIdx = Array.IndexOf(HudScaleCodes, _engine?.HudScale ?? "normal");
+        HudScaleBox.SelectedIndex = sIdx >= 0 ? sIdx : 1;
+
         HudClickThroughSwitch.IsOn = _engine?.HudClickThrough ?? false;
         int op = _engine?.HudOpacity ?? 92;
         HudOpacitySlider.Value = Math.Clamp(op, 45, 100);
         HudOpacityLbl.Text = Loc.T("hud.opacity_val", (int)HudOpacitySlider.Value);
+
+        if (HudMetricChips != null)
+        {
+            HudMetricChips.Children.Clear();
+            var seg = (Style)FindResource("Seg");
+            void AddMetric(string label, Func<bool> get, Action<bool> set)
+            {
+                var b = new ToggleButton { Content = label, Style = seg, FontSize = 12, Padding = new Thickness(11, 5, 11, 5), IsChecked = get() };
+                b.Click += (_, _) => { set(b.IsChecked == true); ApplyHudConfig(); };
+                HudMetricChips.Children.Add(b);
+            }
+            AddMetric("FPS / 1% Low", () => _engine?.HudShowFps ?? true, v => { if (_engine != null) _engine.HudShowFps = v; });
+            AddMetric("Frametime Graph", () => _engine?.HudShowGraph ?? true, v => { if (_engine != null) _engine.HudShowGraph = v; });
+            AddMetric("CPU", () => _engine?.HudShowCpu ?? true, v => { if (_engine != null) _engine.HudShowCpu = v; });
+            AddMetric("GPU", () => _engine?.HudShowGpu ?? true, v => { if (_engine != null) _engine.HudShowGpu = v; });
+            AddMetric("RAM", () => _engine?.HudShowRam ?? true, v => { if (_engine != null) _engine.HudShowRam = v; });
+            AddMetric("Fans", () => _engine?.HudShowFans ?? true, v => { if (_engine != null) _engine.HudShowFans = v; });
+            AddMetric("Ping (ms)", () => _engine?.HudShowPing ?? true, v => { if (_engine != null) _engine.HudShowPing = v; });
+            AddMetric("Perfil", () => _engine?.HudShowProfile ?? true, v => { if (_engine != null) _engine.HudShowProfile = v; });
+        }
         _hudInit = false;
     }
 
     private void HudConfig_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (_hudInit || HudLayoutBox.SelectedIndex < 0) return;
-        if (_engine != null) _engine.HudLayout = HudLayoutBox.SelectedIndex == 1 ? "compact" : "pro";
+        if (_hudInit) return;
+        if (_engine != null)
+        {
+            if (HudLayoutBox.SelectedIndex >= 0) _engine.HudLayout = HudLayoutBox.SelectedIndex == 1 ? "compact" : "pro";
+            if (HudAccentBox.SelectedIndex >= 0) _engine.HudAccentHex = HudAccentHexes[Math.Clamp(HudAccentBox.SelectedIndex, 0, HudAccentHexes.Length - 1)];
+            if (HudScaleBox.SelectedIndex >= 0) _engine.HudScale = HudScaleCodes[Math.Clamp(HudScaleBox.SelectedIndex, 0, HudScaleCodes.Length - 1)];
+        }
         ApplyHudConfig();
     }
 
     private void ApplyHudConfig()
     {
         if (_hud == null) return;
-        string layout = _engine?.HudLayout ?? (HudLayoutBox?.SelectedIndex == 1 ? "compact" : "pro");
-        bool ct = _engine?.HudClickThrough ?? (HudClickThroughSwitch?.IsOn ?? false);
-        int op = _engine?.HudOpacity ?? (int)(HudOpacitySlider?.Value ?? 92);
-        _hud.Configure(layout, ct, op);
+        _hud.Configure(new HudOptions(
+            Layout: _engine?.HudLayout ?? (HudLayoutBox?.SelectedIndex == 1 ? "compact" : "pro"),
+            ClickThrough: _engine?.HudClickThrough ?? (HudClickThroughSwitch?.IsOn ?? false),
+            OpacityPct: _engine?.HudOpacity ?? (int)(HudOpacitySlider?.Value ?? 92),
+            ShowFps: _engine?.HudShowFps ?? true,
+            ShowGraph: _engine?.HudShowGraph ?? true,
+            ShowCpu: _engine?.HudShowCpu ?? true,
+            ShowGpu: _engine?.HudShowGpu ?? true,
+            ShowRam: _engine?.HudShowRam ?? true,
+            ShowFans: _engine?.HudShowFans ?? true,
+            ShowPing: _engine?.HudShowPing ?? true,
+            ShowProfile: _engine?.HudShowProfile ?? true,
+            AccentHex: _engine?.HudAccentHex ?? "F2542D",
+            Scale: _engine?.HudScale ?? "normal"));
     }
 
     public void SetHudVisible(bool show)

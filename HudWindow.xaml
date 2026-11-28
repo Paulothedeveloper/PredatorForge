@@ -8,23 +8,31 @@
         TextOptions.TextFormattingMode="Display"
         MouseLeftButtonDown="Hud_MouseDown">
     <Border x:Name="HudRoot" Background="#EB121110" BorderBrush="#332E29" BorderThickness="1" CornerRadius="6">
+        <Border.LayoutTransform>
+            <ScaleTransform x:Name="HudScaleTransform" ScaleX="1" ScaleY="1"/>
+        </Border.LayoutTransform>
         <Grid>
             <!-- MODE 1: GAMER PRO (Vertical RTSS / MangoHud style with live Frametime Graph) -->
-            <StackPanel x:Name="ProPanel" Width="256" Margin="12,10">
-                <!-- Header: Brand dot + Process + Profile badge -->
+            <StackPanel x:Name="ProPanel" Width="264" Margin="12,10">
+                <!-- Header: Brand dot + Process + Thermal Alert + Profile badge -->
                 <Grid Margin="0,0,0,6">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse Width="7" Height="7" Fill="#F2542D" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <Ellipse x:Name="ProDot" Width="7" Height="7" Fill="#F2542D" VerticalAlignment="Center" Margin="0,0,7,0"/>
                         <TextBlock x:Name="ProProcTxt" Text="PREDATORFORGE" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold"
-                                   MaxWidth="135" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                   MaxWidth="128" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <Border Background="#221F1B" BorderBrush="#332E29" BorderThickness="1" CornerRadius="3" Padding="6,1" HorizontalAlignment="Right">
-                        <TextBlock x:Name="ProProfileTxt" Text="Performance" Foreground="#F2542D" FontSize="10" FontWeight="Bold"/>
-                    </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border x:Name="ProAlertBadge" Background="#F2542D" CornerRadius="3" Padding="5,1" Margin="0,0,5,0" Visibility="Collapsed">
+                            <TextBlock Text="HOT" Foreground="#121110" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <Border x:Name="ProProfileBadge" Background="#221F1B" BorderBrush="#332E29" BorderThickness="1" CornerRadius="3" Padding="6,1">
+                            <TextBlock x:Name="ProProfileTxt" Text="Performance" Foreground="#F2542D" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                    </StackPanel>
                 </Grid>
 
                 <!-- Hero FPS + 1% Low + Frametime ms -->
-                <Grid Margin="0,0,0,6">
+                <Grid x:Name="ProFpsRow" Margin="0,0,0,6">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <TextBlock x:Name="ProFpsTxt" Text="--" Foreground="#ECE6DA" FontSize="30" FontWeight="Bold"
@@ -44,45 +52,64 @@
                 </Grid>
 
                 <!-- Live Frametime Sparkline Graph (48 frames, MangoHud/RTSS style) -->
-                <Border Background="#0C0B0A" BorderBrush="#24211D" BorderThickness="1" CornerRadius="3" Height="34" Margin="0,0,0,8" ClipToBounds="True">
-                    <Canvas x:Name="FrametimeCanvas" Width="230" Height="32">
-                        <Line X1="0" Y1="16" X2="230" Y2="16" Stroke="#1E1B18" StrokeThickness="1" StrokeDashArray="2 2"/>
+                <Border x:Name="ProGraphBox" Background="#0C0B0A" BorderBrush="#24211D" BorderThickness="1" CornerRadius="3" Height="34" Margin="0,0,0,8" ClipToBounds="True">
+                    <Canvas x:Name="FrametimeCanvas" Width="238" Height="32">
+                        <Line X1="0" Y1="16" X2="238" Y2="16" Stroke="#1E1B18" StrokeThickness="1" StrokeDashArray="2 2"/>
                         <Polyline x:Name="FrametimeLine" Stroke="#F2542D" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                     </Canvas>
                 </Border>
 
-                <!-- Telemetry Rows: CPU / GPU / RAM / FANS -->
-                <Grid Margin="0,2">
+                <!-- Customizable Telemetry Rows: CPU / GPU / RAM / FANS / PING -->
+                <Grid x:Name="ProCpuRow" Margin="0,2">
                     <TextBlock Text="CPU" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                     <TextBlock x:Name="ProCpuTxt" Text="--°C · --%" Foreground="#ECE6DA" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
                 </Grid>
-                <Grid Margin="0,2">
+                <Grid x:Name="ProGpuRow" Margin="0,2">
                     <TextBlock Text="GPU" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                     <TextBlock x:Name="ProGpuTxt" Text="--°C · --% · -- MHz" Foreground="#ECE6DA" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
                 </Grid>
-                <Grid Margin="0,2">
+                <Grid x:Name="ProRamRow" Margin="0,2">
                     <TextBlock Text="RAM" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                     <TextBlock x:Name="ProRamTxt" Text="-- GB (--%)" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
                 </Grid>
-                <Grid Margin="0,2,0,0">
+                <Grid x:Name="ProFanRow" Margin="0,2">
                     <TextBlock Text="FAN" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                     <TextBlock x:Name="ProFanTxt" Text="-- / -- rpm" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
+                </Grid>
+                <Grid x:Name="ProPingRow" Margin="0,2,0,0">
+                    <TextBlock Text="PING" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="ProPingTxt" Text="-- ms" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
                 </Grid>
             </StackPanel>
 
             <!-- MODE 2: COMPACT HORIZONTAL BAR -->
             <StackPanel x:Name="CompactPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,7" Visibility="Collapsed">
-                <Ellipse Width="7" Height="7" Fill="#F2542D" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Ellipse x:Name="CompactDot" Width="7" Height="7" Fill="#F2542D" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBlock x:Name="HudFpsTxt" Text="-- FPS" Foreground="#F2542D" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular"/>
-                <TextBlock Text="CPU" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBlock x:Name="HudCpuTxt" Text="--°" Foreground="#ECE6DA" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular"/>
-                <TextBlock Text="GPU" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBlock x:Name="HudGpuTxt" Text="--°" Foreground="#ECE6DA" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular"/>
-                <TextBlock Text="RAM" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBlock x:Name="HudRamTxt" Text="--%" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular"/>
-                <TextBlock Text="FAN" Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBlock x:Name="HudFanTxt" Text="--" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" Typography.NumeralAlignment="Tabular"/>
-                <Border Background="#221F1B" BorderBrush="#332E29" BorderThickness="1" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                <StackPanel x:Name="CompactCpu" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="CPU " Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HudCpuTxt" Text="--°" Foreground="#ECE6DA" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                </StackPanel>
+                <StackPanel x:Name="CompactGpu" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="GPU " Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HudGpuTxt" Text="--°" Foreground="#ECE6DA" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                </StackPanel>
+                <StackPanel x:Name="CompactRam" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="RAM " Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HudRamTxt" Text="--%" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                </StackPanel>
+                <StackPanel x:Name="CompactFan" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="FAN " Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HudFanTxt" Text="--" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                </StackPanel>
+                <StackPanel x:Name="CompactPing" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="PING " Foreground="#9C9588" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HudPingTxt" Text="-- ms" Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                </StackPanel>
+                <Border x:Name="CompactAlertBadge" Background="#F2542D" CornerRadius="3" Padding="5,1" Margin="0,0,6,0" Visibility="Collapsed" VerticalAlignment="Center">
+                    <TextBlock Text="HOT" Foreground="#121110" FontSize="10" FontWeight="Bold"/>
+                </Border>
+                <Border x:Name="CompactProfileBadge" Background="#221F1B" BorderBrush="#332E29" BorderThickness="1" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
                     <TextBlock x:Name="HudProfileTxt" Text="Performance" Foreground="#F2542D" FontSize="11" FontWeight="Bold"/>
                 </Border>
             </StackPanel>

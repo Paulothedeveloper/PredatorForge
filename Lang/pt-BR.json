@@ -409,5 +409,11 @@
   "hud.opacity": "OPACIDADE",
   "hud.opacity_val": "OPACIDADE: {0}%",
   "hud.clickthrough": "Travar cliques (Click-Through em jogos)",
-  "hud.clickthrough_desc": "Os cliques do mouse atravessam o overlay direto para o jogo. Desligue para arrastar de lugar."
+  "hud.clickthrough_desc": "Os cliques do mouse atravessam o overlay direto para o jogo. Desligue para arrastar de lugar.",
+  "hud.accent": "COR DE DESTAQUE",
+  "hud.scale": "TAMANHO",
+  "hud.scale_small": "Pequeno (86%)",
+  "hud.scale_normal": "Normal (100%)",
+  "hud.scale_large": "Grande (118%)",
+  "hud.metrics_label": "MÉTRICAS VISÍVEIS NO OVERLAY (LIGA / DESLIGA)"
 }
