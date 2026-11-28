@@ -363,7 +363,7 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,0,14,18">
                     <TextBlock x:Name="SideStatus" Text="{local:T main.pronto}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                     <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Opacity="0.72" Margin="0,4,0,0"/>
-                    <TextBlock x:Name="SideVersionTxt" Text="v2.5.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="SideVersionTxt" Text="v2.6.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -723,6 +723,14 @@
                         <TextBlock Text="{local:T hud.metrics_label}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
                         <WrapPanel x:Name="HudMetricChips" Margin="0,0,0,12"/>
                         <WrapPanel Margin="0,0,0,12">
+                            <TextBlock Text="Posição:" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Button Content="Sup. Esq" Style="{StaticResource Ghost}" Click="HudCorner_Click" Tag="tl" FontSize="11" Padding="10,4" Margin="0,0,6,0"/>
+                            <Button Content="Sup. Dir" Style="{StaticResource Ghost}" Click="HudCorner_Click" Tag="tr" FontSize="11" Padding="10,4" Margin="0,0,6,0"/>
+                            <Button Content="Inf. Esq" Style="{StaticResource Ghost}" Click="HudCorner_Click" Tag="bl" FontSize="11" Padding="10,4" Margin="0,0,6,0"/>
+                            <Button Content="Inf. Dir" Style="{StaticResource Ghost}" Click="HudCorner_Click" Tag="br" FontSize="11" Padding="10,4" Margin="0,0,8,0"/>
+                            <TextBlock Text="(ou arraste com Click-Through desligado)" Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,0,0,12">
                             <Button x:Name="BenchToggleBtn" Content="Gravar Benchmark (Ctrl+Shift+R)" Style="{StaticResource Ghost}" Click="BenchToggle_Click" FontSize="12" Margin="0,0,8,0"/>
                             <Button Content="Abrir pasta de Benchmarks" Style="{StaticResource Ghost}" Click="OpenBenchFolder_Click" FontSize="12"/>
                         </WrapPanel>
@@ -800,7 +808,8 @@
                         <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,10"
                                    Text="{local:T main.software_livre_gpl_3_0}"/>
                         <StackPanel Orientation="Horizontal">
-                            <Button x:Name="CheckUpdateBtn" Content="Verificar atualizações" Style="{StaticResource Ghost}" Click="CheckUpdate_Click" FontSize="12"/>
+                            <Button x:Name="CheckUpdateBtn" Content="Verificar atualizações" Style="{StaticResource Ghost}" Click="CheckUpdate_Click" FontSize="12" Margin="0,0,8,0"/>
+                            <Button x:Name="OpenTutorialBtn" Content="Tutorial guiado" Style="{StaticResource Ghost}" Click="OpenTutorial_Click" FontSize="12"/>
                             <TextBlock x:Name="UpdateStatusTxt" Text="" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                     </StackPanel>
@@ -1029,6 +1038,25 @@
                     <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" Stroke="{StaticResource Muted}" StrokeThickness="1.3"/>
                 </Button>
             </StackPanel>
+        </Grid>
+        <!-- Tutorial guiado de primeira abertura (Forge UI v2) -->
+        <Grid x:Name="TutorialOverlay" Grid.ColumnSpan="2" Background="#CC0B0A09" Visibility="Collapsed" Panel.ZIndex="99">
+            <Border Background="#161412" BorderBrush="#332E29" BorderThickness="1" MaxWidth="560" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="26">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Border Background="#24211D" BorderBrush="#332E29" BorderThickness="1" Padding="8,3" HorizontalAlignment="Left">
+                            <TextBlock x:Name="TutStepTag" Text="PASSO 1 DE 4" Foreground="{StaticResource Accent}" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                        <Button Content="Pular" Style="{StaticResource Ghost}" Click="TutClose_Click" HorizontalAlignment="Right" FontSize="11" Padding="10,4"/>
+                    </Grid>
+                    <TextBlock x:Name="TutTitleTxt" Text="Bem-vindo ao PredatorForge" Foreground="{StaticResource Fg}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="TutBodyTxt" Text="" Foreground="#CFC8BC" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,20"/>
+                    <Grid>
+                        <Button x:Name="TutPrevBtn" Content="Anterior" Style="{StaticResource Ghost}" Click="TutPrev_Click" HorizontalAlignment="Left" FontSize="12"/>
+                        <Button x:Name="TutNextBtn" Content="Próximo" Style="{StaticResource Primary}" Click="TutNext_Click" HorizontalAlignment="Right" FontSize="12"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
         </Grid>
     </Grid>
     </Border>

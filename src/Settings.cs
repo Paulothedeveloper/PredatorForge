@@ -60,6 +60,7 @@ public sealed class Settings
     public string HudScale { get; set; } = "normal";       // small | normal | large
     public double? HudLeft { get; set; }
     public double? HudTop { get; set; }
+    public bool TutorialCompleted { get; set; }
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
 
     private static string Dir => Path.Combine(

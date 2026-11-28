@@ -229,6 +229,7 @@ public sealed class Engine : IDisposable
     public string HudScale { get => _settings.HudScale; set { _settings.HudScale = value is "small" or "large" ? value : "normal"; _settings.Save(); } }
     public (double? left, double? top) HudPosition => (_settings.HudLeft, _settings.HudTop);
     public void SaveHudPosition(double left, double top) { _settings.HudLeft = left; _settings.HudTop = top; _settings.Save(); }
+    public bool TutorialCompleted { get => _settings.TutorialCompleted; set { _settings.TutorialCompleted = value; _settings.Save(); } }
 
     public void EnsureFpsMonitor(bool active) { if (active && !_fps.Running) _fps.Start(); }
     public FpsSnapshot ReadFps() => _fps.ReadSnapshot();

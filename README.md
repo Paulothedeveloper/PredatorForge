@@ -1,46 +1,96 @@
-# PredatorForge v2.1.0
+<div align="center">
 
-Substituto **livre e gratuito**, leve e sem bloat do **PredatorSense / NitroSense** para
-notebooks **Acer Predator e Nitro**. Nascido no **Helios Neo 16 PHN16-72** (i9-14900HX /
-RTX 4070 Laptop), com modo monitor gracioso em qualquer outro modelo. Controle térmico completo,
-iluminação avançada e telemetria ao vivo direto pela interface **ACPI-WMI oficial da Acer**
-(`AcerGamingFunction`) e `AcerAgentService`, sem driver de kernel.
+# PREDATORFORGE
 
-> "Predator" é marca da Acer. Código licenciado sob **GPL-3.0-or-later** (ver `THIRD_PARTY_NOTICES.md`).
+**Lightweight, native Acer Predator control center for Windows 11 — direct WMI hardware control, 4-zone RGB engine, custom fan curves, and an anti-cheat-safe Gaming FPS Overlay.**
 
-C#/.NET 8 · WPF · `LibreHardwareMonitorLib` (MPL-2.0) · `NAudio.Wasapi` (MIT) · `System.Management`.
+[![Version](https://img.shields.io/badge/version-2.6.0-F2542D?style=for-the-badge)](https://github.com/Paulothedeveloper/PredatorForge/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-1C1A17?style=for-the-badge&logo=windows11&logoColor=ECE6DA)](https://github.com/Paulothedeveloper/PredatorForge)
+[![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-4ADE80?style=for-the-badge)](LICENSE)
 
-## Recursos (v2.1.0)
+*Built for **Acer Predator Helios Neo 16 (PHN16-72)** and compatible Acer Gaming WMI laptops.*
 
-**Controle térmico e segurança**
-- Perfis térmicos: Silencioso, Equilibrado, Performance, Turbo e Eco (filtrados pela capacidade do SKU).
-- Ventoinhas: **Automático**, **Turbo** e **Personalizado** (curva arrastável com piso de segurança `< 25%` hachurado e linha de proteção térmica a `90 °C`, sempre visível junto à telemetria CPU/GPU e marca hexagonal girando pelo RPM).
-- `SafetyGuard` + `ExternalGuard`: piso de RPM, watchdog de temperatura crítica e devolução automática ao sair ou após encerramento forçado.
-- **Desempenho automático (`ThermalBrain`) configurável:** escolha do perfil em carga alta, perfil ao acalmar, gatilho de CPU (%), cooldown e regras explícitas de **Perfil por aplicativo**.
-- **Sistema:** toggles do `AcerAgentService` (LCD Overdrive, som de boot, trava tecla Windows, teclas de aderência, apagar luz em 30 s) com leitura de confirmação; modo de GPU e logo de boot mantidos somente leitura por segurança.
-- **Bateria:** limite de carga 80 % + saúde completa (desgaste %, capacidade projeto/atual, ciclos, voltagem, taxa).
+</div>
 
-**Iluminação RGB (147 efeitos + Galeria 60 fps)**
-- Motor completo de **147 efeitos** em 13 categorias (portado do `RaptorSense.Core`, GPL-3.0-or-later), renderizado a **60 fps** no teclado ABNT2/ANSI na tela e projetado de forma vívida para as **4 zonas físicas do PHN16-72** via `ProjectToFourZones` / `KbZones` WMI.
-- **Galeria (147) animada ao vivo** em `WriteableBitmap` (culling por viewport, áudio e digitação simulados, `Tocar todos`, busca e favoritos sem estrelas).
-- **Roda de cores HSV**, R/G/B, Hex, perfis salvos, show de abertura e **automações** (app aberto, bateria, tomada, som, ociosidade e **tela desligada**).
+---
 
-**Telemetria e interface (Forge UI v2)**
-- **Sensores** (HWMonitor): leitura 100 % assíncrona fora da thread da UI, lista virtualizada com busca, filtros por categoria de hardware, faixas de calor e exportação **CSV**.
-- **Sistema** (CPU-Z): CPU, RAM, placa-mãe, BIOS, GPU, SO e diagnósticos somente leitura (ausência de sensor de CPU e limites/throttle da GPU).
-- **Interface Forge UI v2:** carvão `#121110`, papel `#ECE6DA`, Brasa `#F2542D`, `Chakra Petch` local, navegação reconstruída com ícones geométricos próprios, `ComboBox` escuro global, `RockerSwitch` físico (I/O), **abertura gamer 60 fps da turbina** e **6 idiomas** (`pt-BR`, `en`, `es`, `fr`, `de`, `zh-Hans`).
+## Why PredatorForge?
 
-## Build e Instalação
+Stock vendor suites run dozens of background services, telemetry agents, and heavy Chromium shells just to switch a thermal profile or change keyboard lighting. **PredatorForge** replaces that stack with a single, fast, native `.NET 8` WPF executable that talks directly to Acer's `AcerGamingFunction` WMI interface — with strict hardware safety guards and zero bloat.
 
+---
+
+## Core Features
+
+### Thermal & Fan Control
+- **Instant Profile Switching:** Quiet, Balanced, Performance, and Turbo directly via Acer Gaming WMI.
+- **Multi-Sensor Custom Fan Curves:** Choose your thermal source (`Max(CPU, GPU)`, `CPU`, or `GPU`) with configurable **Hysteresis (`0–8 °C`)** to eliminate annoying fan RPM hunting.
+- **Thermal Brain (Auto-Profile):** Automatically switches profiles based on foreground applications (custom per-app rules) or sustained CPU/GPU load with configurable cooldown.
+- **Hardware Safety Guard:** Firmware-backed guardrails prevent unsafe writes; read-only sensitive registers (GPU MUX, boot logo) are strictly locked.
+
+### 4-Zone RGB Lighting Engine (1:1 Hardware Parity)
+- **149 Curated 4-Zone Effects:** Includes **8 exclusive Signature 4-Zone kinetic animations** (`Hyperdrive`, `Cyberpulse`, `Forge Anvil`, `Aurora Ribbon`, `Knight Turbo`, `Storm Cell`, `Reactor Core`, `Prism Cascade`), 16 Nitro 4-zone effects, audio-reactive & key-reactive modes, and firmware effects.
+- **Exact Screen-to-Keyboard Projection:** Every gallery thumbnail and live preview renders the exact 4-zone color projection sent to the physical keyboard controller.
+- **Lighting Automation:** Trigger scenes automatically by active app, battery state, or temperature thresholds.
+
+### Anti-Cheat-Safe Gaming FPS Overlay & Benchmark Recorder
+- **Zero DLL Injection:** Powered by Windows Kernel ETW (`Microsoft-Windows-DXGI`), safe for Vanguard, Easy Anti-Cheat, and BattlEye.
+- **Live Telemetry:** Real-time **FPS**, **1% Low**, **Frametime (ms)** with a 48-frame sparkline graph, **CPU/GPU °C & load**, **RAM**, **Fan RPM**, **Network Ping (`1.1.1.1`)**, active profile, and proactive thermal alert (`HOT` badge).
+- **100% Customizable:** Switch between **Gamer Pro** and **Compact Bar**, toggle individual metrics, pick from 5 accent colors, 3 scales, opacity (`45–100%`), **Click-Through mode**, and **1-click corner presets** (`Top-Left`, `Top-Right`, `Bottom-Left`, `Bottom-Right`) or free drag-and-drop.
+- **CapFrameX-Style CSV Benchmarks:** Press `Ctrl+Shift+R` anytime to record a session and export **Avg FPS, 1% Low, 0.1% Low, Avg ms, and P99 ms** to `Documents\PredatorForge\Benchmarks\`.
+
+### HWMonitor-Grade Zero-Lag Sensors & UX
+- **Thread-Safe Sensor Tree:** Full hardware telemetry powered by `LibreHardwareMonitorLib` with fast/slow I/O separation, Min/Max reset, Pause/Resume, and zero UI freezes.
+- **Interactive First-Run Tutorial:** Guided 4-step walkthrough on first launch (replayable anytime from **Settings > About**).
+- **6 Languages:** Portuguese (BR), English, Spanish, French, German, and Simplified Chinese.
+- **One-Click Update Checker:** Checks the latest GitHub release directly from Settings.
+
+---
+
+## Global Hotkeys
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + Shift + O` | Toggle Gaming FPS Overlay on/off |
+| `Ctrl + Shift + R` | Start / Stop FPS Benchmark CSV recording |
+
+---
+
+## Quick Installation
+
+### Requirements
+- Windows 11 (x64)
+- [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
+- Administrator privileges (required for Acer WMI hardware access and DXGI ETW FPS monitoring)
+
+### Install from Source
 ```powershell
-dotnet build -c Release
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o bin\Release\publish-ready
+git clone https://github.com/Paulothedeveloper/PredatorForge.git
+cd PredatorForge
+dotnet publish PredatorForge.csproj -c Release -r win-x64 --no-self-contained -o bin\Release\publish-ready
+.\INSTALAR-PREDATORFORGE.bat
 ```
 
-Para instalar ou atualizar no Menu Iniciar (encerrando a instância anterior automaticamente): execute `INSTALAR-PREDATORFORGE.bat` como Administrador.
+The installer cleanly replaces any running previous version in `%LOCALAPPDATA%\Programs\PredatorForge`, creates the Start Menu shortcut, and launches PredatorForge immediately.
 
-## Verificação (sem hardware)
+---
+
+## Verification & Self-Test
+
+Run the built-in non-destructive self-test suite (verifies settings serialization, fan curve math, 4-zone RGB projection, localization integrity, and safety guards):
 
 ```powershell
-PredatorForge.exe --selftest
+$env:__COMPAT_LAYER = 'RunAsInvoker'
+.\bin\Release\publish-ready\PredatorForge.exe --selftest
 ```
+
+---
+
+## License & Third-Party Notices
+
+PredatorForge is free, open-source software licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.
+
+- Hardware sensor telemetry uses [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0).
+- Audio-reactive lighting uses [NAudio](https://github.com/naudio/NAudio) (MIT).
+- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for complete attributions.

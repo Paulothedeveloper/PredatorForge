@@ -226,6 +226,8 @@ public partial class MainWindow : Window
         };
         FillHudConfig();
         if (_engine?.HudVisible == true) SetHudVisible(true);
+        if (_engine != null && !_engine.TutorialCompleted)
+            Loaded += (_, _) => { if (WindowState != WindowState.Minimized && _engine is { TutorialCompleted: false }) OpenTutorial(); };
         AutostartSwitch.Requested += want =>
         {
             if (_settingsInit) return;
@@ -1239,6 +1241,57 @@ public partial class MainWindow : Window
         string boost = BoostChoices[Math.Clamp(BrainBoostBox.SelectedIndex, 0, BoostChoices.Length - 1)].ToString();
         string calm = CalmChoices[Math.Clamp(BrainCalmBox.SelectedIndex, 0, CalmChoices.Length - 1)].ToString();
         _engine.UpdateBrainConfig(boost, calm, (int)BrainLoadSlider.Value, (int)BrainCooldownSlider.Value);
+    }
+
+    private void HudCorner_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button b || b.Tag is not string corner) return;
+        if (_hud == null || !_hud.IsVisible) SetHudVisible(true);
+        _hud?.SnapToCorner(corner);
+    }
+
+    private int _tutStep;
+    private static readonly (string Title, string Body)[] TutorialSteps =
+    {
+        ("1. Controle real do Predator Helios Neo 16",
+         "O PredatorForge conversa direto com o firmware Acer WMI sem serviços pesados em segundo plano.\n\nNo Painel você alterna Perfis Térmicos (Silencioso, Equilibrado, Desempenho, Turbo) e acompanha CPU, GPU, RAM e Ventoinhas ao vivo."),
+        ("2. Teclado 4 Zonas com 149 efeitos compatíveis",
+         "Na aba Iluminação você tem 8 animações exclusivas de 4 zonas + 16 efeitos Nitro 4Z + modos nativos e reativos ao som/teclas, todos projetados exatamente como aparecem no teclado físico.\n\nVocê pode criar cenas e regras automáticas (jogos, bateria, temperatura)."),
+        ("3. Ventoinhas com Curva Mista + Histerese",
+         "Em Ventoinhas você controla RPM manual, Turbo ou Curvas Personalizadas usando o maior sensor (CPU ou GPU) com histerese configurável para evitar sobe-e-desce de ruído.\n\nEm Sensores você vê a árvore completa estilo HWMonitor com Mín/Máx e pausa."),
+        ("4. Overlay Gamer de FPS (Ctrl+Shift+O)",
+         "Em Ajustes (ou no botão rápido do Painel e na bandeja), ative o Overlay nativo de FPS, 1% Low, Frametime, CPU/GPU/RAM/Fans e Ping — 100% seguro para anti-cheat (ETW DXGI sem injeção de DLL).\n\nUse os botões Sup. Esq / Dir / Inf. Esq / Dir para posicionar, ou desative Click-Through para arrastar livremente. Você pode rever este tutorial em Ajustes > Sobre.")
+    };
+
+    private void OpenTutorial()
+    {
+        _tutStep = 0;
+        RenderTutorialStep();
+        TutorialOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void RenderTutorialStep()
+    {
+        var (title, body) = TutorialSteps[_tutStep];
+        TutStepTag.Text = $"PASSO {_tutStep + 1} DE {TutorialSteps.Length}";
+        TutTitleTxt.Text = title;
+        TutBodyTxt.Text = body;
+        TutPrevBtn.Visibility = _tutStep == 0 ? Visibility.Hidden : Visibility.Visible;
+        TutNextBtn.Content = _tutStep == TutorialSteps.Length - 1 ? "Concluir" : "Próximo";
+    }
+
+    private void OpenTutorial_Click(object sender, RoutedEventArgs e) => OpenTutorial();
+    private void TutPrev_Click(object sender, RoutedEventArgs e) { if (_tutStep > 0) { _tutStep--; RenderTutorialStep(); } }
+    private void TutNext_Click(object sender, RoutedEventArgs e)
+    {
+        if (_tutStep < TutorialSteps.Length - 1) { _tutStep++; RenderTutorialStep(); }
+        else CloseTutorial();
+    }
+    private void TutClose_Click(object sender, RoutedEventArgs e) => CloseTutorial();
+    private void CloseTutorial()
+    {
+        TutorialOverlay.Visibility = Visibility.Collapsed;
+        if (_engine != null) _engine.TutorialCompleted = true;
     }
 
     private void WinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

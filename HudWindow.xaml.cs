@@ -254,6 +254,23 @@ public partial class HudWindow : Window
         FrametimeLine.Points = pts;
     }
 
+    public void SnapToCorner(string corner)
+    {
+        UpdateLayout();
+        var wa = SystemParameters.WorkArea;
+        double w = ActualWidth > 20 ? ActualWidth : 280;
+        double h = ActualHeight > 20 ? ActualHeight : 160;
+        const double pad = 18;
+        switch (corner)
+        {
+            case "tr": Left = wa.Right - w - pad; Top = wa.Top + pad; break;
+            case "bl": Left = wa.Left + pad; Top = wa.Bottom - h - pad; break;
+            case "br": Left = wa.Right - w - pad; Top = wa.Bottom - h - pad; break;
+            default:   Left = wa.Left + pad; Top = wa.Top + pad; break;
+        }
+        _onMoved?.Invoke(Left, Top);
+    }
+
     private void Hud_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (_clickThrough || e.ChangedButton != MouseButton.Left) return;
