@@ -1053,7 +1053,7 @@
                     <TextBlock x:Name="TutBodyTxt" Text="" Foreground="#CFC8BC" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,20"/>
                     <Grid>
                         <Button x:Name="TutPrevBtn" Content="Anterior" Style="{StaticResource Ghost}" Click="TutPrev_Click" HorizontalAlignment="Left" FontSize="12"/>
-                        <Button x:Name="TutNextBtn" Content="Próximo" Style="{StaticResource Primary}" Click="TutNext_Click" HorizontalAlignment="Right" FontSize="12"/>
+                        <Button x:Name="TutNextBtn" Content="Próximo" Style="{StaticResource PrimaryBtn}" Click="TutNext_Click" HorizontalAlignment="Right" FontSize="12"/>
                     </Grid>
                 </StackPanel>
             </Border>
