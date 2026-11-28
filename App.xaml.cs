@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -640,7 +640,7 @@ public partial class App : Application
 
     /// <summary>
     /// Probe RGB encoding by firing 3 candidate schemes in 3 distinct colors, 5s apart.
-    /// Paulo watches the keyboard and reports which color showed -> that scheme is correct.
+    /// User watches the keyboard and reports which color showed -> that scheme is correct.
     ///  S1 = SetGamingRgbKb layout [mode|speed|bright|dir|R|G|B] in RED
     ///  S2 = SetGamingRgbKb layout [R|G|B|bright|mode]           in GREEN
     ///  S3 = SetGamingLEDColor per-zone [zone|R|G|B]             in BLUE
@@ -735,7 +735,7 @@ public partial class App : Application
     /// <summary>
     /// --rgbtry → tenta enquadramentos p/ VERMELHO estático no feature report 0x42 (257B) do col04.
     /// Protocolo herdado do irmão PH16-71 (fuho/rgbkb): cmd 8B 14=cor, 08 02 01=efeito estático.
-    /// Paulo olha o teclado e diz qual candidato (log com timestamps) acendeu vermelho.
+    /// O usuario olha o teclado e diz qual candidato (log com timestamps) acendeu vermelho.
     /// </summary>
     private static void RgbTry()
     {

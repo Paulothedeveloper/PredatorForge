@@ -1,4 +1,4 @@
-# Paridade com o PredatorSense (PHN16-72)
+﻿# Paridade com o PredatorSense (PHN16-72)
 
 Meta do dono (21/11/2026): o PredatorForge deve ter tudo o que o RaptorSense tem **e** tudo o que o
 PredatorSense original tem neste notebook.
@@ -253,7 +253,7 @@ Limites: o layout desenhado do teclado vem do PH16-71 (teclas e limites das zona
 O desenho agora é ABNT2 por padrão (tecla `\ |` ao lado do Shift esquerdo, `/ ?` ao lado do Shift direito, `Ç`, `´`, `~`, `[`, `]`, Enter em L, Alt Gr, vírgula no bloco numérico), com ANSI como alternativa (seletor "Layout desenhado" na tela; `KeyboardLayoutName` em `prefs.json`).
 Só o desenho muda; as 4 zonas do hardware são as mesmas.
 
-**Pendente para o Paulo conferir:**
+**Pendente para validacao em hardware:**
 1. Fronteira das zonas: o firmware não informa quais teclas cada zona acende, então não dá para confirmar sem olhar. Rode como administrador
    `PredatorForge.exe --kbzones FF0000,00FF00,0000FF,FFFFFF 100` e veja onde termina o vermelho, o verde, o azul e onde começa o branco; depois `--kbzones restore`. O desenho assume zonas 1 a 3 no bloco principal (cortes em 315, 630 e 950 unidades do layout) e zona 4 nas setas e no bloco numérico (`KeyboardLayout.ZoneStarts`). Se divergir, informe as teclas-limite e o valor é ajustado.
 2. Bloco numérico: a vírgula está no lugar do ponto; a tecla extra de ponto do ABNT2 numérico não foi desenhada (posição não confirmada). A largura das teclas da fileira Z é um pouco menor para caber as 12 teclas entre os Shifts.
