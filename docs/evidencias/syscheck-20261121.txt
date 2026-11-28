@@ -1,8 +1,0 @@
-SysCheck 2026-11-21T22:18:24.5009074-04:00 servico 1.2.2108.1
-PASS  LCD_OVERDRIVE  antes=True gravar False: confirmado=True; restaurar True: confirmado=True; depois=True
-PASS  BOOT_SOUND     antes=True gravar False: confirmado=True; restaurar True: confirmado=True; depois=True
-PASS  STICKY_KEY     antes=False gravar True: confirmado=True; restaurar False: confirmado=True; depois=False
-PASS  WIN_KEY        antes=True gravar False: confirmado=True; restaurar True: confirmado=True; depois=True
-PASS  BACKLIGHT_30S  antes=True gravar False: confirmado=True; restaurar True: confirmado=True; depois=True
-FAIL  BATTERY_BOOST  antes=True gravar False: confirmado=False; restaurar True: confirmado=False; depois=True
-GPU_MODE (so leitura, nunca gravado) = 1
