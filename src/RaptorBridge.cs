@@ -181,7 +181,45 @@ public sealed class RaptorZoneFx : ZoneFx
 
 public static class RaptorBridge
 {
+    private static readonly HashSet<string> PerKeyOnlyIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "hnd-clock", "hnd-gaming", "hnd-typing-guide", "hnd-focus", "hnd-shortcuts",
+        "ret-life", "ret-blocks", "ret-ball", "ret-paddle", "ret-snake", "ret-sort",
+        "snake", "crosshair", "heatmap", "typ-crosshair", "typ-heatmap", "sci-terminal",
+    };
+
     public static IReadOnlyList<IEffect> AllEffects => Effects.All;
+
+    /// <summary>
+    /// Curated 4-zone catalog for PHN16-72: starts with the 16 native 4-zone Nitro effects (designed specifically
+    /// for 4 zones, not per-key Helios), followed by PHN16-72-supported firmware modes and smooth full-keyboard
+    /// effects. Excludes Painted/Animation stubs, Helios-only hardware modes, and 1-key pixel games.
+    /// </summary>
+    public static IReadOnlyList<IEffect> FourZoneEffects { get; } = BuildFourZoneCatalog();
+
+    public static bool IsFourZoneCompatible(IEffect e)
+    {
+        if (e is PaintedEffect or AnimationEffect) return false;
+        if (e is KeyboardEffect ke)
+            return TryMapToHardwareMode(ke) is { } m && m != AcerWmi.KbMode.Static;
+        if (PerKeyOnlyIds.Contains(e.Id)) return false;
+        return true;
+    }
+
+    private static IReadOnlyList<IEffect> BuildFourZoneCatalog()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<IEffect>();
+        void Add(IEffect e)
+        {
+            if (IsFourZoneCompatible(e) && seen.Add(e.Id)) list.Add(e);
+        }
+        // Native 4-zone effects first (Static + 16 Nitro 4-zone effects)
+        foreach (var e in Effects.Nitro) Add(e);
+        // Then compatible full-keyboard effects + PHN16-72 hardware modes
+        foreach (var e in Effects.All) Add(e);
+        return list;
+    }
 
     public static IEffect? FindCoreEffect(string id) => Effects.Find(id);
 

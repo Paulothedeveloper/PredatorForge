@@ -103,7 +103,7 @@ public sealed class LightingPanel : StackPanel
 
     private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(420) };
     private readonly HashSet<string> _localFavs = new(StringComparer.OrdinalIgnoreCase);
-    private readonly IReadOnlyList<IEffect> _all = RaptorBridge.AllEffects;
+    private readonly IReadOnlyList<IEffect> _all = RaptorBridge.FourZoneEffects;
     private readonly List<IEffect> _overlayOptions;
     private bool _loading, _hidden = true, _syncingColor;
 
@@ -136,7 +136,7 @@ public sealed class LightingPanel : StackPanel
         Children.Add(notice);
 
         _view.Pull = buf => { if (_engine != null) _engine.CopyLightFrame(_draft, buf); else for (int z = 0; z < 4; z++) buf[z] = Rgb.Parse(_draft.Zones[z]); };
-        _view.PullPerKey = RenderLivePerKeyFrame;
+        _view.PullPerKey = null;   // 1:1 4-zone preview: matches the exact 4 zone colors sent to the PHN16-72 keyboard
         _debounce.Tick += (_, _) => { _debounce.Stop(); _ = ApplyAsync(); };
         _galTimer.Tick += (_, _) => TickGallery();
 
@@ -677,7 +677,7 @@ public sealed class LightingPanel : StackPanel
             var e = fx;
             bool active = e.Id == currentId;
             bool fav = IsFavorite(e.Id);
-            var thumb = new EffectThumbnail(e, zoned: false) { Width = 188, Height = 62 };
+            var thumb = new EffectThumbnail(e, zoned: true) { Width = 188, Height = 62 };
 
             var header = new Grid { Margin = new Thickness(0, 6, 0, 0) };
             header.ColumnDefinitions.Add(new ColumnDefinition());
@@ -880,7 +880,7 @@ public sealed class LightingPanel : StackPanel
         _liveOverlay = _draft.Overlay.Length > 0 && !cur.UsesKeys && RaptorBridge.FindCoreEffect(_draft.Overlay) is { WorksAsOverlay: true } ov
             ? (Effects.CreateCopy(ov) ?? ov)
             : null;
-        _view.PullPerKey = _draft.Kind == "static" ? null : RenderLivePerKeyFrame;
+        _view.PullPerKey = null;   // Always render the true 4-zone output so screen == physical keyboard 1:1
     }
 
     private void SyncLiveSettings()

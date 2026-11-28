@@ -32,7 +32,10 @@ public sealed class EffectThumbnail : FrameworkElement
     private uint[]? _pixels;
     private double _time, _realTime;
 
-    public EffectThumbnail(IEffect effect, bool zoned = false)
+    private readonly Rgb[] _zoneBuf = new Rgb[4];
+    private readonly RgbCore[] _zoneCoreBuf = new RgbCore[4];
+
+    public EffectThumbnail(IEffect effect, bool zoned = true)
     {
         _shown = effect;
         _zoned = zoned;
@@ -65,7 +68,12 @@ public sealed class EffectThumbnail : FrameworkElement
                 _frame[cell] = RgbCore.FromHsv(14 + KeyGeometry.U(cell) * 35, 0.85, 0.75);
         }
 
-        if (_zoned) FourZoneLayout.Spread(FourZoneLayout.Average(_frame.Cells), _cells);
+        if (_zoned)
+        {
+            RaptorZoneFx.ProjectToFourZones(_frame.Cells, _zoneBuf);
+            for (int z = 0; z < 4; z++) _zoneCoreBuf[z] = new RgbCore(_zoneBuf[z].R, _zoneBuf[z].G, _zoneBuf[z].B);
+            FourZoneLayout.Spread(_zoneCoreBuf, _cells);
+        }
         else _frame.Cells.CopyTo(_cells);
 
         if (_picture != null && _cells.AsSpan().SequenceEqual(_lastShown)) return;

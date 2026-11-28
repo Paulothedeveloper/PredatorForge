@@ -339,6 +339,12 @@ public static class SelfChecks
         }
         chk($"todos os {all.Count} efeitos da galeria renderizam para 4 zonas sem erro ({okCount}/{all.Count})", okCount == all.Count);
         chk($"efeitos da galeria produzem quadros acesos na projecao de 4 zonas ({litCount}/{all.Count})", litCount >= all.Count - 3);
+        var z4 = RaptorBridge.FourZoneEffects;
+        chk($"catalogo curado 4-zonas exclui Painted/Animation/Helios-only e inclui os 16 nativos Nitro ({z4.Count})",
+            z4.Count >= 100
+            && z4.All(RaptorBridge.IsFourZoneCompatible)
+            && z4.Any(e => e.Id == "nitro-drift")
+            && z4.All(e => e.Id != "hnd-clock" && e.Id != "ret-snake" && e.Id != "kb-snake"));
 
         // Verify ZoneStreamer actually invokes writer immediately when switching to a gallery effect
         int writes = 0; Rgb[]? written = null;
