@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         BuildAppRules();
         FillBrainConfig();
         FillFanCurveTuning();
+        FillHudConfig();
         FillLanguages();
         DrawGraph();
         SyncFanCurveEditor();
@@ -208,6 +209,21 @@ public partial class MainWindow : Window
             if (_settingsInit) return;
             SetHudVisible(want);
         };
+        HudClickThroughSwitch.Requested += want =>
+        {
+            if (_hudInit) return;
+            if (_engine != null) _engine.HudClickThrough = want;
+            HudClickThroughSwitch.IsOn = want;
+            ApplyHudConfig();
+        };
+        HudOpacitySlider.ValueChanged += (_, _) =>
+        {
+            HudOpacityLbl.Text = Loc.T("hud.opacity_val", (int)HudOpacitySlider.Value);
+            if (_hudInit) return;
+            if (_engine != null) _engine.HudOpacity = (int)HudOpacitySlider.Value;
+            ApplyHudConfig();
+        };
+        FillHudConfig();
         if (_engine?.HudVisible == true) SetHudVisible(true);
         AutostartSwitch.Requested += want =>
         {
@@ -701,23 +717,38 @@ public partial class MainWindow : Window
     private IntPtr _powerNotifyHandle;
     private System.Windows.Interop.HwndSource? _hwndSource;
 
+    private const int HotkeyToggleHudId = 0x5046; // 'PF'
+    private const uint ModControlShift = 0x0002 | 0x0004;
+    private const uint VkO = 0x4F;
+    private const int WmHotkey = 0x0312;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
     private void OnSourceInitializedPowerHook(object? sender, EventArgs e)
     {
         _hwndSource = System.Windows.Interop.HwndSource.FromVisual(this) as System.Windows.Interop.HwndSource;
         if (_hwndSource == null) return;
         _hwndSource.AddHook(PowerWndProc);
         _powerNotifyHandle = LightAutomation.RegisterDisplayPower(_hwndSource.Handle);
+        try { RegisterHotKey(_hwndSource.Handle, HotkeyToggleHudId, ModControlShift, VkO); } catch { }
     }
 
     private void OnClosedPowerHook(object? sender, EventArgs e)
     {
+        if (_hwndSource != null) { try { UnregisterHotKey(_hwndSource.Handle, HotkeyToggleHudId); } catch { } }
         LightAutomation.UnregisterDisplayPower(_powerNotifyHandle);
         _powerNotifyHandle = IntPtr.Zero;
         if (_hwndSource != null) { _hwndSource.RemoveHook(PowerWndProc); _hwndSource = null; }
     }
 
-    private static IntPtr PowerWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private IntPtr PowerWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (msg == WmHotkey && wParam.ToInt32() == HotkeyToggleHudId)
+        {
+            SetHudVisible(_hud == null || !_hud.IsVisible);
+            handled = true;
+            return IntPtr.Zero;
+        }
         LightAutomation.HandlePowerMessage(msg, wParam, lParam);
         return IntPtr.Zero;
     }
@@ -988,8 +1019,38 @@ public partial class MainWindow : Window
         _engine.UpdateFanCurveTuning(src, (int)FanHystSlider.Value);
     }
 
-    // ---- Compact Always-On-Top Telemetry Mini-HUD ----
+    // ---- Gaming FPS & Live Metrics Overlay (Forge UI v2 + ETW DXGI) ----
     private HudWindow? _hud;
+    private bool _hudInit;
+
+    private void FillHudConfig()
+    {
+        if (HudLayoutBox == null || HudOpacitySlider == null) return;
+        _hudInit = true;
+        HudLayoutBox.ItemsSource = new[] { Loc.T("hud.layout_pro"), Loc.T("hud.layout_compact") };
+        HudLayoutBox.SelectedIndex = (_engine?.HudLayout ?? "pro") == "compact" ? 1 : 0;
+        HudClickThroughSwitch.IsOn = _engine?.HudClickThrough ?? false;
+        int op = _engine?.HudOpacity ?? 92;
+        HudOpacitySlider.Value = Math.Clamp(op, 45, 100);
+        HudOpacityLbl.Text = Loc.T("hud.opacity_val", (int)HudOpacitySlider.Value);
+        _hudInit = false;
+    }
+
+    private void HudConfig_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_hudInit || HudLayoutBox.SelectedIndex < 0) return;
+        if (_engine != null) _engine.HudLayout = HudLayoutBox.SelectedIndex == 1 ? "compact" : "pro";
+        ApplyHudConfig();
+    }
+
+    private void ApplyHudConfig()
+    {
+        if (_hud == null) return;
+        string layout = _engine?.HudLayout ?? (HudLayoutBox?.SelectedIndex == 1 ? "compact" : "pro");
+        bool ct = _engine?.HudClickThrough ?? (HudClickThroughSwitch?.IsOn ?? false);
+        int op = _engine?.HudOpacity ?? (int)(HudOpacitySlider?.Value ?? 92);
+        _hud.Configure(layout, ct, op);
+    }
 
     public void SetHudVisible(bool show)
     {
@@ -997,11 +1058,13 @@ public partial class MainWindow : Window
         if (HudSwitch != null) HudSwitch.IsOn = show;
         if (show)
         {
+            _engine?.EnsureFpsMonitor(true);
             if (_hud == null)
             {
                 var (left, top) = _engine?.HudPosition ?? ((double?)null, (double?)null);
-                _hud = new HudWindow(left, top, (l, t) => _engine?.SaveHudPosition(l, t));
+                _hud = new HudWindow(left, top, _engine != null ? () => _engine.ReadFps() : null, (l, t) => _engine?.SaveHudPosition(l, t));
             }
+            ApplyHudConfig();
             if (_engine != null) _hud.UpdateSnapshot(_engine.Latest, ProfileLabel(_engine.Latest.Profile));
             _hud.Show();
         }

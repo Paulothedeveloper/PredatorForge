@@ -43,7 +43,7 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <TextBlock Text="{local:T splash.predatorforge}" Foreground="#ECE6DA" FontSize="28" FontWeight="Bold" VerticalAlignment="Center"/>
                     <Border Background="#F2542D" CornerRadius="4" Padding="7,2" Margin="10,2,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v2.2.1" Foreground="#121110" FontSize="12" FontWeight="Bold"/>
+                        <TextBlock Text="v2.3.0" Foreground="#121110" FontSize="12" FontWeight="Bold"/>
                     </Border>
                 </StackPanel>
                 <TextBlock Text="CALOR SOB COMANDO." Foreground="#ECE6DA" FontSize="12" FontWeight="SemiBold"

@@ -363,7 +363,7 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,0,14,18">
                     <TextBlock x:Name="SideStatus" Text="{local:T main.pronto}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                     <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Opacity="0.72" Margin="0,4,0,0"/>
-                    <TextBlock x:Name="SideVersionTxt" Text="v2.2.1" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="SideVersionTxt" Text="v2.3.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -686,16 +686,38 @@
             <StackPanel Margin="0,0,16,0">
                 <TextBlock Text="{local:T main.ajustes}" Style="{StaticResource PageTitle}"/>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="{local:T hud.title}" Style="{StaticResource Lbl}"/>
-                            <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                                       Text="{local:T hud.desc}"/>
-                        </StackPanel>
-                        <local:RockerSwitch x:Name="HudSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
-                                            ToolTip="{local:T hud.title}"/>
-                    </Grid>
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T hud.title}" Style="{StaticResource Lbl}"/>
+                                <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                           Text="{local:T hud.desc}"/>
+                            </StackPanel>
+                            <local:RockerSwitch x:Name="HudSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                                ToolTip="{local:T hud.title}"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T hud.layout}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="HudLayoutBox" SelectionChanged="HudConfig_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="HudOpacityLbl" Text="{local:T hud.opacity}" Style="{StaticResource Lbl}"/>
+                                <Slider x:Name="HudOpacitySlider" Minimum="45" Maximum="100" Value="92" IsSnapToTickEnabled="True" TickFrequency="5" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{local:T hud.clickthrough}" Foreground="{StaticResource Fg}" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBlock Text="{local:T hud.clickthrough_desc}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <local:RockerSwitch x:Name="HudClickThroughSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                                ToolTip="{local:T hud.clickthrough}"/>
+                        </Grid>
+                    </StackPanel>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
                     <Grid>

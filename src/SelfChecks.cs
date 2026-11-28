@@ -24,6 +24,7 @@ public static class SelfChecks
         LightRulesDecide(chk);
         AppProfileRulesMatch(chk);
         FanCurveMixedAndHysteresisWork(chk);
+        FpsStatsComputeWorks(chk);
         RaptorCore147EffectsWork(chk);
         StartupShowEnds(chk);
         LiveMotionRules(chk);
@@ -304,6 +305,19 @@ public static class SelfChecks
             && FanCurve.ApplyHysteresis(77, 80, 3) == 77);
         chk("histerese 0 acompanha a temperatura bruta sem atraso",
             FanCurve.ApplyHysteresis(74, 75, 0) == 74);
+    }
+
+    private static void FpsStatsComputeWorks(Action<string, bool> chk)
+    {
+        var steady60 = Enumerable.Repeat(16.6667, 100).ToArray();
+        var (fps, low1, avgMs) = FpsStats.Compute(steady60);
+        chk("FpsStats calcula 60 FPS, 1% Low 60 e 16,7 ms em frametime estavel",
+            fps == 60 && low1 == 60 && Math.Abs(avgMs - 16.7) < 0.2);
+
+        var withStutter = Enumerable.Repeat(10.0, 98).Concat(new[] { 40.0, 50.0 }).ToArray();
+        var (fps2, low2, _) = FpsStats.Compute(withStutter);
+        chk("FpsStats detecta queda no 1% Low quando ha engasgos de frametime",
+            fps2 >= 80 && low2 <= 25 && low2 > 0);
     }
 
     private static void RaptorCore147EffectsWork(Action<string, bool> chk)

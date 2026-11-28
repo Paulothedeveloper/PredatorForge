@@ -22,6 +22,9 @@ public record Snapshot(
     public bool CpuTempMissing { get; init; }
     /// <summary>Read-only GPU throttle/limit reason reported by LHM ("" when none active).</summary>
     public string GpuLimit { get; init; } = "";
+    public double RamUsedGb { get; init; }
+    public double RamTotalGb { get; init; }
+    public int RamPct { get; init; }
 }
 
 /// <summary>
@@ -41,6 +44,7 @@ public sealed class Engine : IDisposable
     private readonly BatteryHealth? _battery;
     private readonly FanCurveController? _fanCurve;
     private readonly ZoneStreamer _light;
+    private readonly FpsMonitor _fps = new();
     private bool _brainOn;
     private int _polls;
     private bool _disposed;
@@ -175,6 +179,7 @@ public sealed class Engine : IDisposable
         }
 
         bool driving = FanModeNow == AcerWmi.FanMode.Custom;
+        var ram = Metrics.RamUsage();
         return new Snapshot(
             cpuT, gpuT, cpuFan, gpuFan,
             Metrics.CpuLoad(), gpu.Load, gpu.ClockMHz, gpu.Hotspot, Metrics.Battery(),
@@ -184,6 +189,7 @@ public sealed class Engine : IDisposable
             FanKind = FanKindNow, Panicked = _guard?.Panicked ?? false, Control = ControlAvailable,
             CpuDuty = driving ? _guard!.CpuPercent : 0, GpuDuty = driving ? _guard!.GpuPercent : 0, WriteError = _writeError,
             CpuTempMissing = cpuT <= 0, GpuLimit = gpu.ThrottleReason,
+            RamUsedGb = ram.usedGb, RamTotalGb = ram.totalGb, RamPct = ram.pct,
         };
     }
 
@@ -208,8 +214,14 @@ public sealed class Engine : IDisposable
     }
 
     public bool HudVisible { get => _settings.HudVisible; set { _settings.HudVisible = value; _settings.Save(); } }
+    public string HudLayout { get => _settings.HudLayout; set { _settings.HudLayout = value is "compact" ? "compact" : "pro"; _settings.Save(); } }
+    public bool HudClickThrough { get => _settings.HudClickThrough; set { _settings.HudClickThrough = value; _settings.Save(); } }
+    public int HudOpacity { get => _settings.HudOpacity; set { _settings.HudOpacity = Math.Clamp(value, 45, 100); _settings.Save(); } }
     public (double? left, double? top) HudPosition => (_settings.HudLeft, _settings.HudTop);
     public void SaveHudPosition(double left, double top) { _settings.HudLeft = left; _settings.HudTop = top; _settings.Save(); }
+
+    public void EnsureFpsMonitor(bool active) { if (active && !_fps.Running) _fps.Start(); }
+    public FpsSnapshot ReadFps() => _fps.ReadSnapshot();
 
     /// <summary>True when LibreHardwareMonitor reported a direct CPU temperature sensor.</summary>
     public bool HasLhmCpuTemp => _sensors.HasLhmCpuTemp;
@@ -704,6 +716,7 @@ public sealed class Engine : IDisposable
         if (released) { _settings.CleanExit = true; _settings.Save(); }   // otherwise the next start recovers
         Step(() => _preview.Dispose());
         Step(() => _light.Dispose());       // up to 2 s of waiting: after the fans are back
+        Step(() => _fps.Dispose());
         Step(() => _guard?.Dispose());
         Step(() => _battery?.Dispose());
         Step(() => _sensors.Dispose());

@@ -43,8 +43,11 @@ public sealed class Settings
     public string FanCurveSource { get; set; } = "max";
     /// <summary>Cooldown hysteresis in C (0..8) to prevent fan RPM oscillation when temperature hovers near a curve point.</summary>
     public int FanHysteresisC { get; set; } = 3;
-    /// <summary>Compact always-on-top telemetry Mini-HUD visibility and persisted screen position.</summary>
+    /// <summary>Gaming FPS &amp; Metrics Overlay visibility, layout, click-through, opacity, and screen position.</summary>
     public bool HudVisible { get; set; }
+    public string HudLayout { get; set; } = "pro";         // "pro" (vertical + frametime graph) | "compact" (horizontal bar)
+    public bool HudClickThrough { get; set; }
+    public int HudOpacity { get; set; } = 92;              // 45..100 %
     public double? HudLeft { get; set; }
     public double? HudTop { get; set; }
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
@@ -82,6 +85,8 @@ public sealed class Settings
                 s.FanProfile ??= "Equilibrado";
                 if (s.FanCurveSource is not ("max" or "cpu" or "gpu")) s.FanCurveSource = "max";
                 s.FanHysteresisC = Math.Clamp(s.FanHysteresisC, 0, 8);
+                if (s.HudLayout is not ("pro" or "compact")) s.HudLayout = "pro";
+                s.HudOpacity = Math.Clamp(s.HudOpacity, 45, 100);
                 if (s.BrainBoostProfile is not ("Performance" or "Turbo")) s.BrainBoostProfile = "Performance";
                 if (s.BrainCalmProfile is not ("Balanced" or "Quiet" or "Eco")) s.BrainCalmProfile = "Balanced";
                 s.BrainLoadThreshold = Math.Clamp(s.BrainLoadThreshold, 40, 95);
