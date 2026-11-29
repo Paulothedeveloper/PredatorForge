@@ -61,6 +61,8 @@ public sealed class Settings
     public double? HudLeft { get; set; }
     public double? HudTop { get; set; }
     public bool TutorialCompleted { get; set; }
+    /// <summary>Auto-switch display refresh rate (max Hz on AC, min Hz e.g. 60 Hz on Battery).</summary>
+    public bool AutoDisplayHz { get; set; }
     public bool CleanExit { get; set; } = true;            // false while running; still false at start = last run was killed
 
     private static string Dir => Path.Combine(

@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/showcase/hero-banner.svg" alt="PredatorForge — Native Acer Predator Control Center" width="100%"/>
 
@@ -10,7 +10,7 @@
 *Substitui o PredatorSense pesado por um único executável .NET 8 WPF com acesso direto ao Acer WMI, motor RGB 4 Zonas 1:1, curvas de ventoinha com histerese e Overlay Gamer de FPS seguro para anti-cheat.*
 
 <p>
-  <a href="https://github.com/Paulothedeveloper/PredatorForge/releases"><img src="https://img.shields.io/badge/release-v2.6.0-F2542D?style=for-the-badge" alt="Release v2.6.0"/></a>
+  <a href="https://github.com/Paulothedeveloper/PredatorForge/releases"><img src="https://img.shields.io/badge/release-v2.7.0-F2542D?style=for-the-badge" alt="Release v2.7.0"/></a>
   <img src="https://img.shields.io/badge/Windows-11%20x64-1C1A17?style=for-the-badge&logo=windows11&logoColor=ECE6DA" alt="Windows 11 x64"/>
   <img src="https://img.shields.io/badge/.NET%208-WPF%20Native-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 8 WPF"/>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-6BD18F?style=for-the-badge" alt="GPL-3.0"/></a>
@@ -33,8 +33,8 @@
 ## Interface Real (Forge UI v2)
 
 <div align="center">
-  <img src="docs/showcase/Dash.png" alt="PredatorForge v2.6.0 — Painel Principal" width="96%"/>
-  <p><sub><b>Painel Principal (v2.6.0)</b> — Perfis térmicos instantâneos, telemetria CPU/GPU/Ventoinhas, gráfico ao vivo e acesso rápido ao Overlay de FPS.</sub></p>
+  <img src="docs/showcase/Dash.png" alt="PredatorForge v2.7.0 — Painel Principal" width="96%"/>
+  <p><sub><b>Painel Principal (v2.7.0)</b> — Perfis térmicos instantâneos, telemetria CPU/GPU/Ventoinhas, gráfico ao vivo e acesso rápido ao Overlay de FPS.</sub></p>
 </div>
 
 <table>
@@ -66,7 +66,7 @@
 
 Softwares originais de fabricante rodam dezenas de serviços em segundo plano, telemetria e janelas Chromium pesadas só para trocar um perfil térmico ou mudar a cor do teclado. O **PredatorForge** entrega controle real de hardware em uma interface nativa, instantânea e sem bloat:
 
-| Comparativo | PredatorForge (`v2.6.0`) | Suíte OEM padrão |
+| Comparativo | PredatorForge (`v2.7.0`) | Suíte OEM padrão |
 | :--- | :---: | :---: |
 | **Interface nativa `.NET 8 WPF` sem Chromium** | Sim | Não |
 | **Serviços pesados em segundo plano / telemetria** | Zero | Vários |

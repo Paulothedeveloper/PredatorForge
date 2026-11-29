@@ -230,6 +230,30 @@ public sealed class Engine : IDisposable
     public (double? left, double? top) HudPosition => (_settings.HudLeft, _settings.HudTop);
     public void SaveHudPosition(double left, double top) { _settings.HudLeft = left; _settings.HudTop = top; _settings.Save(); }
     public bool TutorialCompleted { get => _settings.TutorialCompleted; set { _settings.TutorialCompleted = value; _settings.Save(); } }
+    public bool AutoDisplayHz
+    {
+        get => _settings.AutoDisplayHz;
+        set
+        {
+            _settings.AutoDisplayHz = value;
+            _settings.Save();
+            if (value) ApplyAutoDisplayHz();
+        }
+    }
+
+    public void ApplyAutoDisplayHz()
+    {
+        if (!_settings.AutoDisplayHz) return;
+        try
+        {
+            bool onAc = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
+            var (minHz, maxHz) = DisplayHz.GetMinMaxHz();
+            int target = onAc ? maxHz : minHz;
+            if (target >= 48 && DisplayHz.GetCurrentHz() != target)
+                DisplayHz.SetHz(target);
+        }
+        catch { }
+    }
 
     public void EnsureFpsMonitor(bool active) { if (active && !_fps.Running) _fps.Start(); }
     public FpsSnapshot ReadFps() => _fps.ReadSnapshot();

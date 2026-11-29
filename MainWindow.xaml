@@ -363,7 +363,7 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,0,14,18">
                     <TextBlock x:Name="SideStatus" Text="{local:T main.pronto}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                     <TextBlock Text="{local:T main.helios_neo_16_phn16_72}" Foreground="{StaticResource Muted}" FontSize="12" Opacity="0.72" Margin="0,4,0,0"/>
-                    <TextBlock x:Name="SideVersionTxt" Text="v2.6.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="SideVersionTxt" Text="v2.7.0" Foreground="{StaticResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -744,6 +744,29 @@
                             <local:RockerSwitch x:Name="HudClickThroughSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
                                                 ToolTip="{local:T hud.clickthrough}"/>
                         </Grid>
+                    </StackPanel>
+                </local:TileBorder>
+                <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="TELA AUTO-HZ (TOMADA × BATERIA)" Style="{StaticResource Lbl}"/>
+                                <TextBlock x:Name="AutoHzStatusTxt" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                           Text="Baixa automaticamente para 60 Hz na bateria e volta para a taxa máxima na tomada (API Win32 segura)."/>
+                            </StackPanel>
+                            <local:RockerSwitch x:Name="AutoHzSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0"
+                                                ToolTip="Trocar taxa de atualização da tela automaticamente entre tomada e bateria"/>
+                        </Grid>
+                        <WrapPanel Margin="0,0,0,14">
+                            <Button x:Name="SetMinHzBtn" Content="60 Hz" Style="{StaticResource Ghost}" Click="SetMinHz_Click" FontSize="12" Margin="0,0,8,0"/>
+                            <Button x:Name="SetMaxHzBtn" Content="Máx Hz" Style="{StaticResource Ghost}" Click="SetMaxHz_Click" FontSize="12"/>
+                        </WrapPanel>
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,14"/>
+                        <TextBlock Text="CPU BOOST (PLANO DE ENERGIA WINDOWS)" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
+                        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Controla o Turbo Boost pelo powercfg nativo (sem driver de kernel). Reduz temperatura e ruído no uso leve ou jogos sem gargalo de CPU."/>
+                        <ComboBox x:Name="CpuBoostBox" MinWidth="290" HorizontalAlignment="Left" SelectionChanged="CpuBoost_Changed"/>
                     </StackPanel>
                 </local:TileBorder>
                 <local:TileBorder Style="{StaticResource Tile}" Margin="0,0,0,14">

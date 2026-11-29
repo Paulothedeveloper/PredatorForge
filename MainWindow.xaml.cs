@@ -225,6 +225,7 @@ public partial class MainWindow : Window
             ApplyHudConfig();
         };
         FillHudConfig();
+        FillPowerDisplayControls();
         if (_engine?.HudVisible == true) SetHudVisible(true);
         if (_engine != null && !_engine.TutorialCompleted)
             Loaded += (_, _) => { if (WindowState != WindowState.Minimized && _engine is { TutorialCompleted: false }) OpenTutorial(); };
@@ -1241,6 +1242,75 @@ public partial class MainWindow : Window
         string boost = BoostChoices[Math.Clamp(BrainBoostBox.SelectedIndex, 0, BoostChoices.Length - 1)].ToString();
         string calm = CalmChoices[Math.Clamp(BrainCalmBox.SelectedIndex, 0, CalmChoices.Length - 1)].ToString();
         _engine.UpdateBrainConfig(boost, calm, (int)BrainLoadSlider.Value, (int)BrainCooldownSlider.Value);
+    }
+
+    private bool _powerDispInit;
+    private void FillPowerDisplayControls()
+    {
+        _powerDispInit = true;
+        var (minHz, maxHz) = DisplayHz.GetMinMaxHz();
+        int curHz = DisplayHz.GetCurrentHz();
+        if (SetMinHzBtn != null) SetMinHzBtn.Content = $"{minHz} Hz";
+        if (SetMaxHzBtn != null) SetMaxHzBtn.Content = $"{maxHz} Hz";
+        if (AutoHzStatusTxt != null)
+            AutoHzStatusTxt.Text = $"Tela atual: {(curHz > 0 ? curHz + " Hz" : "--")} · Baixa automaticamente para {minHz} Hz na bateria e volta para {maxHz} Hz na tomada (API Win32 segura).";
+        if (AutoHzSwitch != null)
+        {
+            AutoHzSwitch.IsOn = _engine?.AutoDisplayHz ?? false;
+            AutoHzSwitch.Requested += want =>
+            {
+                if (_powerDispInit) return;
+                if (_engine != null) _engine.AutoDisplayHz = want;
+                AutoHzSwitch.IsOn = want;
+                RefreshHzLabel();
+            };
+        }
+        if (CpuBoostBox != null)
+        {
+            CpuBoostBox.ItemsSource = CpuBoost.Modes.Select(m => m.Label).ToList();
+            int cur = CpuBoost.GetCurrentMode();
+            int idx = Array.FindIndex(CpuBoost.Modes, m => m.Mode == cur);
+            CpuBoostBox.SelectedIndex = idx >= 0 ? idx : CpuBoost.Modes.Length - 1;
+        }
+        Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Closed += (_, _) => Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        _powerDispInit = false;
+    }
+
+    private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == Microsoft.Win32.PowerModes.StatusChange && _engine?.AutoDisplayHz == true)
+        {
+            _engine.ApplyAutoDisplayHz();
+            Dispatcher.BeginInvoke(new Action(RefreshHzLabel));
+        }
+    }
+
+    private void RefreshHzLabel()
+    {
+        var (minHz, maxHz) = DisplayHz.GetMinMaxHz();
+        int curHz = DisplayHz.GetCurrentHz();
+        if (AutoHzStatusTxt != null)
+            AutoHzStatusTxt.Text = $"Tela atual: {(curHz > 0 ? curHz + " Hz" : "--")} · Baixa automaticamente para {minHz} Hz na bateria e volta para {maxHz} Hz na tomada (API Win32 segura).";
+    }
+
+    private void SetMinHz_Click(object sender, RoutedEventArgs e)
+    {
+        var (minHz, _) = DisplayHz.GetMinMaxHz();
+        if (DisplayHz.SetHz(minHz)) RefreshHzLabel();
+    }
+
+    private void SetMaxHz_Click(object sender, RoutedEventArgs e)
+    {
+        var (_, maxHz) = DisplayHz.GetMinMaxHz();
+        if (DisplayHz.SetHz(maxHz)) RefreshHzLabel();
+    }
+
+    private void CpuBoost_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_powerDispInit || CpuBoostBox.SelectedIndex < 0 || CpuBoostBox.SelectedIndex >= CpuBoost.Modes.Length) return;
+        int mode = CpuBoost.Modes[CpuBoostBox.SelectedIndex].Mode;
+        Task.Run(() => CpuBoost.SetMode(mode));
     }
 
     private void HudCorner_Click(object sender, RoutedEventArgs e)
